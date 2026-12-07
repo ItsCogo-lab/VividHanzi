@@ -12,6 +12,8 @@ const repoRoot = fileURLToPath(new URL('.', import.meta.url))
 export default defineConfig({
   root: fileURLToPath(new URL('admin', import.meta.url)),
   envDir: repoRoot,
+  // Example sentences (examples/hsk1..4.json) are served from the learner app's public/
+  publicDir: fileURLToPath(new URL('public', import.meta.url)),
   plugins: [react(), tailwindcss()],
   build: {
     outDir: fileURLToPath(new URL('dist-admin', import.meta.url)),
