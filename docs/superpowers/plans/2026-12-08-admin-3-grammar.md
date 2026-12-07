@@ -177,3 +177,19 @@
 - Ví dụ tự viết không lưu `tokens` (spec 5.2): app người học đã tự sinh pinyin cho câu ví dụ lúc hiển thị (`ExampleText`), nên chưa cần lưu sẵn; giáo viên chưa chọn được cách đọc cho chữ đa âm trong ví dụ của mình.
 - Tên tiếng Việt / giải thích tiếng Việt hiện cho người học ngay (ưu tiên `vi`), nhưng chuỗi giao diện "Grammar", "Learn more…" vẫn tiếng Anh cho tới khi dịch giao diện.
 - Không làm trong kế hoạch này: các mục còn lại ở cuối kế hoạch 2 (lọc theo tác giả, tìm kiếm, trạng thái đang tải…).
+
+---
+
+## Kết quả và việc chuyển sang kế hoạch sau
+
+Đã làm xong 6 task + một lượt sửa sau review toàn nhánh (chuẩn hoá pinyin khi hiển thị, kiểm tra liên kết tham khảo trong `validateGrammar`, nhãn "Learn more" trung tính, bản nháp hỏng không mở thành trống).
+
+Từ danh sách cuối kế hoạch 2: đã xong kiểm tra TS theo khoá `tatoebaId`; trình soạn ngữ pháp không mắc lỗi "Tải lại hiện dữ liệu cũ" và "mất focus khi Lên/Xuống", nhưng **trình soạn bộ từ vẫn còn**; các mục khác chưa đụng tới.
+
+Còn lại, thêm vào danh sách:
+- Dòng ghi công cuối mục ngữ pháp vẫn nhắc Grammar Wiki và Tatoeba cả khi ghi chú do giáo viên viết hoàn toàn.
+- `validateGrammar` kiểm `word`/`alsoShownOn` chưa trim (chỉ chặt hơn, không lộ lỗi).
+- Bộ điều hợp (`kinds.tsx`) ép kiểu làm mất kiểm tra kiểu lúc biên dịch; `?kind=reading` mở trình tạo bộ từ; mở nội dung đọc dữ liệu hai lần.
+- So sánh ví dụ trong màn Duyệt gộp các ví dụ tự viết trùng câu (kể cả hai ví dụ mới còn trống).
+- Tìm câu Tatoeba: một cấp tải lỗi là cả danh sách lỗi, không có nút thử lại.
+- Bản build admin chép toàn bộ `public/` (khoảng 5 MB, gồm cả file xác minh Google của tác giả gốc).
