@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { topicDefinitions } from '../../src/data/topics.ts'
-import { buildTopicSeedRows } from './seedRows.ts'
+import { buildTopicSeedRows, planSeedAction, SEED_SOURCE } from './seedRows.ts'
 
 describe('buildTopicSeedRows', () => {
   const rows = buildTopicSeedRows(topicDefinitions, 'admin-1')
@@ -36,5 +36,18 @@ describe('buildTopicSeedRows', () => {
   it('publishes version 1 with the draft as data', () => {
     expect(first.published).toMatchObject({ kind: 'topic_set', slug: firstTopic.id, version: 1, data: first.content.draft })
     expect(first.revision).toMatchObject({ version: 1, data: first.content.draft, published_by: 'admin-1' })
+  })
+})
+
+describe('planSeedAction', () => {
+  const seeded = { source: SEED_SOURCE, hasPublished: true, hasRevision: true }
+  it('adds when nothing exists', () => expect(planSeedAction(null)).toBe('add'))
+  it('skips a fully seeded set', () => expect(planSeedAction(seeded)).toBe('skip'))
+  it('repairs a seed row missing its published or revision row', () => {
+    expect(planSeedAction({ ...seeded, hasPublished: false })).toBe('repair')
+    expect(planSeedAction({ ...seeded, hasRevision: false })).toBe('repair')
+  })
+  it('never touches rows that are not from the seed', () => {
+    expect(planSeedAction({ source: 'someone', hasPublished: false, hasRevision: false })).toBe('skip')
   })
 })

@@ -1,6 +1,8 @@
 import type { TopicDefinition } from '../../src/data/topics.ts'
 import type { TopicSetContent } from '../../src/features/content/topicSet.ts'
 
+export const SEED_SOURCE = 'VividHanzi (bộ có sẵn)'
+
 export interface TopicSeedRows {
   content: {
     kind: 'topic_set'
@@ -37,7 +39,7 @@ export function buildTopicSeedRows(topics: readonly TopicDefinition[], authorId:
         slug: topic.id,
         draft,
         status: 'published',
-        source: 'VividHanzi (bộ có sẵn)',
+        source: SEED_SOURCE,
         source_confirmed: true,
         author_id: authorId,
         updated_by: authorId,
@@ -46,4 +48,17 @@ export function buildTopicSeedRows(topics: readonly TopicDefinition[], authorId:
       revision: { version: 1, data: draft, published_by: authorId },
     }
   })
+}
+
+/**
+ * What to do for a slug. A content row from this seed that lacks its
+ * published or version-1 revision row is a half-finished seed: complete it.
+ * Anything else that exists (admin-created, edited, archived) is left alone.
+ */
+export function planSeedAction(
+  existing: { source: string; hasPublished: boolean; hasRevision: boolean } | null,
+): 'add' | 'repair' | 'skip' {
+  if (!existing) return 'add'
+  if (existing.source === SEED_SOURCE && (!existing.hasPublished || !existing.hasRevision)) return 'repair'
+  return 'skip'
 }

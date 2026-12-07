@@ -1,5 +1,5 @@
 import type { StudyItemId } from '../dictionary/studyItem.ts'
-import { isRecord } from '../../lib/storage.ts'
+import { isRecord } from '../../lib/guards.ts'
 import type { StudySet } from '../studySets/types.ts'
 import { parseLocalizedText, pickLocalized } from './localized.ts'
 import type { LocalizedText } from './types.ts'

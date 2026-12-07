@@ -111,7 +111,10 @@ npm run content:seed
 
 Each set is inserted as published (version 1) with the admin as author, and the
 script prints `added <slug>`. Running it again is safe: sets that already exist
-print `skip <slug>` and nothing is overwritten or deleted. The Vietnamese name
+print `skip <slug>` and nothing is overwritten or deleted. If an earlier run
+stopped half way (a set was created but not published), running it again
+completes it and prints `repaired <slug>`; it only adds the missing rows, and
+only for sets that came from this seed. The Vietnamese name
 and description start empty; fill them in from the admin area. Until then the
 learner app shows the English text.
 

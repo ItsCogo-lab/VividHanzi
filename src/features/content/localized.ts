@@ -1,4 +1,4 @@
-import { isRecord } from '../../lib/storage.ts'
+import { isRecord } from '../../lib/guards.ts'
 import type { ContentLanguage, LocalizedText } from './types.ts'
 
 /** The text in the requested language if it has content, else the other language, else ''. */
