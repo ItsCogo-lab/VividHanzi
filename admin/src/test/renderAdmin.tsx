@@ -1,14 +1,18 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
+import type { DictionaryChunk } from '../../../src/features/dictionary/fullDictionary.ts'
+import { createMemoryCache } from '../../../src/features/dictionary/runtime/dictionaryCache.ts'
 import { AdminProviders } from '../AdminProviders.tsx'
 import { AdminRoutes } from '../AdminRoutes.tsx'
+
+const EMPTY_CHUNK: DictionaryChunk = { characters: [], words: [] }
 
 /** Renders the admin app at `path`, with `client` as the Supabase client (`null` = not configured). */
 export function renderAdmin(path: string, client: SupabaseClient | null) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AdminProviders client={client}>
+      <AdminProviders client={client} loadChunk={async () => EMPTY_CHUNK} cache={createMemoryCache()}>
         <AdminRoutes />
       </AdminProviders>
     </MemoryRouter>,

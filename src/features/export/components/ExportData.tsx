@@ -5,11 +5,10 @@ import { toDateKey } from '../../../lib/dates.ts'
 import { downloadTextFile } from '../../../lib/download.ts'
 import { useCustomSets } from '../../customSets/customSetsContext.ts'
 import { useDictionaryStore } from '../../dictionary/dictionaryContext.ts'
-import { formatPinyin, getMeanings } from '../../dictionary/dictionary.ts'
-import { getStudyItem, type StudyItemId } from '../../dictionary/studyItem.ts'
 import { useProgress } from '../../progress/progressContext.ts'
 import { useSettings } from '../../settings/settingsContext.ts'
-import { buildDataExport, buildStudySummary, shortenMeaning } from '../exportData.ts'
+import { loadItemDescriber } from '../describeItems.ts'
+import { buildDataExport, buildStudySummary } from '../exportData.ts'
 
 type Status = 'idle' | 'copied' | 'copyFailed' | 'downloaded'
 
@@ -27,31 +26,8 @@ export function ExportData() {
 
   /** The summary, after loading the entries of items outside HSK 1-4 (custom sets). */
   const buildSummary = async () => {
-    const itemIds = [
-      ...Object.keys(progress.items),
-      ...Object.keys(progress.writing),
-      ...Object.keys(progress.excluded),
-      ...customSets.flatMap((set) => set.itemIds),
-    ] as StudyItemId[]
-    // Offline: what isn't loaded is shown by its hanzi alone
-    await store.loadItems([...new Set(itemIds)]).catch(() => undefined)
-    const dictionary = store.getSnapshot()
-    return buildStudySummary(
-      progress,
-      settings,
-      customSets,
-      (itemId) => {
-        const item = getStudyItem(dictionary, itemId)
-        return (
-          item && {
-            hanzi: item.entry.hanzi,
-            pinyin: formatPinyin(item.entry),
-            meaning: shortenMeaning(getMeanings(item.entry.meanings)),
-          }
-        )
-      },
-      new Date(),
-    )
+    const describe = await loadItemDescriber(store, progress, customSets)
+    return buildStudySummary(progress, settings, customSets, describe, new Date())
   }
 
   const copySummary = async () => {

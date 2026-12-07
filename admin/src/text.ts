@@ -34,6 +34,16 @@ export const text = {
     unban: 'Mở khoá',
     banActionError: (message: string) => `Không thực hiện được: ${message}`,
     banNote: 'Tài khoản bị khoá sẽ bị đăng xuất khi phiên hiện tại hết hạn (tối đa 1 giờ).',
+    detail: {
+      loadError: 'Không tải được dữ liệu của người này.',
+      lastSynced: (date: string) => `Đồng bộ cuối: ${date}`,
+      noData: 'Người này chưa đồng bộ dữ liệu lên tài khoản.',
+      copy: 'Sao chép',
+      copied: 'Đã sao chép.',
+      copyFailed: 'Không sao chép được.',
+      back: 'Về danh sách người dùng',
+      summaryLabel: 'Tóm tắt tiến độ',
+    },
     roleOf: (email: string) => `Vai trò của ${email}`,
   },
 }

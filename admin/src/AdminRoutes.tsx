@@ -8,6 +8,7 @@ import { NoAccessPage } from './pages/NoAccessPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { SignInPage } from './pages/SignInPage.tsx'
 import { text } from './text.ts'
+import { UserDetailPage } from './users/UserDetailPage.tsx'
 import { UsersPage } from './users/UsersPage.tsx'
 
 /**
@@ -37,6 +38,14 @@ export function AdminRoutes() {
               element={
                 <RequireAdmin>
                   <UsersPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="users/:userId"
+              element={
+                <RequireAdmin>
+                  <UserDetailPage />
                 </RequireAdmin>
               }
             />
