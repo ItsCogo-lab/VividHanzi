@@ -34,6 +34,8 @@ function setup(path: string) {
         content_revisions: [],
       },
     }),
+    // No example sentence files: the grammar editor's Tatoeba list stays empty
+    { fetchFn: async () => new Response('', { status: 404 }) },
   )
 }
 
@@ -41,12 +43,12 @@ describe('ContentEditorRoute', () => {
   it('opens the topic set editor for a topic set', async () => {
     setup('/content/c1')
     expect(await screen.findByLabelText('Tên (tiếng Việt)')).toHaveValue('Đồ ăn')
-    expect(screen.queryByText('Trình soạn ngữ pháp')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Từ')).not.toBeInTheDocument()
   })
 
   it('opens the grammar editor for a grammar note', async () => {
     setup('/content/g1')
-    expect(await screen.findByText('Trình soạn ngữ pháp')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Từ')).toHaveValue('了')
     expect(screen.queryByLabelText('Tên (tiếng Việt)')).not.toBeInTheDocument()
   })
 
@@ -62,12 +64,13 @@ describe('ContentEditorRoute', () => {
 
   it('creates topic sets and grammar notes from /content/new', async () => {
     setup('/content/new?kind=grammar')
-    expect(await screen.findByText('Trình soạn ngữ pháp')).toBeInTheDocument()
+    expect(await screen.findByText('Ghi chú ngữ pháp mới')).toBeInTheDocument()
+    expect(screen.getByLabelText('Slug')).toBeInTheDocument()
   })
 
   it('creates a topic set when no kind is given', async () => {
     setup('/content/new')
     expect(await screen.findByLabelText('Slug')).toBeInTheDocument()
-    expect(screen.queryByText('Trình soạn ngữ pháp')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ghi chú ngữ pháp mới')).not.toBeInTheDocument()
   })
 })

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { Button } from '../../../src/components/ui/Button.tsx'
-import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import type { ContentKind } from '../../../src/features/content/types.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { text } from '../text.ts'
 import { getContentKind } from './contentApi.ts'
+import { GrammarEditorPage, NewGrammarPage } from './grammar/GrammarEditorPage.tsx'
 import { NewTopicSetPage, TopicSetEditorPage } from './topicSet/TopicSetEditorPage.tsx'
 
 type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; kind: ContentKind }
@@ -18,7 +18,7 @@ export function ContentEditorRoute() {
   const { id } = useParams()
   const [params] = useSearchParams()
   if (id === undefined) {
-    return params.get('kind') === 'grammar' ? <GrammarEditorPlaceholder /> : <NewTopicSetPage />
+    return params.get('kind') === 'grammar' ? <NewGrammarPage /> : <NewTopicSetPage />
   }
   // A new key per id: never show the editor of the previous item's kind
   return <ExistingContentEditor key={id} id={id} />
@@ -74,14 +74,9 @@ function ExistingContentEditor({ id }: { id: string }) {
         case 'topic_set':
           return <TopicSetEditorPage />
         case 'grammar':
-          return <GrammarEditorPlaceholder />
+          return <GrammarEditorPage />
         case 'reading':
           return <p className="text-ink-muted">{text.topicSet.unsupportedKind}</p>
       }
   }
-}
-
-/** Stands in for the grammar editor until it is built (admin plan 3, Task 5). */
-function GrammarEditorPlaceholder() {
-  return <PageHeader title={text.grammar.editor} />
 }

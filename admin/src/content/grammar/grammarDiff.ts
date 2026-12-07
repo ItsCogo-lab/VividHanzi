@@ -35,6 +35,10 @@ export function diffGrammar(published: GrammarContent | null, draft: GrammarCont
   const removed = [...before.keys()].filter((key) => !after.has(key)).length
   if (added > 0) changes.push(`Thêm ${added} ví dụ`)
   if (removed > 0) changes.push(`Bỏ ${removed} ví dụ`)
+  // The examples kept, in each version's order
+  const keptBefore = published.examples.map(exampleKey).filter((key) => after.has(key))
+  const keptAfter = draft.examples.map(exampleKey).filter((key) => before.has(key))
+  if (keptBefore.join('\n') !== keptAfter.join('\n')) changes.push('Đổi thứ tự ví dụ')
   const edited = [...after].some(([key, example]) => {
     const old = before.get(key)
     return old !== undefined && !sameExample(old, example)

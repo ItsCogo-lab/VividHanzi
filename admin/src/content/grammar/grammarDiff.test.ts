@@ -60,4 +60,22 @@ describe('diffGrammar', () => {
     // A teacher's sentence rewritten is another example
     expect(diff({ examples: [tatoeba, { ...own, zh: '他走了。' }] })).toEqual(['Thêm 1 ví dụ', 'Bỏ 1 ví dụ'])
   })
+
+  it('notices examples kept but reordered', () => {
+    const [tatoeba, own] = base.examples as [GrammarContent['examples'][number], GrammarContent['examples'][number]]
+    expect(diff({ examples: [own, tatoeba] })).toEqual(['Đổi thứ tự ví dụ'])
+    // Adding or removing an example alone does not reorder the others
+    const added = { zh: '我看了。', translation: { vi: 'Tôi xem rồi.' } }
+    expect(diff({ examples: [added, tatoeba, own] })).toEqual(['Thêm 1 ví dụ'])
+    expect(diff({ examples: [own] })).toEqual(['Bỏ 1 ví dụ'])
+  })
+
+  it('lists a reorder after removals and before edits', () => {
+    const [tatoeba, own] = base.examples as [GrammarContent['examples'][number], GrammarContent['examples'][number]]
+    const third = { zh: '我看了。', translation: { vi: 'Tôi xem rồi.' } }
+    const published = { ...base, examples: [tatoeba, own, third] }
+    const added = { zh: '下雨了。', translation: { vi: 'Mưa rồi.' } }
+    const draft = { ...base, examples: [{ ...third, translation: { vi: 'Tôi đã xem.' } }, added, tatoeba] }
+    expect(diffGrammar(published, draft)).toEqual(['Thêm 1 ví dụ', 'Bỏ 1 ví dụ', 'Đổi thứ tự ví dụ', 'Sửa ví dụ'])
+  })
 })
