@@ -147,4 +147,15 @@ describe('toGrammarNote', () => {
   it('omits an empty alsoShownOn', () => {
     expect('alsoShownOn' in toGrammarNote('x', valid())).toBe(false)
   })
+
+  it('drops a reference that is not an http(s) link with a title', () => {
+    const note = (reference: GrammarContent['reference']) => toGrammarNote('x', { ...valid(), reference }).reference
+    expect(note({ title: 'Wiki', url: 'javascript:alert(1)' })).toBeNull()
+    expect(note({ title: 'Wiki', url: ' JavaScript:alert(1)' })).toBeNull()
+    expect(note({ title: 'Wiki', url: 'example.com' })).toBeNull()
+    expect(note({ title: ' ', url: 'https://example.com' })).toBeNull()
+    expect(note({ title: 'Wiki', url: '' })).toBeNull()
+    expect(note({ title: 'Wiki', url: 'https://example.com/le' })).toEqual({ title: 'Wiki', url: 'https://example.com/le' })
+    expect(note({ title: 'Wiki', url: 'HTTP://example.com' })).toEqual({ title: 'Wiki', url: 'HTTP://example.com' })
+  })
 })

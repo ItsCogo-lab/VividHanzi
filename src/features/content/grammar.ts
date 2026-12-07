@@ -89,6 +89,16 @@ export function validateGrammar(content: GrammarContent): { errors: string[]; wa
   return { errors, warnings }
 }
 
+/**
+ * The reference as a link learners may follow: only an http(s) URL with a
+ * title. Anything else (e.g. `javascript:`, stored through a direct RPC call,
+ * or a half-filled draft) is dropped.
+ */
+export function linkableReference(reference: GrammarContent['reference']): GrammarContent['reference'] {
+  if (!reference || reference.title.trim() === '' || !/^https?:\/\//i.test(reference.url.trim())) return null
+  return reference
+}
+
 export function toGrammarNote(slug: string, content: GrammarContent): GrammarNote {
   return {
     id: slug,
@@ -103,6 +113,6 @@ export function toGrammarNote(slug: string, content: GrammarContent): GrammarNot
       translation: pickLocalized(example.translation, 'vi'),
       tatoeba: 'tatoebaId' in example ? { id: example.tatoebaId, author: example.author } : null,
     })),
-    reference: content.reference,
+    reference: linkableReference(content.reference),
   }
 }

@@ -166,6 +166,7 @@ const parseWords = (value: string) =>
 /**
  * The reference link from its two fields: none when both are empty, and an
  * error (which blocks submitting) when one is missing or the URL isn't http(s).
+ * Unfinished links are still returned, so that saving a draft keeps them.
  */
 function readReference(
   title: string,
@@ -174,7 +175,8 @@ function readReference(
   const t = title.trim()
   const u = url.trim()
   if (t === '' && u === '') return { reference: null, errors: [] }
-  if (t === '' || u === '') return { reference: null, errors: [text.grammar.referenceIncomplete] }
+  // A half-filled link is saved as typed, like any other unfinished field
+  if (t === '' || u === '') return { reference: { title: t, url: u }, errors: [text.grammar.referenceIncomplete] }
   const errors = /^https?:\/\//i.test(u) ? [] : [text.grammar.referenceUrlInvalid]
   return { reference: { title: t, url: u }, errors }
 }

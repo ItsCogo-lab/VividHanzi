@@ -296,4 +296,22 @@ describe('GrammarEditorPage', () => {
     const preview = screen.getByRole('region', { name: 'Xem trước' })
     expect(within(preview).getByText('Trợ từ 的')).toBeInTheDocument()
   })
+
+  it('keeps a half-filled reference link through a save and a reload', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/g1')
+    await user.type(await screen.findByLabelText('Liên kết tham khảo — tiêu đề'), 'Chinese Grammar Wiki')
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    expect((saveArgs(fake).p_draft as { reference: unknown }).reference).toEqual({ title: 'Chinese Grammar Wiki', url: '' })
+  })
+
+  it('opens a saved half-filled reference link with its text and the error', async () => {
+    setup('/content/g1', { row: { ...baseRow, draft: { ...emptyDraft, reference: { title: 'Chinese Grammar Wiki', url: '' } } } })
+    expect(await screen.findByLabelText('Liên kết tham khảo — tiêu đề')).toHaveValue('Chinese Grammar Wiki')
+    expect(screen.getByLabelText('Liên kết tham khảo — URL')).toHaveValue('')
+    expect(screen.getByText('Liên kết tham khảo cần cả tiêu đề và URL')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gửi duyệt' })).toBeDisabled()
+  })
 })
+

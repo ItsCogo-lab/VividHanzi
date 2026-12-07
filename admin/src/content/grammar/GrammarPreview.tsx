@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { pickLocalized } from '../../../../src/features/content/localized.ts'
-import { validateGrammar, type GrammarContent } from '../../../../src/features/content/grammar.ts'
+import { linkableReference, validateGrammar, type GrammarContent } from '../../../../src/features/content/grammar.ts'
 import { text } from '../../text.ts'
 import { ValidationList } from '../ValidationList.tsx'
 
@@ -22,6 +22,8 @@ export function GrammarPreview({
   const validation = validateGrammar(content)
   const errors = [...validation.errors, ...extraErrors]
   const { warnings } = validation
+  // As learners will see it: no link unless it is an http(s) URL with a title
+  const reference = linkableReference(content.reference)
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
@@ -56,11 +58,11 @@ export function GrammarPreview({
             </ul>
           )}
         </div>
-        {content.reference && (
+        {reference && (
           <p className="text-sm">
             {text.grammar.reference}:{' '}
-            <a href={content.reference.url} target="_blank" rel="noreferrer" className="text-accent-strong hover:underline">
-              {content.reference.title}
+            <a href={reference.url} target="_blank" rel="noreferrer" className="text-accent-strong hover:underline">
+              {reference.title}
             </a>
           </p>
         )}
