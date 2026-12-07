@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
 import { AppProviders } from '../app/AppProviders.tsx'
+import type { SupabaseConfig } from '../features/account/supabase.ts'
 import type { DictionaryChunk } from '../features/dictionary/fullDictionary.ts'
 import type { LoadChunk } from '../features/dictionary/dictionaryStore.ts'
 import { createMemoryCache } from '../features/dictionary/runtime/dictionaryCache.ts'
@@ -23,16 +24,30 @@ interface Options {
   loadChunk?: LoadChunk
   /** External source responses; offline by default. */
   fetchFn?: typeof fetch
+  /** Supabase project for published content; undefined (offline, bundled content only) by default. */
+  contentConfig?: SupabaseConfig | null
 }
 
 /** Renders as in the app: with the router and the shared state (progress, settings). */
 export function renderWithProviders(
   ui: ReactElement,
-  { path = '/', storage = memoryStorage(), loadChunk = emptyChunks, fetchFn = offlineFetch }: Options = {},
+  {
+    path = '/',
+    storage = memoryStorage(),
+    loadChunk = emptyChunks,
+    fetchFn = offlineFetch,
+    contentConfig,
+  }: Options = {},
 ) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AppProviders storage={storage} loadChunk={loadChunk} cache={createMemoryCache()} fetchFn={fetchFn}>
+      <AppProviders
+        storage={storage}
+        loadChunk={loadChunk}
+        cache={createMemoryCache()}
+        fetchFn={fetchFn}
+        contentConfig={contentConfig}
+      >
         {ui}
       </AppProviders>
     </MemoryRouter>,

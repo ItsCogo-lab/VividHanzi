@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest'
+import { createMemoryCache } from '../dictionary/runtime/dictionaryCache.ts'
+import { syncPublishedContent, type PublishedIndexEntry } from './contentSync.ts'
+import type { PublishedContent } from './types.ts'
+
+const a: PublishedIndexEntry = {
+  contentId: 'a',
+  kind: 'topic_set',
+  slug: 'a',
+  version: 1,
+}
+const b: PublishedIndexEntry = {
+  contentId: 'b',
+  kind: 'topic_set',
+  slug: 'b',
+  version: 1,
+}
+
+function setup(index: () => Promise<PublishedIndexEntry[]>) {
+  const cache = createMemoryCache()
+  const loaded: (readonly string[])[] = []
+  const deps = {
+    loadIndex: index,
+    loadData: async (ids: readonly string[]) => {
+      loaded.push(ids)
+      return new Map(ids.map((id) => [id, `data-${id}`] as const))
+    },
+    cache,
+    now: () => 1000,
+  }
+  return { cache, loaded, deps }
+}
+
+describe('syncPublishedContent', () => {
+  it('downloads data for new entries and stores the manifest', async () => {
+    const { deps, loaded, cache } = setup(async () => [a, b])
+    const items = await syncPublishedContent(deps)
+    expect(loaded).toEqual([['a', 'b']])
+    expect(items.map((i) => [i.contentId, i.data, i.retired])).toEqual([
+      ['a', 'data-a', false],
+      ['b', 'data-b', false],
+    ])
+    const entry = await cache.get<PublishedContent[]>('content:manifest')
+    expect(entry?.source).toBe('vividhanzi-content-v1')
+    expect(entry?.fetchedAt).toBe(1000)
+    expect(entry?.data).toEqual(items)
+  })
+
+  it('does not download unchanged entries', async () => {
+    const { deps, loaded } = setup(async () => [a, b])
+    await syncPublishedContent(deps)
+    loaded.length = 0
+    const items = await syncPublishedContent(deps)
+    expect(loaded.flat()).toEqual([])
+    expect(items).toHaveLength(2)
+  })
+
+  it('downloads only the entry whose version changed', async () => {
+    let index = [a, b]
+    const { deps, loaded } = setup(async () => index)
+    await syncPublishedContent(deps)
+    loaded.length = 0
+    index = [a, { ...b, version: 2 }]
+    const items = await syncPublishedContent(deps)
+    expect(loaded).toEqual([['b']])
+    expect(items.find((i) => i.contentId === 'b')?.version).toBe(2)
+  })
+
+  it('keeps entries that left the index as retired', async () => {
+    let index = [a, b]
+    const { deps } = setup(async () => index)
+    await syncPublishedContent(deps)
+    index = [a]
+    const items = await syncPublishedContent(deps)
+    expect(items.find((i) => i.contentId === 'b')).toMatchObject({
+      retired: true,
+      data: 'data-b',
+    })
+    expect(items.find((i) => i.contentId === 'a')?.retired).toBe(false)
+  })
+
+  it('returns the cached manifest when the index fails', async () => {
+    let fail = false
+    const { deps } = setup(async () => {
+      if (fail) throw new Error('offline')
+      return [a]
+    })
+    const first = await syncPublishedContent(deps)
+    fail = true
+    expect(await syncPublishedContent(deps)).toEqual(first)
+  })
+
+  it('returns [] when the index fails and nothing is cached', async () => {
+    const { deps } = setup(async () => {
+      throw new Error('offline')
+    })
+    expect(await syncPublishedContent(deps)).toEqual([])
+  })
+
+  it('keeps the old copy when data fails, and drops new entries without data', async () => {
+    let index = [a]
+    let failData = false
+    const { deps } = setup(async () => index)
+    const loadData = deps.loadData
+    deps.loadData = async (ids) => {
+      if (failData) throw new Error('boom')
+      return loadData(ids)
+    }
+    await syncPublishedContent(deps)
+    failData = true
+    index = [{ ...a, version: 2 }, b]
+    const items = await syncPublishedContent(deps)
+    expect(items.map((i) => [i.contentId, i.version, i.data])).toEqual([['a', 1, 'data-a']])
+  })
+})

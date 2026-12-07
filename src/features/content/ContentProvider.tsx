@@ -1,0 +1,53 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { getSupabaseConfig, type SupabaseConfig } from '../account/supabase.ts'
+import { useRuntimeSources } from '../dictionary/runtime/runtimeSourcesContext.ts'
+import { ContentContext, type PublishedContentState } from './contentContext.ts'
+import { readManifest, syncPublishedContent } from './contentSync.ts'
+import { fetchPublishedData, fetchPublishedIndex } from './publishedSource.ts'
+
+type ContentProviderProps = {
+  children: ReactNode
+  /** Supabase project; `undefined` reads it from the environment, `null` turns syncing off. */
+  config?: SupabaseConfig | null
+}
+
+/** Gives the app the content published in Supabase, cached for offline use. */
+export function ContentProvider({ children, config }: ContentProviderProps) {
+  const { cache, fetchFn } = useRuntimeSources()
+  const [resolved] = useState(() => (config === undefined ? getSupabaseConfig() : config))
+  const [state, setState] = useState<PublishedContentState>({
+    items: [],
+    status: resolved ? 'idle' : 'ready',
+  })
+
+  useEffect(() => {
+    let active = true
+    // Show what is cached right away, before the sync finishes
+    void readManifest(cache).then((items) => {
+      if (active) setState((current) => (current.status === 'ready' ? current : { items, status: 'syncing' }))
+    })
+    if (!resolved) return () => void (active = false)
+
+    const sync = () => {
+      setState((current) => ({ ...current, status: 'syncing' }))
+      syncPublishedContent({
+        loadIndex: () => fetchPublishedIndex(resolved, fetchFn),
+        loadData: (ids) => fetchPublishedData(resolved, fetchFn, ids),
+        cache,
+        now: () => Date.now(),
+      }).then(
+        (items) => active && setState({ items, status: 'ready' }),
+        () => active && setState((current) => ({ ...current, status: 'ready' })),
+      )
+    }
+    sync()
+    window.addEventListener('online', sync)
+    return () => {
+      active = false
+      window.removeEventListener('online', sync)
+    }
+  }, [resolved, cache, fetchFn])
+
+  const value = useMemo(() => state, [state])
+  return <ContentContext value={value}>{children}</ContentContext>
+}
