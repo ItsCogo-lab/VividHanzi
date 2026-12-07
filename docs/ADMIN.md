@@ -38,7 +38,9 @@ install is needed.
 
 4. Sign in with an email link. Local email never leaves your machine: open the
    inbox (Inbucket/Mailpit, usually http://127.0.0.1:54324; `supabase status`
-   shows the port) and click the link.
+   shows the port) and click the link. The local `supabase/config.jsonc` already allows redirects to
+   `http://localhost:5173` and `http://localhost:5174`; a real project needs its
+   own URLs added in the dashboard (see below).
 5. A new account is a `user`, so the admin area refuses it. Make yourself admin
    as described in "First admin" below, using the local database (for example
    Supabase Studio from `supabase status`).
