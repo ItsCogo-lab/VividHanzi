@@ -23,6 +23,10 @@ export function toAdminApiError(error: unknown): AdminApiError {
     const { code, message } = error as { code?: unknown; message?: unknown }
     const codeText = typeof code === 'string' ? code : ''
     const messageText = typeof message === 'string' ? message : ''
+    // postgrest-js reports fetch failures as `{ code: '', message: 'TypeError: Failed to fetch' }`
+    if (codeText === '' && (/^(TypeError|FetchError)\b/.test(messageText) || /failed to fetch|network/i.test(messageText))) {
+      return new AdminApiError('network', codeText, messageText)
+    }
     return new AdminApiError(KINDS[codeText] ?? 'unknown', codeText, messageText)
   }
   return new AdminApiError('unknown', '', String(error))

@@ -18,6 +18,11 @@ describe('toAdminApiError', () => {
     expect(toAdminApiError(new TypeError('Failed to fetch')).kind).toBe('network')
   })
 
+  it('maps a postgrest-js fetch failure (returned, not thrown) to network', () => {
+    expect(toAdminApiError({ code: '', message: 'TypeError: Failed to fetch' }).kind).toBe('network')
+    expect(toAdminApiError({ message: 'NetworkError when attempting to fetch' }).kind).toBe('network')
+  })
+
   it('maps anything else to unknown', () => {
     expect(toAdminApiError({ weird: true }).kind).toBe('unknown')
     expect(toAdminApiError('boom').kind).toBe('unknown')
