@@ -153,6 +153,7 @@ export function TopicSetEditorPage() {
           key={`${loadCount}-${loaded.row.updatedAt}`}
           client={client}
           initialRow={loaded.row}
+          canReview={auth.status === 'ready' && auth.role === 'admin'}
           onReload={reload}
         />
       )
@@ -162,10 +163,12 @@ export function TopicSetEditorPage() {
 type TopicSetEditorProps = {
   client: SupabaseClient
   initialRow: ContentRow
+  /** Admins get a link to the review page. */
+  canReview: boolean
   onReload: () => void
 }
 
-function TopicSetEditor({ client, initialRow, onReload }: TopicSetEditorProps) {
+function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEditorProps) {
   const id = useId()
   const dictionary = useDictionary()
   // `row.updatedAt` is passed back to the server exactly as it came
@@ -235,7 +238,12 @@ function TopicSetEditor({ client, initialRow, onReload }: TopicSetEditorProps) {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <StatusBadge status={row.status} />
         <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
-        <Link to="/content" className="ml-auto text-accent-strong hover:underline">
+        {canReview && (
+          <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
+            {text.topicSet.review}
+          </Link>
+        )}
+        <Link to="/content" className={`${canReview ? '' : 'ml-auto '}text-accent-strong hover:underline`}>
           {text.topicSet.back}
         </Link>
       </div>

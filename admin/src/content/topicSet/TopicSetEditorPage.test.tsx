@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import type { Role } from '../../auth/roles.ts'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
 import { renderAdmin } from '../../test/renderAdmin.tsx'
 
@@ -25,11 +26,14 @@ const baseRow = {
 
 type Row = Omit<typeof baseRow, 'review_note'> & { review_note: string | null }
 
-function setup(path: string, { row = baseRow as Row, rpc = {} }: { row?: Row; rpc?: FakeSupabaseOptions['rpc'] } = {}) {
+function setup(
+  path: string,
+  { row = baseRow as Row, rpc = {}, role = 'teacher' }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; role?: Role } = {},
+) {
   const content = [row]
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
-    role: 'teacher',
+    role,
     tables: { content, content_published: [], content_revisions: [] },
     rpc: {
       create_content: () => ({ data: baseRow }),
@@ -192,6 +196,17 @@ describe('TopicSetEditorPage', () => {
     setup('/content/c1', { row: { ...baseRow, status: 'changes_requested', review_note: 'Thêm nghĩa tiếng Việt' } })
     expect(await screen.findByText('Ghi chú của người duyệt: Thêm nghĩa tiếng Việt')).toBeInTheDocument()
     expect(screen.getByText('Cần sửa')).toBeInTheDocument()
+  })
+
+  it('links admins, and only admins, to the review page', async () => {
+    setup('/content/c1', { role: 'admin' })
+    expect(await screen.findByRole('link', { name: 'Duyệt' })).toHaveAttribute('href', '/content/c1/review')
+  })
+
+  it('has no review link for teachers', async () => {
+    setup('/content/c1')
+    await screen.findByLabelText('Tên (tiếng Việt)')
+    expect(screen.queryByRole('link', { name: 'Duyệt' })).not.toBeInTheDocument()
   })
 
   it('says when the content does not exist', async () => {

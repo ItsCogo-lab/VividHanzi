@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import { useAdminAuth } from './auth/adminAuthContext.ts'
 import { RequireAdmin } from './auth/RequireAdmin.tsx'
 import { ContentListPage } from './content/ContentListPage.tsx'
+import { ReviewPage } from './content/ReviewPage.tsx'
 import { NewTopicSetPage, TopicSetEditorPage } from './content/topicSet/TopicSetEditorPage.tsx'
 import { AdminLayout } from './layout/AdminLayout.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
@@ -38,6 +39,14 @@ export function AdminRoutes() {
             <Route path="content" element={<ContentListPage />} />
             <Route path="content/new" element={<NewTopicSetPage />} />
             <Route path="content/:id" element={<TopicSetEditorPage />} />
+            <Route
+              path="content/:id/review"
+              element={
+                <RequireAdmin>
+                  <ReviewPage />
+                </RequireAdmin>
+              }
+            />
             <Route
               path="users"
               element={
