@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -211,6 +211,55 @@ describe('Published topic sets', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Chim chóc' })).toBeInTheDocument()
   })
 
+  it('a deep link to a published set shows loading, not Not found, until the sync lands', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const inner = publishedFetch('birds', data('Chim chóc', ['word:企鹅']))
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      await gate
+      return inner(input, init)
+    }) as typeof fetch
+    renderWithProviders(<AppRoutes />, {
+      path: '/study/sets/topic-birds',
+      contentConfig: config,
+      loadChunk: createChunkLoader([qiCharacter, eCharacter], [qieWord]),
+      fetchFn,
+    })
+    expect(await screen.findByRole('status')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).not.toBeInTheDocument()
+    release()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Chim chóc' })).toBeInTheDocument()
+  })
+
+  it('a practice deep link to a published set shows loading, not Not found, until the sync lands', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const inner = publishedFetch('birds', data('Chim chóc', ['word:企鹅']))
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      await gate
+      return inner(input, init)
+    }) as typeof fetch
+    renderWithProviders(<AppRoutes />, {
+      path: '/study/practice?set=topic-birds&mode=learn',
+      contentConfig: config,
+      loadChunk: createChunkLoader([qiCharacter, eCharacter], [qieWord]),
+      fetchFn,
+    })
+    expect(await screen.findByRole('status')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).not.toBeInTheDocument()
+    release()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Chim chóc' })).toBeInTheDocument()
+  })
+
+  it('an unknown set is Not found once the sync is ready', async () => {
+    renderWithProviders(<AppRoutes />, {
+      path: '/study/sets/topic-nope',
+      contentConfig: config,
+      fetchFn: createFakeFetch([[/select=content_id,kind/, jsonResponse([])]]).fetch,
+    })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+  })
+
   it('a set with a non-HSK word shows loading, then the word', async () => {
     const inner = createChunkLoader([qiCharacter, eCharacter], [qieWord])
     let release: () => void = () => {}
@@ -224,7 +273,7 @@ describe('Published topic sets', () => {
       },
       fetchFn: publishedFetch('birds', data('Chim chóc', ['word:企鹅'])),
     })
-    expect(await screen.findByRole('status')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument())
     release()
     expect(await screen.findByText('penguin')).toBeInTheDocument()
   })

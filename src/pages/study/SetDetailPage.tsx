@@ -17,6 +17,7 @@ import { StatusBadge } from '../../features/progress/components/StatusBadge.tsx'
 import { getDisplayStatus } from '../../features/progress/progress.ts'
 import { useProgress } from '../../features/progress/progressContext.ts'
 import type { ProgressData } from '../../features/progress/types.ts'
+import { usePublishedContent } from '../../features/content/contentContext.ts'
 import { useStudySets } from '../../features/studySets/useStudySets.ts'
 import { SetSessionActions } from '../../features/studySets/components/SetSessionActions.tsx'
 import { SetItemCount, StudyingBadge } from '../../features/studySets/components/SetSummary.tsx'
@@ -38,7 +39,16 @@ export function SetDetailPage() {
   const { progress } = useProgress()
   const { myStudies } = useMyStudies()
   const studySets = useStudySets()
+  const { status: contentStatus } = usePublishedContent()
   const set = getStudySet(studySets, setId)
+  if (!set && contentStatus !== 'ready') {
+    // The set may be published content that has not arrived yet
+    return (
+      <p role="status" className="text-ink-muted">
+        {t('dictionary.loadingEntries')}
+      </p>
+    )
+  }
   if (!set) return <NotFoundPage />
 
   const setProgress = getSetProgress(set, progress, new Date())
