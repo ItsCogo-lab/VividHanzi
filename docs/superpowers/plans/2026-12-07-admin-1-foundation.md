@@ -303,3 +303,18 @@ Mỗi kế hoạch sau được viết khi kế hoạch trước xong.
 - [ ] **Step 2:** Cập nhật ba tài liệu còn lại.
 - [ ] **Step 3:** `npm run check && npm run build && npm run build:admin` → xanh.
 - [ ] **Step 4: Commit** `git commit -m "Document admin setup and deployment"`
+
+---
+
+## Kết quả và việc chuyển sang kế hoạch 2
+
+Đã làm xong 9 task (review từng task + review toàn nhánh). Các điểm còn lại, kế hoạch 2 phải xử lý:
+
+- `publish_content` chưa nhận `p_expected_updated_at`: admin có thể xuất bản bản nháp vừa bị giáo viên sửa sau khi admin xem. Thêm tham số này trước khi làm màn Duyệt.
+- Client phải gửi lại `updated_at` đúng chuỗi PostgREST trả về (độ chính xác micro giây), không đi qua `Date`.
+- Trùng slug (`23505`) cũng ra HTTP 409 như `conflict`: `toAdminApiError` cần ánh xạ riêng (vd. `duplicate_slug`).
+- Kiểm tra TS cho ví dụ ngữ pháp phải miễn theo việc **có khoá** `tatoebaId`, giống SQL.
+- Siết thêm: `revoke truncate` trên `content*`, `profiles`, `user_data`; `revoke execute` của `content_vi_ok` khỏi `public, anon`.
+- Test `restore_revision` với phiên bản không tồn tại hiện thực ra kiểm `conflict`; sửa để kiểm `invalid_status`.
+- Tuỳ chọn: chặn đổi vai trò làm số admin về 0; `is_admin()` bỏ qua tài khoản đang bị khoá; chạy pgTAP trong CI.
+- Việc nhỏ có thể làm bất kỳ lúc nào: regex test ranh giới `src/`↛`admin/` bắt cả import động và `'../admin'`; hiện lỗi khi `signOut` thất bại; trang chi tiết người dùng khi thiếu profile không nên hiện "Người học".
