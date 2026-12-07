@@ -9,7 +9,11 @@ import { loadMyStudies } from '../../features/myStudies/storage.ts'
 import { createEmptyProgress, introduceItem, recordAnswer } from '../../features/progress/progress.ts'
 import { saveProgress } from '../../features/progress/storage.ts'
 import type { KeyValueStorage } from '../../lib/storage.ts'
+import { createMemoryCache } from '../../features/dictionary/runtime/dictionaryCache.ts'
+import { qieWord, eCharacter, qiCharacter, createChunkLoader } from '../../test/dictionaryChunks.ts'
+import { createFakeFetch, jsonResponse } from '../../test/fakeFetch.ts'
 import { memoryStorage } from '../../test/memoryStorage.ts'
+import { renderWithProviders } from '../../test/renderWithProviders.tsx'
 
 function renderAt(path: string, storage: KeyValueStorage = memoryStorage()) {
   render(
@@ -147,5 +151,81 @@ describe('Set page', () => {
   it('a nonexistent set shows the not found page', () => {
     renderAt('/study/sets/topic-nope')
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+  })
+})
+
+describe('Published topic sets', () => {
+  const config = { url: 'https://x.supabase.co', publishableKey: 'k' }
+  const data = (name: string, itemIds: string[]) => ({
+    name: { vi: name },
+    description: { vi: 'Mô tả' },
+    icon: '鹅',
+    itemIds,
+    meanings: {},
+  })
+
+  function publishedFetch(slug: string, content: unknown) {
+    return createFakeFetch([
+      [/select=content_id,kind/, jsonResponse([{ content_id: 'c1', kind: 'topic_set', slug, version: 1 }])],
+      [/select=content_id,data/, jsonResponse([{ content_id: 'c1', data: content }])],
+    ]).fetch
+  }
+
+  it('the Topics tab shows the Vietnamese name of a published set', async () => {
+    renderWithProviders(<AppRoutes />, {
+      path: '/study/topics',
+      contentConfig: config,
+      fetchFn: publishedFetch('birds', data('Chim chóc', ['word:企鹅'])),
+    })
+    expect(await screen.findByRole('heading', { name: 'Chim chóc' })).toBeInTheDocument()
+  })
+
+  it('a retired set is not listed but still opens', async () => {
+    const cache = createMemoryCache()
+    await cache.set({
+      key: 'content:manifest',
+      data: [
+        { contentId: 'c1', kind: 'topic_set', slug: 'birds', version: 1, data: data('Chim chóc', ['word:企鹅']), retired: true },
+      ],
+      fetchedAt: 1,
+      source: 'vividhanzi-content-v1',
+    })
+    const first = renderWithProviders(<AppRoutes />, {
+      path: '/study/topics',
+      contentConfig: config,
+      cache,
+      loadChunk: createChunkLoader([qiCharacter, eCharacter], [qieWord]),
+      fetchFn: createFakeFetch([[/select=content_id,kind/, jsonResponse([])]]).fetch,
+    })
+    expect(await screen.findByRole('heading', { name: 'Food & drink' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Chim chóc' })).not.toBeInTheDocument()
+    first.unmount()
+
+    renderWithProviders(<AppRoutes />, {
+      path: '/study/sets/topic-birds',
+      contentConfig: config,
+      cache,
+      loadChunk: createChunkLoader([qiCharacter, eCharacter], [qieWord]),
+      fetchFn: createFakeFetch([[/select=content_id,kind/, jsonResponse([])]]).fetch,
+    })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Chim chóc' })).toBeInTheDocument()
+  })
+
+  it('a set with a non-HSK word shows loading, then the word', async () => {
+    const inner = createChunkLoader([qiCharacter, eCharacter], [qieWord])
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    renderWithProviders(<AppRoutes />, {
+      path: '/study/sets/topic-birds',
+      contentConfig: config,
+      loadChunk: async (index) => {
+        await gate
+        return inner(index)
+      },
+      fetchFn: publishedFetch('birds', data('Chim chóc', ['word:企鹅'])),
+    })
+    expect(await screen.findByRole('status')).toBeInTheDocument()
+    release()
+    expect(await screen.findByText('penguin')).toBeInTheDocument()
   })
 })

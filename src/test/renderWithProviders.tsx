@@ -5,7 +5,7 @@ import { AppProviders } from '../app/AppProviders.tsx'
 import type { SupabaseConfig } from '../features/account/supabase.ts'
 import type { DictionaryChunk } from '../features/dictionary/fullDictionary.ts'
 import type { LoadChunk } from '../features/dictionary/dictionaryStore.ts'
-import { createMemoryCache } from '../features/dictionary/runtime/dictionaryCache.ts'
+import { createMemoryCache, type DictionaryCache } from '../features/dictionary/runtime/dictionaryCache.ts'
 import type { KeyValueStorage } from '../lib/storage.ts'
 import { offlineFetch } from './fakeFetch.ts'
 import { memoryStorage } from './memoryStorage.ts'
@@ -26,6 +26,8 @@ interface Options {
   fetchFn?: typeof fetch
   /** Supabase project for published content; undefined (offline, bundled content only) by default. */
   contentConfig?: SupabaseConfig | null
+  /** Runtime cache, e.g. pre-filled with a content manifest; empty by default. */
+  cache?: DictionaryCache
 }
 
 /** Renders as in the app: with the router and the shared state (progress, settings). */
@@ -37,6 +39,7 @@ export function renderWithProviders(
     loadChunk = emptyChunks,
     fetchFn = offlineFetch,
     contentConfig,
+    cache = createMemoryCache(),
   }: Options = {},
 ) {
   return render(
@@ -44,7 +47,7 @@ export function renderWithProviders(
       <AppProviders
         storage={storage}
         loadChunk={loadChunk}
-        cache={createMemoryCache()}
+        cache={cache}
         fetchFn={fetchFn}
         contentConfig={contentConfig}
       >

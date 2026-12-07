@@ -87,10 +87,10 @@ export function SetDetailPage() {
             <CustomSetSettings set={set} />
           </>
         ) : (
-          <>
+          <LoadEntries itemIds={set.itemIds}>
             {words.length > 0 && <ItemList title={t('sets.vocabulary')} items={words} progress={progress} />}
             {characters.length > 0 && <ItemList title={t('sets.characters')} items={characters} progress={progress} />}
-          </>
+          </LoadEntries>
         )}
         <Link
           to={set.type === 'custom' ? '/study/custom' : '/study'}
