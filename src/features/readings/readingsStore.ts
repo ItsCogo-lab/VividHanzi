@@ -11,7 +11,7 @@ export interface ReadingsStore {
   remove: (id: string) => Promise<void>
 }
 
-/** Table with one row per reading, readable only by its owner (see supabase/readings.sql). */
+/** Table with one row per reading, readable only by its owner (see supabase/migrations/20261207000002_readings.sql). */
 const TABLE = 'readings'
 
 type SummaryRow = {

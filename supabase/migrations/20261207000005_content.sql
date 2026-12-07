@@ -17,8 +17,8 @@ create table public.content (
   review_note text,
   source text not null default '',
   source_confirmed boolean not null default false,
-  author_id uuid references public.profiles,
-  updated_by uuid references public.profiles,
+  author_id uuid references public.profiles on delete set null,
+  updated_by uuid references public.profiles on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default clock_timestamp(),
   unique (kind, slug)
@@ -38,7 +38,7 @@ create table public.content_revisions (
   content_id uuid not null references public.content on delete cascade,
   version int not null,
   data jsonb not null,
-  published_by uuid references public.profiles,
+  published_by uuid references public.profiles on delete set null,
   published_at timestamptz not null,
   unique (content_id, version)
 );

@@ -1,5 +1,5 @@
 -- Cloud copy of each VividHanzi user's data.
--- Run once in Supabase → SQL Editor.
+-- Applied by `supabase db push` (see docs/ADMIN.md).
 --
 -- One row per user with the same JSON the app stores in localStorage
 -- (progress, study sets, custom sets and settings). The policies only let

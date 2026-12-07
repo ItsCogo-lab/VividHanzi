@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(27);
 
 select tests.create_user('ta@x.vn', 'teacher') as ta \gset
 select tests.create_user('tb@x.vn', 'teacher') as tb \gset
@@ -79,6 +79,11 @@ select throws_ok(format($$select public.restore_revision(%L, 99, %L)$$, :'cid', 
 
 select public.unpublish_content(:'cid');
 select is((select count(*) from public.content_published where content_id = :'cid'), 0::bigint, 'unpublish xoá dòng published');
+
+-- xoá tài khoản tác giả không bị chặn bởi khoá ngoại
+select tests.clear_authentication();
+delete from auth.users where id = :'ta';
+select is((select author_id from public.content where id = :'cid'), null::uuid, 'xoá tác giả -> author_id null');
 
 select * from finish();
 rollback;

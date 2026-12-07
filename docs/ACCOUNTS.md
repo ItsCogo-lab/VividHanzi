@@ -72,7 +72,10 @@ page with a JSON file in the format described in `parseReadings`.
 1. Create the tables: link the project and apply the migrations with
    `npx supabase link --project-ref <ref>` and `npx supabase db push`
    (details in [`ADMIN.md`](ADMIN.md)). Never run `supabase/seed.sql` on a real
-   project; it is only for the local test database.
+   project; it is only for the local test database. If the project already has
+   `user_data` / `readings` from the old `schema.sql` / `readings.sql`, run
+   `npx supabase migration repair --status applied 20261207000001 20261207000002`
+   before `npx supabase db push`.
 2. Supabase → Authentication → Sign In / Providers → Google: client ID and
    secret from Google Cloud. The secret lives only in Supabase.
 3. Google Cloud OAuth client: authorized JavaScript origins your app URL (the
