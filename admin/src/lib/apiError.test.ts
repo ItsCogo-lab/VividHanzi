@@ -6,6 +6,7 @@ describe('toAdminApiError', () => {
     ['42501', 'forbidden'],
     ['PT409', 'conflict'],
     ['PT422', 'invalid'],
+    ['23505', 'duplicate'],
   ])('maps %s to %s and keeps the message', (code, kind) => {
     const error = toAdminApiError({ code, message: 'cannot_change_own_role' })
     expect(error).toBeInstanceOf(AdminApiError)

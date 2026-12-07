@@ -7,7 +7,7 @@ import { t } from '../../i18n/index.ts'
 
 /** List of sets of one type (HSK or topics). New sets show up automatically. */
 export function SetListPage({ type }: { type: Exclude<StudySetType, 'custom'> }) {
-  const sets = listSetsOfType(useStudySets(), type)
+  const sets = listSetsOfType(useStudySets(), type).filter((set) => !set.retired)
   return (
     <section aria-labelledby="set-list-title" className="flex flex-col gap-4">
       <div>

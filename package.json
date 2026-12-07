@@ -23,6 +23,7 @@
     "data:build": "node scripts/dataset/build.ts",
     "data:validate": "node scripts/dataset/validate.ts",
     "data:release": "node scripts/dataset/release.ts",
+    "content:seed": "node scripts/content/seedTopics.ts",
     "seo:pages": "node scripts/seo/prerender.ts",
     "db:start": "supabase start",
     "db:stop": "supabase stop",

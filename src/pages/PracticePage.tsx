@@ -30,6 +30,7 @@ import { getLearnableItems, getReviewItems } from '../features/studySets/session
 import { getSetPath, getSetSessionPath } from '../features/studySets/setPaths.ts'
 import { getStudySet } from '../features/studySets/studySets.ts'
 import type { StudySet } from '../features/studySets/types.ts'
+import { usePublishedContent } from '../features/content/contentContext.ts'
 import { t } from '../i18n/index.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
 
@@ -69,6 +70,7 @@ function createPracticeSession(pool: readonly StudyItem[], progress: ProgressDat
 export function PracticePage() {
   const [searchParams] = useSearchParams()
   const studySets = useStudySets()
+  const { status: contentStatus } = usePublishedContent()
   const setId = searchParams.get('set')
   if (searchParams.get('focus') === 'difficult') return <DifficultPractice />
   const type = searchParams.get('type')
@@ -81,6 +83,14 @@ export function PracticePage() {
 
   const set = getStudySet(studySets, setId)
   const mode = searchParams.get('mode') ?? 'study'
+  if (!set && contentStatus !== 'ready') {
+    // The set may be published content that has not arrived yet
+    return (
+      <p role="status" className="text-ink-muted">
+        {t('dictionary.loadingEntries')}
+      </p>
+    )
+  }
   if (!set || (mode !== 'learn' && mode !== 'study')) return <NotFoundPage />
   const reviewAll = searchParams.get('scope') === 'all'
   return (

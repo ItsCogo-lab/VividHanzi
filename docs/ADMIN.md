@@ -96,6 +96,39 @@ update public.profiles set role = 'admin' where email = '<email>';
 After that, roles are changed on the admin Users page. An admin cannot change
 their own role.
 
+## Seed the built-in topic sets
+
+The 17 topic sets that ship with the app can be copied into the content tables
+so they are managed from the admin area like any other set. Run it **once**,
+after the first admin exists:
+
+```bash
+SUPABASE_URL=https://<project>.supabase.co \
+SUPABASE_SERVICE_ROLE_KEY=<service role key> \
+ADMIN_EMAIL=<admin email> \
+npm run content:seed
+```
+
+Each set is inserted as published (version 1) with the admin as author, and the
+script prints `added <slug>`. Running it again is safe: sets that already exist
+print `skip <slug>` and nothing is overwritten or deleted. If an earlier run
+stopped half way (a set was created but not published), running it again
+completes it and prints `repaired <slug>`; it only adds the missing rows, and
+only for sets that came from this seed. The Vietnamese name
+and description start empty; fill them in from the admin area. Until then the
+learner app shows the English text.
+
+The service role key bypasses RLS. Set it only in the environment of the
+machine running the command, and never commit it.
+
+## Writing content
+
+Teachers write drafts in the admin area and submit them for review. An admin
+reviews each draft, then publishes it or sends it back with a note. Once
+published, the learner app picks the content up the next time it opens and
+caches it, so it keeps working offline. Unpublishing a built-in topic set
+brings back the app's original version for learners.
+
 ## Redirect URLs and Google sign-in
 
 The admin app is served from its own address ("your admin URL"), so sign-in
@@ -125,6 +158,12 @@ Both `VITE_` values are public by design. The admin app is a single-page app
 with client-side routes. Cloudflare Pages serves `index.html` for unknown
 paths as long as there is no `404.html` in the output, so deep links and
 reloads work without extra config. Do not add a `404.html`.
+
+## Deploy order
+
+Run `npx supabase db push` (the migrations) before or together with deploying
+the learner app. Until then, the learner app's request for published content
+fails harmlessly with 404s in the console.
 
 ## Security notes
 

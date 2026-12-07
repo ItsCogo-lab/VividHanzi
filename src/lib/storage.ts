@@ -6,6 +6,8 @@
  * keeps working (without saving) instead of showing a blank screen.
  */
 
+import { isRecord } from './guards.ts'
+
 /** The minimum we use from localStorage. Tests can pass another object. */
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -38,10 +40,7 @@ export function writeJson(key: string, value: unknown, storage = getBrowserStora
   }
 }
 
-/** Checks that a value is a plain object (not null or an array). */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
+export { isRecord }
 
 /** In-memory storage with the same shape as localStorage (for tests and for merging data). */
 export function createMemoryStorage(initial: Record<string, string> = {}): KeyValueStorage {

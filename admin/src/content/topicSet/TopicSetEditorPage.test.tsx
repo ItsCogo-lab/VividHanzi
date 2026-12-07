@@ -1,0 +1,218 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import type { Role } from '../../auth/roles.ts'
+import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
+import { renderAdmin } from '../../test/renderAdmin.tsx'
+
+const LOADED_AT = '2026-12-05T10:00:00.123456+00:00'
+const SAVED_AT = '2026-12-05T10:05:00.654321+00:00'
+const SUBMITTED_AT = '2026-12-05T10:05:01.111111+00:00'
+
+const baseRow = {
+  id: 'c1',
+  kind: 'topic_set',
+  slug: 'food',
+  draft: { name: { vi: '' }, description: { vi: '' }, icon: '', itemIds: [], meanings: {} },
+  status: 'draft',
+  review_note: null,
+  source: '',
+  source_confirmed: false,
+  author_id: 'me',
+  updated_by: 'me',
+  created_at: '2026-12-01T00:00:00.000001+00:00',
+  updated_at: LOADED_AT,
+}
+
+type Row = Omit<typeof baseRow, 'review_note'> & { review_note: string | null }
+
+function setup(
+  path: string,
+  { row = baseRow as Row, rpc = {}, role = 'teacher' }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; role?: Role } = {},
+) {
+  const content = [row]
+  const fake = createFakeSupabase({
+    session: { userId: 'me', email: 'me@example.com' },
+    role,
+    tables: { content, content_published: [], content_revisions: [] },
+    rpc: {
+      create_content: () => ({ data: baseRow }),
+      save_content: (args) => ({
+        data: { ...row, draft: (args as { p_draft: unknown }).p_draft, status: 'draft', updated_at: SAVED_AT },
+      }),
+      submit_content: () => ({ data: { ...row, status: 'in_review', updated_at: SUBMITTED_AT } }),
+      ...rpc,
+    },
+  })
+  renderAdmin(path, fake)
+  return { fake, content }
+}
+
+const rpcCalls = (calls: FakeCall[], name: string) => calls.filter((c) => c.type === 'rpc' && c.name === name)
+
+async function addWord(user: ReturnType<typeof userEvent.setup>, hanzi: string) {
+  const search = await screen.findByRole('searchbox', { name: 'Tìm từ' })
+  await user.clear(search)
+  await user.type(search, hanzi)
+  const results = await screen.findByRole('list', { name: 'Kết quả tìm kiếm' })
+  await user.click(await within(results).findByRole('button', { name: new RegExp(`^Thêm ${hanzi} `) }))
+}
+
+const itemList = () => screen.getByRole('list', { name: 'Danh sách từ' })
+const itemOrder = () =>
+  within(itemList())
+    .getAllByRole('listitem')
+    .map((li) => li.getAttribute('data-item-id'))
+
+describe('NewTopicSetPage', () => {
+  it('creates a draft with a valid slug and opens it', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/new?kind=topic_set')
+    await user.type(await screen.findByLabelText('Slug'), 'food')
+    await user.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'create_content')).toHaveLength(1))
+    expect(rpcCalls(fake.calls, 'create_content')[0]!.args).toMatchObject({ p_kind: 'topic_set', p_slug: 'food' })
+    expect(await screen.findByLabelText('Tên (tiếng Việt)')).toBeInTheDocument()
+  })
+
+  it('rejects an invalid slug', async () => {
+    const user = userEvent.setup()
+    setup('/content/new?kind=topic_set')
+    await user.type(await screen.findByLabelText('Slug'), 'Food')
+    expect(screen.getByText('Slug chỉ gồm chữ thường, số và dấu gạch ngang')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tạo bản nháp' })).toBeDisabled()
+  })
+
+  it('reports a duplicate slug, not a conflict', async () => {
+    const user = userEvent.setup()
+    setup('/content/new?kind=topic_set', {
+      rpc: { create_content: () => ({ error: { code: '23505', message: 'duplicate key value' } }) },
+    })
+    await user.type(await screen.findByLabelText('Slug'), 'food')
+    await user.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
+    expect(await screen.findByText('Slug đã tồn tại')).toBeInTheDocument()
+    expect(screen.queryByText(/người khác sửa/)).not.toBeInTheDocument()
+  })
+})
+
+describe('TopicSetEditorPage', () => {
+  it('adds words, reorders them and saves with the loaded updated_at string', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/c1')
+    await addWord(user, '爸爸')
+    await addWord(user, '谢谢')
+    expect(itemOrder()).toEqual(['word:爸爸', 'word:谢谢'])
+
+    await user.click(within(itemList()).getByRole('button', { name: 'Xuống 爸爸' }))
+    expect(itemOrder()).toEqual(['word:谢谢', 'word:爸爸'])
+    await user.click(within(itemList()).getByRole('button', { name: 'Lên 爸爸' }))
+    await user.click(within(itemList()).getByRole('button', { name: 'Xuống 爸爸' }))
+    expect(itemOrder()).toEqual(['word:谢谢', 'word:爸爸'])
+
+    await user.type(within(itemList()).getByLabelText('Nghĩa tiếng Việt: 谢谢'), 'cảm ơn')
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    const args = rpcCalls(fake.calls, 'save_content')[0]!.args as Record<string, unknown>
+    expect(args.p_expected_updated_at).toBe(LOADED_AT)
+    expect(args.p_id).toBe('c1')
+    expect(args.p_draft).toMatchObject({
+      itemIds: ['word:谢谢', 'word:爸爸'],
+      meanings: { 'word:谢谢': { vi: 'cảm ơn' } },
+    })
+
+    // The next save uses the updated_at of the saved row, untouched
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(2))
+    expect((rpcCalls(fake.calls, 'save_content')[1]!.args as Record<string, unknown>).p_expected_updated_at).toBe(SAVED_AT)
+  })
+
+  it('removes a word', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    await addWord(user, '爸爸')
+    await user.click(within(itemList()).getByRole('button', { name: 'Bỏ 爸爸' }))
+    expect(screen.queryByRole('list', { name: 'Danh sách từ' })).not.toBeInTheDocument()
+  })
+
+  it('blocks submitting until the content is valid and the source confirmed, then saves and submits', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/c1')
+    await addWord(user, '爸爸')
+    expect(screen.getByText('Thiếu tên tiếng Việt')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gửi duyệt' })).toBeDisabled()
+
+    await user.type(screen.getByLabelText('Tên (tiếng Việt)'), 'Chào hỏi')
+    await user.type(screen.getByLabelText('Mô tả (tiếng Việt)'), 'Lời chào')
+    await user.type(screen.getByLabelText('Biểu tượng'), '👋')
+    expect(screen.queryByText('Thiếu tên tiếng Việt')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Nguồn'), 'Tự soạn')
+    expect(screen.getByRole('button', { name: 'Gửi duyệt' })).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: 'Tôi có quyền đăng nội dung này' }))
+    expect(screen.getByRole('button', { name: 'Gửi duyệt' })).toBeEnabled()
+
+    // Preview card
+    const preview = screen.getByRole('region', { name: 'Xem trước' })
+    expect(within(preview).getByText('Chào hỏi')).toBeInTheDocument()
+    expect(within(preview).getByText('1 từ')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Gửi duyệt' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'submit_content')).toHaveLength(1))
+    const names = fake.calls.filter((c) => c.type === 'rpc').map((c) => c.name)
+    expect(names.indexOf('save_content')).toBeLessThan(names.indexOf('submit_content'))
+    const save = rpcCalls(fake.calls, 'save_content')[0]!.args as Record<string, unknown>
+    expect(save).toMatchObject({ p_source: 'Tự soạn', p_source_confirmed: true })
+    expect(save.p_draft).toMatchObject({ name: { vi: 'Chào hỏi' }, icon: '👋' })
+    expect(rpcCalls(fake.calls, 'submit_content')[0]!.args).toEqual({ p_id: 'c1', p_expected_updated_at: SAVED_AT })
+    expect(await screen.findByText('Chờ duyệt')).toBeInTheDocument()
+  })
+
+  it('reports a conflict and reloads, dropping unsaved changes', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/c1', {
+      row: { ...baseRow, draft: { ...baseRow.draft, name: { vi: 'Đồ ăn' } } },
+      rpc: { save_content: () => ({ error: { code: 'PT409', message: 'conflict' } }) },
+    })
+    const name = await screen.findByLabelText('Tên (tiếng Việt)')
+    expect(name).toHaveValue('Đồ ăn')
+    await user.clear(name)
+    await user.type(name, 'Món ăn')
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    expect(await screen.findByText('Nội dung vừa được người khác sửa. Tải lại để tiếp tục.')).toBeInTheDocument()
+    expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Tải lại' }))
+    await waitFor(() => expect(screen.getByLabelText('Tên (tiếng Việt)')).toHaveValue('Đồ ăn'))
+    expect(screen.queryByText('Nội dung vừa được người khác sửa. Tải lại để tiếp tục.')).not.toBeInTheDocument()
+  })
+
+  it('shows the message of an invalid error', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { rpc: { save_content: () => ({ error: { code: 'PT422', message: 'invalid_status' } }) } })
+    await user.click(await screen.findByRole('button', { name: 'Lưu nháp' }))
+    expect(
+      await screen.findByText('Trạng thái hiện tại không cho phép thao tác này. Tải lại để xem trạng thái mới nhất.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the status and the reviewer note', async () => {
+    setup('/content/c1', { row: { ...baseRow, status: 'changes_requested', review_note: 'Thêm nghĩa tiếng Việt' } })
+    expect(await screen.findByText('Ghi chú của người duyệt: Thêm nghĩa tiếng Việt')).toBeInTheDocument()
+    expect(screen.getByText('Cần sửa')).toBeInTheDocument()
+  })
+
+  it('links admins, and only admins, to the review page', async () => {
+    setup('/content/c1', { role: 'admin' })
+    expect(await screen.findByRole('link', { name: 'Duyệt' })).toHaveAttribute('href', '/content/c1/review')
+  })
+
+  it('has no review link for teachers', async () => {
+    setup('/content/c1')
+    await screen.findByLabelText('Tên (tiếng Việt)')
+    expect(screen.queryByRole('link', { name: 'Duyệt' })).not.toBeInTheDocument()
+  })
+
+  it('says when the content does not exist', async () => {
+    setup('/content/missing')
+    expect(await screen.findByText('Không tìm thấy nội dung.')).toBeInTheDocument()
+  })
+})

@@ -1,17 +1,20 @@
 import { useMemo } from 'react'
 import { toStudySet } from '../customSets/customSets.ts'
 import { useCustomSets } from '../customSets/customSetsContext.ts'
+import { usePublishedContent } from '../content/contentContext.ts'
 import { appStudySets } from './appStudySets.ts'
+import { mergeTopicSets, publishedTopicSets } from './mergeTopicSets.ts'
 import type { StudySet } from './types.ts'
 
 /** All sets: the app's (HSK and topics) and the user's, with the same model. */
 export function useStudySets(): readonly StudySet[] {
   const { customSets } = useCustomSets()
+  const { items } = usePublishedContent()
   return useMemo(
     () => [
-      ...appStudySets,
+      ...mergeTopicSets(appStudySets, publishedTopicSets(items)),
       ...customSets.map(toStudySet),
     ],
-    [customSets],
+    [customSets, items],
   )
 }

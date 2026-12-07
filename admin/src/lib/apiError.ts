@@ -1,4 +1,4 @@
-export type AdminApiErrorKind = 'forbidden' | 'conflict' | 'invalid' | 'network' | 'unknown'
+export type AdminApiErrorKind = 'forbidden' | 'conflict' | 'invalid' | 'duplicate' | 'network' | 'unknown'
 
 /** A failed call to the backend. `message` is the machine-readable code (e.g. `cannot_change_own_role`). */
 export class AdminApiError extends Error {
@@ -13,7 +13,7 @@ export class AdminApiError extends Error {
   }
 }
 
-const KINDS: Record<string, AdminApiErrorKind> = { '42501': 'forbidden', PT409: 'conflict', PT422: 'invalid' }
+const KINDS: Record<string, AdminApiErrorKind> = { '42501': 'forbidden', PT409: 'conflict', PT422: 'invalid', '23505': 'duplicate' }
 
 /** Turns whatever a Supabase call produced into an AdminApiError. */
 export function toAdminApiError(error: unknown): AdminApiError {

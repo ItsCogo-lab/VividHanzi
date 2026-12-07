@@ -21,6 +21,9 @@ export function AdminLayout() {
           <NavLink to="/" end className={linkClasses}>
             {text.navDashboard}
           </NavLink>
+          <NavLink to="/content" className={linkClasses}>
+            {text.navContent}
+          </NavLink>
           {auth.role === 'admin' && (
             <NavLink to="/users" className={linkClasses}>
               {text.navUsers}

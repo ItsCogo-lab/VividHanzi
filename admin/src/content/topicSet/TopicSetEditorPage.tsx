@@ -1,0 +1,315 @@
+import { useEffect, useId, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { Button } from '../../../../src/components/ui/Button.tsx'
+import { PageHeader } from '../../../../src/components/ui/PageHeader.tsx'
+import { isValidSlug } from '../../../../src/features/content/localized.ts'
+import {
+  emptyTopicSet,
+  parseTopicSetContent,
+  validateTopicSet,
+  type TopicSetContent,
+} from '../../../../src/features/content/topicSet.ts'
+import { useDictionary } from '../../../../src/features/dictionary/dictionaryContext.ts'
+import { getStudyItem } from '../../../../src/features/dictionary/studyItem.ts'
+import { useAdminAuth } from '../../auth/adminAuthContext.ts'
+import { AdminApiError } from '../../lib/apiError.ts'
+import { text } from '../../text.ts'
+import { toFailure, type Failure } from '../contentFailure.ts'
+import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
+import { SourceFields } from '../SourceFields.tsx'
+import { StatusBadge } from '../StatusBadge.tsx'
+import { TopicSetItems } from './TopicSetItems.tsx'
+import { TopicSetPreview } from './TopicSetPreview.tsx'
+
+const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
+
+/** `/content/new`: picks the slug and creates an empty topic set draft. */
+export function NewTopicSetPage() {
+  const auth = useAdminAuth()
+  const navigate = useNavigate()
+  const id = useId()
+  const [slug, setSlug] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+
+  if (auth.status !== 'ready') return null
+  const client = auth.client
+  const invalid = slug !== '' && !isValidSlug(slug)
+
+  const create = async () => {
+    setBusy(true)
+    setFailure(null)
+    try {
+      const row = await createContent(client, 'topic_set', slug, emptyTopicSet(), '')
+      navigate(`/content/${row.id}`)
+    } catch (error) {
+      setFailure(error instanceof AdminApiError && error.kind === 'duplicate' ? text.topicSet.slugTaken : text.error)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <PageHeader title={text.topicSet.newTitle} />
+      <form
+        className="flex max-w-md flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void create()
+        }}
+      >
+        <label htmlFor={`${id}-slug`} className="font-medium">
+          {text.topicSet.slug}
+        </label>
+        <input
+          id={`${id}-slug`}
+          value={slug}
+          onChange={(event) => setSlug(event.target.value)}
+          aria-invalid={invalid}
+          aria-describedby={`${id}-slug-hint`}
+          autoComplete="off"
+          className={inputClasses}
+        />
+        <p id={`${id}-slug-hint`} className={`text-sm ${invalid ? 'text-danger' : 'text-ink-muted'}`}>
+          {invalid ? text.topicSet.slugInvalid : text.topicSet.slugHint}
+        </p>
+        {failure && (
+          <p role="alert" className="text-danger">
+            {failure}
+          </p>
+        )}
+        <div className="flex items-center gap-3">
+          <Button type="submit" variant="primary" disabled={busy || !isValidSlug(slug)}>
+            {text.topicSet.create}
+          </Button>
+          <Link to="/content" className="text-accent-strong hover:underline">
+            {text.topicSet.back}
+          </Link>
+        </div>
+      </form>
+    </>
+  )
+}
+
+type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; row: ContentRow }
+
+/** `/content/:id`: loads a content row and opens the editor for its kind. */
+export function TopicSetEditorPage() {
+  const auth = useAdminAuth()
+  const { id = '' } = useParams()
+  const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
+  const [loadCount, setLoadCount] = useState(0)
+  const client = auth.status === 'ready' ? auth.client : null
+
+  useEffect(() => {
+    if (!client) return
+    let cancelled = false
+    getContent(client, id).then(
+      (result) => !cancelled && setLoaded(result ? { state: 'ready', row: result.row } : { state: 'missing' }),
+      () => !cancelled && setLoaded({ state: 'error' }),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [client, id, loadCount])
+
+  if (!client) return null
+  const reload = () => setLoadCount((n) => n + 1)
+
+  switch (loaded.state) {
+    case 'loading':
+      return (
+        <p role="status" className="text-ink-muted">
+          {text.loading}
+        </p>
+      )
+    case 'error':
+      return (
+        <div className="flex items-center gap-3">
+          <p role="alert" className="text-danger">
+            {text.topicSet.loadError}
+          </p>
+          <Button onClick={reload}>{text.retry}</Button>
+        </div>
+      )
+    case 'missing':
+      return <p className="text-ink-muted">{text.topicSet.notFound}</p>
+    case 'ready':
+      if (loaded.row.kind !== 'topic_set') return <p className="text-ink-muted">{text.topicSet.unsupportedKind}</p>
+      // A new key on every load: reloading drops the unsaved changes
+      return (
+        <TopicSetEditor
+          key={`${loadCount}-${loaded.row.updatedAt}`}
+          client={client}
+          initialRow={loaded.row}
+          canReview={auth.status === 'ready' && auth.role === 'admin'}
+          onReload={reload}
+        />
+      )
+  }
+}
+
+type TopicSetEditorProps = {
+  client: SupabaseClient
+  initialRow: ContentRow
+  /** Admins get a link to the review page. */
+  canReview: boolean
+  onReload: () => void
+}
+
+function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEditorProps) {
+  const id = useId()
+  const dictionary = useDictionary()
+  // `row.updatedAt` is passed back to the server exactly as it came
+  const [row, setRow] = useState(initialRow)
+  const [draft, setDraft] = useState<TopicSetContent>(() => parseTopicSetContent(initialRow.draft) ?? emptyTopicSet())
+  const [source, setSource] = useState(initialRow.source)
+  const [sourceConfirmed, setSourceConfirmed] = useState(initialRow.sourceConfirmed)
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<Failure | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const { errors } = validateTopicSet(draft, (itemId) => getStudyItem(dictionary, itemId) !== undefined)
+  const canSubmit = !busy && errors.length === 0 && sourceConfirmed && source.trim() !== ''
+
+  const run = async (submit: boolean) => {
+    setBusy(true)
+    setFailure(null)
+    setNotice(null)
+    try {
+      let next = await saveContent(client, row, draft, source, sourceConfirmed)
+      setRow(next)
+      if (submit) {
+        next = await submitContent(client, next)
+        setRow(next)
+      }
+      setNotice(submit ? text.topicSet.submitted : text.topicSet.saved)
+    } catch (error) {
+      setFailure(toFailure(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const field = (key: 'name' | 'description', language: 'vi' | 'en', value: string) => {
+    const next = { ...draft[key], [language]: value }
+    if (language === 'en' && value === '') delete next.en
+    setDraft({ ...draft, [key]: next })
+  }
+
+  const textField = (key: 'name' | 'description', language: 'vi' | 'en', label: string) => (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={`${id}-${key}-${language}`} className="font-medium">
+        {label}
+      </label>
+      {key === 'name' ? (
+        <input
+          id={`${id}-${key}-${language}`}
+          value={draft[key][language] ?? ''}
+          onChange={(event) => field(key, language, event.target.value)}
+          className={inputClasses}
+        />
+      ) : (
+        <textarea
+          id={`${id}-${key}-${language}`}
+          value={draft[key][language] ?? ''}
+          onChange={(event) => field(key, language, event.target.value)}
+          rows={2}
+          className={inputClasses}
+        />
+      )}
+    </div>
+  )
+
+  return (
+    <>
+      <PageHeader title={contentTitle(row.kind, draft)} />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <StatusBadge status={row.status} />
+        <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
+        {canReview && (
+          <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
+            {text.topicSet.review}
+          </Link>
+        )}
+        <Link to="/content" className={`${canReview ? '' : 'ml-auto '}text-accent-strong hover:underline`}>
+          {text.topicSet.back}
+        </Link>
+      </div>
+      {row.status === 'changes_requested' && row.reviewNote && (
+        <p className="mb-4 rounded-xl border border-line bg-paper p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
+      )}
+      {failure?.kind === 'conflict' && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-danger">
+            {text.topicSet.conflict}
+          </p>
+          <Button onClick={onReload}>{text.topicSet.reload}</Button>
+        </div>
+      )}
+      {failure?.kind === 'message' && (
+        <p role="alert" className="mb-4 text-danger">
+          {failure.message}
+        </p>
+      )}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {textField('name', 'vi', text.topicSet.nameVi)}
+            {textField('name', 'en', text.topicSet.nameEn)}
+            {textField('description', 'vi', text.topicSet.descriptionVi)}
+            {textField('description', 'en', text.topicSet.descriptionEn)}
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-icon`} className="font-medium">
+                {text.topicSet.icon}
+              </label>
+              <input
+                id={`${id}-icon`}
+                value={draft.icon}
+                onChange={(event) => setDraft({ ...draft, icon: lastCharacter(event.target.value) })}
+                aria-describedby={`${id}-icon-hint`}
+                className={`${inputClasses} w-20 text-center text-xl`}
+              />
+              <p id={`${id}-icon-hint`} className="text-sm text-ink-muted">
+                {text.topicSet.iconHint}
+              </p>
+            </div>
+          </div>
+          <TopicSetItems content={draft} onChange={setDraft} />
+          <SourceFields
+            source={source}
+            confirmed={sourceConfirmed}
+            onSourceChange={setSource}
+            onConfirmedChange={setSourceConfirmed}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
+              {text.topicSet.save}
+            </Button>
+            <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
+              {text.topicSet.submit}
+            </Button>
+            {notice && (
+              <p role="status" className="text-ink-muted">
+                {notice}
+              </p>
+            )}
+          </div>
+        </div>
+        <aside>
+          <TopicSetPreview slug={row.slug} content={draft} />
+        </aside>
+      </div>
+    </>
+  )
+}
+
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+/** The icon is one character (an emoji may be several code points): keep the last one typed. */
+function lastCharacter(value: string): string {
+  let last = ''
+  for (const { segment } of segmenter.segment(value)) last = segment
+  return last.trim()
+}

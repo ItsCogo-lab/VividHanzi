@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { KeyValueStorage } from '../lib/storage.ts'
 import { AccountProvider } from '../features/account/AccountProvider.tsx'
+import type { SupabaseConfig } from '../features/account/supabase.ts'
+import { ContentProvider } from '../features/content/ContentProvider.tsx'
 import { CustomSetsProvider } from '../features/customSets/CustomSetsProvider.tsx'
 import { DictionaryProvider } from '../features/dictionary/DictionaryProvider.tsx'
 import type { LoadChunk } from '../features/dictionary/dictionaryStore.ts'
@@ -20,25 +22,29 @@ type AppProvidersProps = {
   cache?: DictionaryCache
   /** How external sources are called; the browser's fetch by default. */
   fetchFn?: typeof fetch
+  /** Supabase project for published content; from the environment by default, `null` for none. */
+  contentConfig?: SupabaseConfig | null
 }
 
 /** State shared by the whole app. Tests use it just like <App>. */
-export function AppProviders({ children, storage, loadChunk, cache, fetchFn }: AppProvidersProps) {
+export function AppProviders({ children, storage, loadChunk, cache, fetchFn, contentConfig }: AppProvidersProps) {
   return (
     <RuntimeSourcesProvider cache={cache} fetchFn={fetchFn}>
-      <DictionaryProvider loadChunk={loadChunk}>
-        <AccountProvider storage={storage}>
-          {(userStorage) => (
-            <SettingsProvider storage={userStorage}>
-              <ProgressProvider storage={userStorage}>
-                <MyStudiesProvider storage={userStorage}>
-                  <CustomSetsProvider storage={userStorage}>{children}</CustomSetsProvider>
-                </MyStudiesProvider>
-              </ProgressProvider>
-            </SettingsProvider>
-          )}
-        </AccountProvider>
-      </DictionaryProvider>
+      <ContentProvider config={contentConfig}>
+        <DictionaryProvider loadChunk={loadChunk}>
+          <AccountProvider storage={storage}>
+            {(userStorage) => (
+              <SettingsProvider storage={userStorage}>
+                <ProgressProvider storage={userStorage}>
+                  <MyStudiesProvider storage={userStorage}>
+                    <CustomSetsProvider storage={userStorage}>{children}</CustomSetsProvider>
+                  </MyStudiesProvider>
+                </ProgressProvider>
+              </SettingsProvider>
+            )}
+          </AccountProvider>
+        </DictionaryProvider>
+      </ContentProvider>
     </RuntimeSourcesProvider>
   )
 }

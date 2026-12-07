@@ -28,4 +28,6 @@ export interface StudySet {
   icon?: string
   /** Characters and words of the set, in study order. */
   itemIds: readonly StudyItemId[]
+  /** Unpublished set: not listed any more, but it can still be opened. */
+  retired?: boolean
 }

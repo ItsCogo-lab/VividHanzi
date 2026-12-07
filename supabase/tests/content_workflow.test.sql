@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(28);
 
 select tests.create_user('ta@x.vn', 'teacher') as ta \gset
 select tests.create_user('tb@x.vn', 'teacher') as tb \gset
@@ -54,11 +54,12 @@ select updated_at as ts9 from public.submit_content(:'cid', :'ts8') \gset
 select is((select review_note from public.content where id = :'cid'), null, 'submit xoá review_note');
 
 select tests.authenticate_as(:'ad');
-select public.publish_content(:'cid');
+select public.publish_content(:'cid', :'ts9');
+select updated_at as ts9p from public.content where id = :'cid' \gset
 select is((select version from public.content_published where content_id = :'cid'), 1, 'version 1');
 select is((select count(*) from public.content_revisions where content_id = :'cid'), 1::bigint, '1 revision');
 select is((select status from public.content where id = :'cid'), 'published', 'status published');
-select throws_ok(format($$select public.publish_content(%L)$$, :'cid'), 'PT422', 'invalid_status', 'publish khi đã published');
+select throws_ok(format($$select public.publish_content(%L, %L)$$, :'cid', :'ts9p'), 'PT422', 'invalid_status', 'publish khi đã published');
 
 -- teacher sửa bản đã publish
 select tests.authenticate_as(:'ta');
@@ -69,13 +70,14 @@ select is((select data->'name'->>'vi' from public.content_published where conten
 
 -- publish lần hai (từ draft)
 select tests.authenticate_as(:'ad');
-select public.publish_content(:'cid');
+select public.publish_content(:'cid', :'ts11');
 select is((select version from public.content_published where content_id = :'cid'), 2, 'version 2');
 select updated_at as ts12 from public.content where id = :'cid' \gset
+select throws_ok(format($$select public.restore_revision(%L, 99, %L)$$, :'cid', :'ts12'), 'PT422', 'invalid_status', 'restore phiên bản không tồn tại');
 select public.restore_revision(:'cid', 1, :'ts12');
 select is((select draft->'name'->>'vi' from public.content where id = :'cid'), 'Gia đình 4', 'restore chép data bản 1');
 select is((select status from public.content where id = :'cid'), 'draft', 'restore -> draft');
-select throws_ok(format($$select public.restore_revision(%L, 99, %L)$$, :'cid', :'ts12'), 'PT409', 'conflict', 'restore conflict (updated_at cũ)');
+select throws_ok(format($$select public.restore_revision(%L, 1, %L)$$, :'cid', :'ts12'), 'PT409', 'conflict', 'restore conflict (updated_at cũ)');
 
 select public.unpublish_content(:'cid');
 select is((select count(*) from public.content_published where content_id = :'cid'), 0::bigint, 'unpublish xoá dòng published');
