@@ -255,3 +255,17 @@
 - Nghĩa tiếng Việt từng mục của bộ từ được lưu và duyệt trong kế hoạch này, nhưng **chưa hiện** cho người học (danh sách từ, flashcard, trắc nghiệm): đó là kế hoạch 5 (`resolveMeaning`).
 - Câu ví dụ trong bộ từ (spec 5.4 "câu ví dụ") hoãn lại; mô hình `TopicSetContent` chưa có trường `sentences`.
 - Không làm: chặn số admin về 0, `is_admin()` xét tài khoản bị khoá, chạy pgTAP trong CI (để sau).
+
+---
+
+## Kết quả và việc chuyển sang kế hoạch sau
+
+Đã làm xong 9 task + một lượt sửa sau review toàn nhánh. Quyết định đáng chú ý: gỡ xuất bản một bộ có sẵn của app thì người học thấy lại bản gốc (không ẩn hẳn được bộ có sẵn).
+
+Còn lại, kế hoạch sau cần xử lý:
+- Từ kế hoạch 1, chưa làm: kiểm tra TS cho ví dụ ngữ pháp miễn theo **có khoá** `tatoebaId` (kế hoạch 3); regex test ranh giới `src/`↛`admin/` chưa bắt import động; lỗi `signOut` không hiện; trang chi tiết người dùng khi thiếu profile hiện "Người học".
+- Spec 5.4 chưa làm: lọc danh sách nội dung theo tác giả, tìm theo tiêu đề/slug; thông báo xung đột có tên người vừa sửa (spec 5.2).
+- Trình soạn: "Tải lại" hiện dữ liệu cũ thoáng qua; mất focus khi bấm Lên/Xuống (key theo chỉ số); không giải thích vì sao "Gửi duyệt" bị khoá khi đang tải từ; "Đã lưu nháp" còn hiện sau khi sửa tiếp.
+- Danh sách/Tổng quan chưa có trạng thái đang tải; `STATUSES` lặp ở hai file; `countContentByStatus` đọc hết các dòng.
+- App người học: manifest cache không được kiểm tra cấu trúc và mục đã gỡ tích luỹ mãi; trang từ điển vẫn liệt kê bộ đã gỡ; chuỗi "Loading from the dictionary…" dùng chung cho đồng bộ nội dung.
+- `staff_names` trả email của giáo viên chưa đặt tên hiển thị cho mọi giáo viên (chủ ý, ghi nhận).
