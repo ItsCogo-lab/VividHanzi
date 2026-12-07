@@ -1,0 +1,136 @@
+# Admin area
+
+A separate web app (`admin/`) for managing accounts and, later, content. It is
+built apart from the learner app, so none of its code ships to learners, and
+its pages carry `noindex`. The interface is in Vietnamese and designed for
+desktop.
+
+Roles live in `public.profiles.role`: `user` (default), `teacher` or `admin`.
+Only `admin` can use the Users page (change roles, ban, see a read-only study
+summary of a user).
+
+## Run it locally
+
+Needs Docker running. The Supabase CLI is a dev dependency, so no global
+install is needed.
+
+1. Start the local stack. The first run downloads images and applies every
+   migration in `supabase/migrations/`:
+
+   ```bash
+   npm run db:start
+   npx supabase status       # prints the API URL, keys and the email inbox URL
+   ```
+
+2. Create `.env.development.local` (git-ignored) so the apps talk to the local
+   stack instead of the hosted project in `.env.development`:
+
+   ```
+   VITE_SUPABASE_URL=http://127.0.0.1:54321
+   VITE_SUPABASE_PUBLISHABLE_KEY=<anon / publishable key from supabase status>
+   ```
+
+3. Start the admin app:
+
+   ```bash
+   npm run dev:admin         # http://localhost:5174
+   ```
+
+4. Sign in with an email link. Local email never leaves your machine: open the
+   inbox (Inbucket/Mailpit, usually http://127.0.0.1:54324; `supabase status`
+   shows the port) and click the link. The local `supabase/config.jsonc` already allows redirects to
+   `http://localhost:5173` and `http://localhost:5174`; a real project needs its
+   own URLs added in the dashboard (see below).
+5. A new account is a `user`, so the admin area refuses it. Make yourself admin
+   as described in "First admin" below, using the local database (for example
+   Supabase Studio from `supabase status`).
+
+Other commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:test` | Runs the pgTAP tests in `supabase/tests/` against the local database |
+| `npm run db:reset` | Recreates the local database from the migrations |
+| `npm run db:stop` | Stops the local stack |
+| `npm run build:admin` | Type-checks and builds the admin app into `dist-admin/` |
+| `npm run preview:admin` | Serves that build locally on port 5174 |
+
+`supabase/seed.sql` is test scaffolding for the local database only. It
+creates a `tests` schema with `security definer` helpers that can create
+users. `npx supabase db push` never runs it, and you must never run it against
+a real project.
+
+## Put it on a real Supabase project
+
+```bash
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push                          # applies supabase/migrations/
+npx supabase functions deploy admin-users
+```
+
+If the project already has `user_data` and `readings` from the old pasted
+`schema.sql` / `readings.sql`, mark those two migrations as applied before the
+push, otherwise `db push` fails on the existing policies (error 42710):
+
+```bash
+npx supabase migration repair --status applied 20261207000001 20261207000002
+npx supabase db push
+```
+
+`admin-users` is the Edge Function that bans and unbans accounts. It is the
+only place that uses the service role key, which Supabase provides to the
+function itself as `SUPABASE_SERVICE_ROLE_KEY`. Never put that key in a `.env`
+file or in browser code. The function is deployed with JWT verification on
+(`supabase/config.jsonc`), and it also checks that the caller is an admin.
+
+## First admin
+
+Nobody can promote themselves, so the first admin is set with SQL. In Supabase
+Dashboard → SQL Editor (the user must have signed in once so the profile
+exists):
+
+```sql
+update public.profiles set role = 'admin' where email = '<email>';
+```
+
+After that, roles are changed on the admin Users page. An admin cannot change
+their own role.
+
+## Redirect URLs and Google sign-in
+
+The admin app is served from its own address ("your admin URL"), so sign-in
+has to allow it:
+
+- Supabase → Authentication → URL Configuration → Redirect URLs: add
+  `<your admin URL>/**`. For local work also add `http://localhost:5174/**`.
+- Google Cloud → the OAuth client → Authorized JavaScript origins: add your
+  admin URL (and `http://localhost:5174` for local work). The redirect URI
+  stays `https://<project>.supabase.co/auth/v1/callback`.
+
+Keep the learner app's entries too (see [`ACCOUNTS.md`](ACCOUNTS.md)).
+
+## Deploy to Cloudflare Pages
+
+Create a Pages project from the repository with:
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm run build:admin` |
+| Build output directory | `dist-admin` |
+| Environment variable `NODE_VERSION` | `22` |
+| Environment variable `VITE_SUPABASE_URL` | your project URL |
+| Environment variable `VITE_SUPABASE_PUBLISHABLE_KEY` | your publishable (anon) key |
+
+Both `VITE_` values are public by design. The admin app is a single-page app
+with client-side routes. Cloudflare Pages serves `index.html` for unknown
+paths as long as there is no `404.html` in the output, so deep links and
+reloads work without extra config. Do not add a `404.html`.
+
+## Security notes
+
+- Permissions are enforced by row level security and SQL functions in the
+  database, not by hiding the admin address or by the admin UI. Anyone can
+  open the admin URL; without the `admin` role the database refuses the data.
+- Banning an account takes effect when its current access token expires, so
+  within 1 hour at most. Until then an already signed-in session keeps working.
+- The service role key exists only inside the `admin-users` Edge Function.

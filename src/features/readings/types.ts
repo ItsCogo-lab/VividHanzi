@@ -1,7 +1,7 @@
 /**
  * A text to read, Du Chinese style: split into words, each with its pinyin
  * and its meaning in that sentence, and each sentence with its translation.
- * Readings are private to their owner (Supabase, see supabase/readings.sql),
+ * Readings are private to their owner (Supabase, see supabase/migrations/20261207000002_readings.sql),
  * never part of the repository.
  */
 

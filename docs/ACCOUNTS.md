@@ -6,7 +6,7 @@ kept in sync across devices.
 
 ## Where the data lives
 
-Supabase, in the `user_data` table (`supabase/schema.sql`): one row per user
+Supabase, in the `user_data` table (created by the migrations in `supabase/migrations/`): one row per user
 holding the same JSON the app keeps in localStorage (progress, My Studies,
 custom sets and settings) plus an `updated_at`. The table policies only let
 each user read and write their own row, so the project URL and publishable key
@@ -61,7 +61,7 @@ state) keep the app's old name on purpose, so saved progress survives.
 Readings (Profile → Readings, `/readings`) are texts split into words with
 pinyin, meanings and sentence translations, read Du Chinese style. They can
 come from copyrighted textbooks, so they are never in the repository: each one
-is a row of the `readings` table (`supabase/readings.sql`), whose policies only
+is a row of the `readings` table (also a migration), whose policies only
 let its owner read or change it. The section is shown only to one account
 (`isReadingsOwner` in `features/readings/reading.ts`, which compares a SHA-256
 of the email so the address isn't published). Readings are added from that
@@ -69,12 +69,19 @@ page with a JSON file in the format described in `parseReadings`.
 
 ## Setup (one time)
 
-1. Run `supabase/schema.sql` and `supabase/readings.sql` in Supabase → SQL Editor.
+1. Create the tables: link the project and apply the migrations with
+   `npx supabase link --project-ref <ref>` and `npx supabase db push`
+   (details in [`ADMIN.md`](ADMIN.md)). Never run `supabase/seed.sql` on a real
+   project; it is only for the local test database. If the project already has
+   `user_data` / `readings` from the old `schema.sql` / `readings.sql`, run
+   `npx supabase migration repair --status applied 20261207000001 20261207000002`
+   before `npx supabase db push`.
 2. Supabase → Authentication → Sign In / Providers → Google: client ID and
    secret from Google Cloud. The secret lives only in Supabase.
-3. Google Cloud OAuth client: authorized JavaScript origins
-   `https://itscogo-lab.github.io` and `http://localhost:5173`; redirect URI
+3. Google Cloud OAuth client: authorized JavaScript origins your app URL (the
+   origin only, no path), your admin URL if you deploy the admin area, and
+   `http://localhost:5173`; redirect URI
    `https://<project>.supabase.co/auth/v1/callback`.
-4. Supabase → Authentication → URL Configuration: site URL
-   `https://itscogo-lab.github.io/VividHanzi/`; redirect URLs
-   `https://itscogo-lab.github.io/VividHanzi/**` and `http://localhost:5173/**`.
+4. Supabase → Authentication → URL Configuration: site URL your app URL;
+   redirect URLs `<your app URL>/**`, `<your admin URL>/**` (if used),
+   `http://localhost:5173/**` and `http://localhost:5174/**`.

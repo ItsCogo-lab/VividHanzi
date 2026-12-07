@@ -33,7 +33,7 @@ export function loadSupabaseClient(config: SupabaseConfig): Promise<SupabaseClie
   return clientPromise
 }
 
-/** Table with one row per user (see supabase/schema.sql). */
+/** Table with one row per user (see supabase/migrations/20261207000001_user_data.sql). */
 const TABLE = 'user_data'
 
 export function createSupabaseCloud(client: SupabaseClient): CloudStore {

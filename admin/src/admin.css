@@ -1,0 +1,4 @@
+/* Same design tokens as the learner app. */
+@import '../../src/index.css';
+/* Also scan the shared components in src/ for Tailwind classes. */
+@source '../../src';

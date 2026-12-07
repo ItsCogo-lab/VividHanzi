@@ -80,6 +80,11 @@ accounts. See [`docs/ACCOUNTS.md`](docs/ACCOUNTS.md).
 | `npm run data:fetch` | Downloads the dataset sources (HSK list, CC-CEDICT, Unihan, Make Me a Hanzi, Tatoeba) |
 | `npm run data:build` | Regenerates the dataset in `src/data/`, `public/strokes/` and `public/examples/` (see `docs/DATA_SOURCES.md`) |
 | `npm run data:validate` | Validates the generated dataset without downloading anything |
+| `npm run dev:admin` | Admin app dev server at http://localhost:5174 (see `docs/ADMIN.md`) |
+| `npm run build:admin` | Type-checks and builds the admin app into `dist-admin/` |
+| `npm run db:start` | Starts the local Supabase stack (needs Docker) |
+| `npm run db:reset` | Recreates the local database from `supabase/migrations/` |
+| `npm run db:test` | Runs the SQL (pgTAP) tests on the local database |
 | `npm run seo:pages` | After a build, writes a static page per HSK character and word, `sitemap.xml` and `robots.txt` into `dist/` (needs `SITE_URL`; the Deploy workflow runs it) |
 
 ## Tech stack
@@ -94,7 +99,8 @@ Hosted on GitHub Pages.
 docs/            Architecture, data sources, accounts and screenshots
 scripts/dataset/ Script that generates the dataset from the sources
 public/          Static files: icons, stroke data and example sentences for HSK
-supabase/        Database schema for the optional account sync
+admin/           Admin app (users, roles; separate build)
+supabase/        Migrations, tests and Edge Function for accounts and admin
 src/
   app/           App shell, routes and navigation
   pages/         One page per app section

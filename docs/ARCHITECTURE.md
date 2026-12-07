@@ -77,7 +77,15 @@ src/
   i18n/             Interface texts (en active, es ready, ca later)
   lib/              Domain-free utilities: storage, dates, randomness
   test/             Shared test configuration
+admin/              Separate admin app (own Vite root, built by build:admin into dist-admin/); src/ never imports from it
+supabase/
+  migrations/       Database schema, RLS policies and SQL functions (applied by db push)
+  functions/        Edge Functions (admin-users: ban and unban accounts)
+  tests/            pgTAP tests, run with npm run db:test
+  seed.sql          Local-only test helpers; never run on a real project
 ```
+
+The admin area is described in [`ADMIN.md`](ADMIN.md).
 
 Rule of thumb: `pages` → `features` → `lib`/`data`. A feature does not import from
 `pages`, and `lib` does not import from anything else in the project.
@@ -608,7 +616,7 @@ The account is optional: without signing in everything stays in localStorage as
 always. When signed in (Google or email link, in Profile), the user's data is
 synced across devices.
 
-- **Where**: Supabase, in the `user_data` table (`supabase/schema.sql`): one
+- **Where**: Supabase, in the `user_data` table (`supabase/migrations/20261207000001_user_data.sql`): one
   row per user with the same JSON that is in localStorage (progress, My
   Studies, custom sets and settings) and an `updated_at`. The table's
   policies only let each user read and write their own row, so the project's URL and

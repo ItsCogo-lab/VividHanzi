@@ -1,5 +1,5 @@
 -- Private readings (texts split into words with pinyin, meanings and
--- translations). Run once in Supabase → SQL Editor, after schema.sql.
+-- translations). Applied by `supabase db push` (see docs/ADMIN.md).
 --
 -- The texts can come from copyrighted textbooks, so they never go in the
 -- repository: they live here, and the policies only let each user read and
