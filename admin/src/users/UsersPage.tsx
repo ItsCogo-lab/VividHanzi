@@ -5,7 +5,7 @@ import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { isRole, type Role } from '../auth/roles.ts'
 import { text } from '../text.ts'
-import { isBanned, listUsers, setUserRole, type AdminUser } from './usersApi.ts'
+import { isBanned, listUsers, setUserBanned, setUserRole, type AdminUser } from './usersApi.ts'
 
 const ROLE_OPTIONS: readonly Role[] = ['user', 'teacher', 'admin']
 const SEARCH_DELAY_MS = 300
@@ -57,6 +57,27 @@ export function UsersPage() {
       } catch (error) {
         setUsers((list) => list && list.map((u) => (u.id === user.id ? { ...u, role: user.role } : u)))
         setRoleError(text.users.roleError(error instanceof Error ? error.message : ''))
+      } finally {
+        setPending((ids) => {
+          const next = new Set(ids)
+          next.delete(user.id)
+          return next
+        })
+      }
+    },
+    [client],
+  )
+
+  const changeBan = useCallback(
+    async (user: AdminUser, banned: boolean) => {
+      if (!client) return
+      setRoleError(null)
+      setPending((ids) => new Set(ids).add(user.id))
+      try {
+        await setUserBanned(client, user.id, banned)
+        setReload((n) => n + 1)
+      } catch (error) {
+        setRoleError(text.users.banActionError(error instanceof Error ? error.message : ''))
       } finally {
         setPending((ids) => {
           const next = new Set(ids)
@@ -136,13 +157,21 @@ export function UsersPage() {
                   </td>
                   <td className="py-2 pr-4 tabular-nums">{formatDate(user.createdAt)}</td>
                   <td className="py-2 pr-4 tabular-nums">{formatDate(user.lastSyncedAt)}</td>
-                  <td className="py-2 pr-4">{isBanned(user, now) ? text.users.banned : text.users.active}</td>
+                  <td className="py-2 pr-4">
+                    <span className="mr-3">{isBanned(user, now) ? text.users.banned : text.users.active}</span>
+                    {user.id !== auth.userId && (
+                      <Button disabled={pending.has(user.id)} onClick={() => void changeBan(user, !isBanned(user, now))}>
+                        {isBanned(user, now) ? text.users.unban : text.users.ban}
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <p className="mt-4 text-sm text-ink-muted">{text.users.banNote}</p>
     </>
   )
 }

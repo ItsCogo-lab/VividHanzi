@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AdminApiError } from '../lib/apiError.ts'
 import { createFakeSupabase } from '../test/fakeSupabase.ts'
-import { isBanned, listUsers, setUserRole, type AdminUser } from './usersApi.ts'
+import { isBanned, listUsers, setUserBanned, setUserRole, type AdminUser } from './usersApi.ts'
 
 const row = {
   id: 'a',
@@ -71,5 +71,39 @@ describe('isBanned', () => {
     expect(isBanned(user(null), now)).toBe(false)
     expect(isBanned(user('2026-01-01T00:00:00Z'), now)).toBe(false)
     expect(isBanned(user('2027-01-01T00:00:00Z'), now)).toBe(true)
+  })
+})
+
+describe('setUserBanned', () => {
+  it('invokes the admin-users function with the action', async () => {
+    const fake = createFakeSupabase({ functions: { 'admin-users': () => ({ data: { ok: true } }) } })
+    await setUserBanned(fake, 'u1', true)
+    await setUserBanned(fake, 'u1', false)
+    expect(fake.calls).toEqual([
+      { type: 'invoke', name: 'admin-users', args: { action: 'ban', userId: 'u1' } },
+      { type: 'invoke', name: 'admin-users', args: { action: 'unban', userId: 'u1' } },
+    ])
+  })
+
+  it('turns an HTTP error response into an AdminApiError', async () => {
+    const error = Object.assign(new Error('Edge Function returned a non-2xx status code'), {
+      name: 'FunctionsHttpError',
+      context: new Response(JSON.stringify({ error: 'cannot_ban_self' }), { status: 422 }),
+    })
+    const fake = createFakeSupabase()
+    fake.functions.invoke = (async () => ({ data: null, error })) as typeof fake.functions.invoke
+    await expect(setUserBanned(fake, 'u1', true)).rejects.toMatchObject({ kind: 'invalid', message: 'cannot_ban_self' })
+    const forbidden = Object.assign(new Error('x'), { context: new Response('{"error":"forbidden"}', { status: 403 }) })
+    fake.functions.invoke = (async () => ({ data: null, error: forbidden })) as typeof fake.functions.invoke
+    await expect(setUserBanned(fake, 'u1', true)).rejects.toMatchObject({ kind: 'forbidden', message: 'forbidden' })
+  })
+
+  it('reports a failed fetch as a network error', async () => {
+    const fake = createFakeSupabase()
+    fake.functions.invoke = (async () => ({
+      data: null,
+      error: Object.assign(new Error('Failed to send a request to the Edge Function'), { name: 'FunctionsFetchError' }),
+    })) as typeof fake.functions.invoke
+    await expect(setUserBanned(fake, 'u1', true)).rejects.toMatchObject({ kind: 'network' })
   })
 })

@@ -30,6 +30,10 @@ export const text = {
     banned: 'Đã khoá',
     loadError: 'Không tải được danh sách người dùng.',
     roleError: (message: string) => `Không đổi được vai trò: ${message}`,
+    ban: 'Khoá',
+    unban: 'Mở khoá',
+    banActionError: (message: string) => `Không thực hiện được: ${message}`,
+    banNote: 'Tài khoản bị khoá sẽ bị đăng xuất khi phiên hiện tại hết hạn (tối đa 1 giờ).',
     roleOf: (email: string) => `Vai trò của ${email}`,
   },
 }

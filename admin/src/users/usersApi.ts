@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { isRole, type Role } from '../auth/roles.ts'
-import { AdminApiError, toAdminApiError } from '../lib/apiError.ts'
+import { AdminApiError, functionErrorToAdminApiError, toAdminApiError } from '../lib/apiError.ts'
 
 export interface AdminUser {
   id: string
@@ -49,6 +49,17 @@ export async function setUserRole(client: SupabaseClient, userId: string, role: 
   try {
     const { error } = await client.rpc('admin_set_role', { p_user: userId, p_role: role })
     if (error) throw error
+  } catch (error) {
+    throw toAdminApiError(error)
+  }
+}
+
+export async function setUserBanned(client: SupabaseClient, userId: string, banned: boolean): Promise<void> {
+  try {
+    const { error } = await client.functions.invoke('admin-users', {
+      body: { action: banned ? 'ban' : 'unban', userId },
+    })
+    if (error) throw await functionErrorToAdminApiError(error)
   } catch (error) {
     throw toAdminApiError(error)
   }

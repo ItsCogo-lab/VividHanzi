@@ -26,11 +26,12 @@ const rows = [
   },
 ]
 
-function setup(rpc: FakeSupabaseOptions['rpc'] = {}) {
+function setup(rpc: FakeSupabaseOptions['rpc'] = {}, functions: FakeSupabaseOptions['functions'] = {}) {
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
     role: 'admin',
     rpc: { admin_list_users: () => ({ data: rows }), admin_set_role: () => ({}), ...rpc },
+    functions,
   })
   renderAdmin('/users', fake)
   return fake
@@ -92,5 +93,42 @@ describe('UsersPage', () => {
       expect(fake.calls).toContainEqual({ type: 'rpc', name: 'admin_list_users', args: { p_search: 'oth' } }),
     )
     expect(fake.calls.filter((c) => c.name === 'admin_list_users')).toHaveLength(2)
+  })
+
+  const activeRows = [rows[0], { ...rows[1], banned_until: null }]
+
+  it('bans another user and reloads the list, with no button on the own row', async () => {
+    const fake = setup({ admin_list_users: () => ({ data: activeRows }) }, { 'admin-users': () => ({ data: { ok: true } }) })
+    const other = (await screen.findByRole('link', { name: 'other@example.com' })).closest('tr')!
+    const mine = screen.getByRole('link', { name: 'me@example.com' }).closest('tr')!
+    expect(within(mine).queryByRole('button')).not.toBeInTheDocument()
+    await userEvent.click(within(other).getByRole('button', { name: text.users.ban }))
+    await waitFor(() =>
+      expect(fake.calls).toContainEqual({ type: 'invoke', name: 'admin-users', args: { action: 'ban', userId: 'other' } }),
+    )
+    await waitFor(() => expect(fake.calls.filter((c) => c.name === 'admin_list_users')).toHaveLength(2))
+  })
+
+  it('unbans a banned user', async () => {
+    const fake = setup({}, { 'admin-users': () => ({ data: { ok: true } }) })
+    const other = (await screen.findByRole('link', { name: 'other@example.com' })).closest('tr')!
+    await userEvent.click(within(other).getByRole('button', { name: text.users.unban }))
+    await waitFor(() =>
+      expect(fake.calls).toContainEqual({ type: 'invoke', name: 'admin-users', args: { action: 'unban', userId: 'other' } }),
+    )
+  })
+
+  it('shows the error when banning fails', async () => {
+    setup({ admin_list_users: () => ({ data: activeRows }) }, {
+      'admin-users': () => ({ error: { code: '', message: 'boom' } }),
+    })
+    const other = (await screen.findByRole('link', { name: 'other@example.com' })).closest('tr')!
+    await userEvent.click(within(other).getByRole('button', { name: text.users.ban }))
+    expect(await screen.findByText(text.users.banActionError('boom'))).toBeInTheDocument()
+  })
+
+  it('explains that banned accounts are signed out when the session expires', async () => {
+    setup()
+    expect(await screen.findByText(text.users.banNote)).toBeInTheDocument()
   })
 })
