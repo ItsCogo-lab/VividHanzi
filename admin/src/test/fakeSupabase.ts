@@ -106,7 +106,15 @@ function query(rows: unknown[], failure: () => FakeError | null) {
         rows.filter((row) => (row as Record<string, unknown>)[column] === value),
         failure,
       ),
-    order: () => builder,
+    order: (column: string, options?: { ascending?: boolean }) =>
+      query(
+        [...rows].sort((a, b) => {
+          const left = String((a as Record<string, unknown>)[column] ?? '')
+          const right = String((b as Record<string, unknown>)[column] ?? '')
+          return (options?.ascending === false ? -1 : 1) * (left < right ? -1 : left > right ? 1 : 0)
+        }),
+        failure,
+      ),
     maybeSingle: () => run(() => ({ data: rows[0] ?? null, error: null })),
     single: () =>
       run(() =>
