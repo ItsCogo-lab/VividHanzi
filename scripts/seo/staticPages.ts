@@ -4,6 +4,7 @@ import { getExamplesFor, tatoebaSentenceUrl } from '../../src/features/dictionar
 import type { StudyItem } from '../../src/features/dictionary/studyItem.ts'
 import type { ExampleSet } from '../../src/features/dictionary/types.ts'
 import { describeEntry } from '../../src/features/dictionary/entryDescription.ts'
+import { grammarPoints } from '../../src/data/grammar.ts'
 import { getGrammarPoints } from '../../src/features/grammar/grammar.ts'
 
 /*
@@ -100,7 +101,7 @@ export function renderEntryContent(
     }
   }
 
-  for (const point of getGrammarPoints(item)) {
+  for (const point of getGrammarPoints(item, grammarPoints)) {
     sections.push(
       `<h2>Grammar: ${escapeHtml(point.title)}</h2><p>${escapeHtml(point.pattern)}</p><p>${escapeHtml(point.explanation)}</p>`,
     )

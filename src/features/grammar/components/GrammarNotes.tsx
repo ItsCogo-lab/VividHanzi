@@ -6,6 +6,7 @@ import { useUncertainCounts } from '../../dictionary/useUncertainCounts.ts'
 import { tatoebaSentenceUrl } from '../../dictionary/examples.ts'
 import type { EntryOpener } from '../../dictionary/components/EntryLink.tsx'
 import type { StudyItem } from '../../dictionary/studyItem.ts'
+import { grammarPoints } from '../../../data/grammar.ts'
 import { getGrammarPoints } from '../grammar.ts'
 import type { GrammarPoint } from '../types.ts'
 
@@ -16,7 +17,7 @@ import type { GrammarPoint } from '../types.ts'
  * are counted in one note at the end.
  */
 export function GrammarNotes({ item, opener }: { item: StudyItem; opener: EntryOpener }) {
-  const points = getGrammarPoints(item)
+  const points = getGrammarPoints(item, grammarPoints)
   const uncertain = useUncertainCounts()
   if (points.length === 0) return null
 

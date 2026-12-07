@@ -32,3 +32,23 @@ export interface GrammarPoint {
   /** Chinese Grammar Wiki page on this point, for further reading. */
   reference: { title: string; url: string }
 }
+
+export interface GrammarNoteExample {
+  zh: string
+  translation: string
+  /** Set for a Tatoeba sentence: its license requires showing the credit. */
+  tatoeba: { id: number; author: string } | null
+}
+
+/** What the app shows: a bundled GrammarPoint or a note published from the admin. */
+export interface GrammarNote {
+  id: string
+  word: string
+  pinyin: string
+  alsoShownOn?: readonly string[]
+  title: string
+  pattern: string
+  explanation: string
+  examples: readonly GrammarNoteExample[]
+  reference: { title: string; url: string } | null
+}

@@ -6,7 +6,9 @@ import hsk4Examples from '../../../public/examples/hsk4.json'
 import { grammarPoints } from '../../data/grammar.ts'
 import { allWords } from '../../data/index.ts'
 import type { Character, Word } from '../dictionary/types.ts'
-import { getGrammarPoints } from './grammar.ts'
+import { fromBundledPoint, getGrammarPoints as getPoints } from './grammar.ts'
+import type { GrammarNote } from './types.ts'
+import type { StudyItem } from '../dictionary/studyItem.ts'
 
 function character(hanzi: string, pinyin: string[]): Character {
   return { id: hanzi, hanzi, pinyin, meanings: { en: ['test'] } }
@@ -17,6 +19,7 @@ function word(hanzi: string, pinyin: string): Word {
 }
 
 const ids = (points: { id: string }[]) => points.map((point) => point.id)
+const getGrammarPoints = (item: StudyItem) => getPoints(item, grammarPoints)
 
 describe('getGrammarPoints', () => {
   it('gives every use of the word on the character entry, whatever its reading', () => {
@@ -84,5 +87,47 @@ describe("the app's grammar notes", () => {
         expect(words.some((word) => example.zh.includes(word)), `Tatoeba #${example.tatoebaId}`).toBe(true)
       }
     }
+  })
+})
+
+describe('fromBundledPoint', () => {
+  it('keeps the id and maps the English sentence and Tatoeba credit', () => {
+    const point = grammarPoints[0]
+    if (!point) throw new Error('no grammar points')
+    const note = fromBundledPoint(point)
+    expect(note.id).toBe(point.id)
+    expect(note.word).toBe(point.word)
+    expect(note.title).toBe(point.title)
+    expect(note.reference).toEqual(point.reference)
+    expect(note.examples).toHaveLength(point.examples.length)
+    point.examples.forEach((example, index) => {
+      expect(note.examples[index]).toEqual({
+        zh: example.zh,
+        translation: example.en,
+        tatoeba: { id: example.tatoebaId, author: example.author },
+      })
+    })
+  })
+})
+
+describe('getGrammarPoints on notes', () => {
+  it('filters GrammarNote arrays by the same rules', () => {
+    const notes: GrammarNote[] = [
+      { id: 'a', word: '得', pinyin: 'de', title: 't', pattern: 'p', explanation: 'e', examples: [], reference: null },
+      {
+        id: 'b',
+        word: '虽然',
+        pinyin: 'sui ran',
+        alsoShownOn: ['但是'],
+        title: 't',
+        pattern: 'p',
+        explanation: 'e',
+        examples: [],
+        reference: null,
+      },
+    ]
+    expect(ids(getPoints({ kind: 'word', entry: word('得', 'de') }, notes))).toEqual(['a'])
+    expect(ids(getPoints({ kind: 'word', entry: word('但是', 'dàn shì') }, notes))).toEqual(['b'])
+    expect(getPoints({ kind: 'word', entry: word('得', 'děi') }, notes)).toEqual([])
   })
 })
