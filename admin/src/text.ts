@@ -1,3 +1,4 @@
+import type { ContentKind, ContentStatus } from '../../src/features/content/types.ts'
 import type { Role } from './auth/roles.ts'
 
 /** Interface strings of the admin app (Vietnamese only). */
@@ -18,6 +19,21 @@ export const text = {
   signedInAs: (email: string) => `Đang đăng nhập: ${email}`,
   navDashboard: 'Tổng quan',
   navUsers: 'Người dùng',
+  navContent: 'Nội dung',
+  statusNames: {
+    draft: 'Nháp',
+    in_review: 'Chờ duyệt',
+    changes_requested: 'Cần sửa',
+    published: 'Đã xuất bản',
+    archived: 'Đã gỡ',
+  } satisfies Record<ContentStatus, string>,
+  kindNames: { topic_set: 'Bộ từ', grammar: 'Ngữ pháp', reading: 'Bài đọc' } satisfies Record<ContentKind, string>,
+  newTopicSet: 'Tạo bộ từ mới',
+  contentEmpty: 'Chưa có nội dung nào.',
+  contentLoadError: 'Không tải được danh sách nội dung.',
+  contentColumns: ['Tiêu đề', 'Loại', 'Trạng thái', 'Người tạo', 'Sửa lần cuối'],
+  pendingReview: (n: number) => `Có ${n} nội dung chờ duyệt`,
+  needsChanges: (n: number) => `Có ${n} nội dung của bạn cần sửa`,
   signOut: 'Đăng xuất',
   greeting: (email: string) => `Xin chào, ${email}`,
   notFound: 'Không tìm thấy trang.',
