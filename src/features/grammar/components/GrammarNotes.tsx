@@ -6,9 +6,9 @@ import { useUncertainCounts } from '../../dictionary/useUncertainCounts.ts'
 import { tatoebaSentenceUrl } from '../../dictionary/examples.ts'
 import type { EntryOpener } from '../../dictionary/components/EntryLink.tsx'
 import type { StudyItem } from '../../dictionary/studyItem.ts'
-import { grammarPoints } from '../../../data/grammar.ts'
 import { getGrammarPoints } from '../grammar.ts'
-import type { GrammarPoint } from '../types.ts'
+import { useGrammarNotes } from '../useGrammarNotes.ts'
+import type { GrammarNote, GrammarNoteExample } from '../types.ts'
 
 /**
  * Grammar notes for a function word (的, 了, 被, 虽然...). If the entry isn't one of
@@ -17,7 +17,7 @@ import type { GrammarPoint } from '../types.ts'
  * are counted in one note at the end.
  */
 export function GrammarNotes({ item, opener }: { item: StudyItem; opener: EntryOpener }) {
-  const points = getGrammarPoints(item, grammarPoints)
+  const points = getGrammarPoints(item, useGrammarNotes())
   const uncertain = useUncertainCounts()
   if (points.length === 0) return null
 
@@ -33,7 +33,7 @@ export function GrammarNotes({ item, opener }: { item: StudyItem; opener: EntryO
       </ul>
       <div className="mt-3">
         <UncertainNote
-          count={uncertain.total(points.flatMap((point) => point.examples.map((example) => exampleKey(point, example.tatoebaId))))}
+          count={uncertain.total(points.flatMap((point) => point.examples.map((example, index) => exampleKey(point, example, index))))}
         />
       </div>
       <p className="mt-3 text-sm text-ink-muted">{t('grammar.credits')}</p>
@@ -47,7 +47,7 @@ function GrammarCard({
   opener,
   onUncertain,
 }: {
-  point: GrammarPoint
+  point: GrammarNote
   opener: EntryOpener
   onUncertain: (key: string, count: number) => void
 }) {
@@ -69,38 +69,42 @@ function GrammarCard({
       </div>
 
       <ul className="divide-y divide-line border-t border-accent/20 bg-surface">
-        {point.examples.map((example) => (
-          <li key={example.tatoebaId} className="px-4 py-3">
+        {point.examples.map((example, index) => (
+          <li key={example.tatoeba?.id ?? `own-${index}`} className="px-4 py-3">
             <ExampleText
               chinese={example.zh}
               opener={opener}
-              onUncertain={(count) => onUncertain(exampleKey(point, example.tatoebaId), count)}
+              onUncertain={(count) => onUncertain(exampleKey(point, example, index), count)}
             />
-            <p>{example.en}</p>
-            <p className="text-sm text-ink-muted">
-              <a
-                href={tatoebaSentenceUrl(example.tatoebaId)}
-                className="underline underline-offset-2 hover:text-accent-strong"
-              >
-                {t('dictionary.exampleAttribution', { id: example.tatoebaId, author: example.author })}
-              </a>
-            </p>
+            <p>{example.translation}</p>
+            {example.tatoeba !== null && (
+              <p className="text-sm text-ink-muted">
+                <a
+                  href={tatoebaSentenceUrl(example.tatoeba.id)}
+                  className="underline underline-offset-2 hover:text-accent-strong"
+                >
+                  {t('dictionary.exampleAttribution', { id: example.tatoeba.id, author: example.tatoeba.author })}
+                </a>
+              </p>
+            )}
           </li>
         ))}
       </ul>
 
-      <p className="border-t border-line bg-surface px-4 py-3 text-sm">
-        {t('grammar.learnMore')}{' '}
-        <a href={point.reference.url} className="font-medium text-accent-strong underline underline-offset-2">
-          {point.reference.title}
-        </a>
-      </p>
+      {point.reference !== null && (
+        <p className="border-t border-line bg-surface px-4 py-3 text-sm">
+          {t('grammar.learnMore')}{' '}
+          <a href={point.reference.url} className="font-medium text-accent-strong underline underline-offset-2">
+            {point.reference.title}
+          </a>
+        </p>
+      )}
     </article>
   )
 }
 
-function exampleKey(point: GrammarPoint, tatoebaId: number): string {
-  return `${point.id}-${tatoebaId}`
+function exampleKey(point: GrammarNote, example: GrammarNoteExample, index: number): string {
+  return `${point.id}-${example.tatoeba?.id ?? `own-${index}`}`
 }
 
 const HAN = /\p{Script=Han}/u
@@ -110,7 +114,7 @@ const HAN = /\p{Script=Han}/u
  * separated by "+", with the Chinese pieces (the words the point is about)
  * highlighted.
  */
-function Pattern({ point }: { point: GrammarPoint }) {
+function Pattern({ point }: { point: GrammarNote }) {
   const parts = point.pattern.split(' + ')
   return (
     <p className="flex flex-wrap items-center gap-1.5">
