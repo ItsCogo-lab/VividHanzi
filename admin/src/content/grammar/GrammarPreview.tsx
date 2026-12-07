@@ -8,20 +8,10 @@ import { ValidationList } from '../ValidationList.tsx'
  * How a grammar note will read in the learner app (in Vietnamese), with what
  * still blocks it or should be checked. Plain admin markup: the learner app's
  * grammar components need its providers, which the admin app doesn't have.
- * `extraErrors` are the editor's own (e.g. a half-filled reference link).
  */
-export function GrammarPreview({
-  content,
-  extraErrors = [],
-}: {
-  slug: string
-  content: GrammarContent
-  extraErrors?: readonly string[]
-}) {
+export function GrammarPreview({ content }: { slug: string; content: GrammarContent }) {
   const titleId = useId()
-  const validation = validateGrammar(content)
-  const errors = [...validation.errors, ...extraErrors]
-  const { warnings } = validation
+  const { errors, warnings } = validateGrammar(content)
   // As learners will see it: no link unless it is an http(s) URL with a title
   const reference = linkableReference(content.reference)
 

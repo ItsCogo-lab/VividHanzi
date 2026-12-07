@@ -120,6 +120,7 @@ export const es: Record<MessageKey, string> = {
   'dictionary.examplesUnavailable': 'Frases de ejemplo no disponibles sin conexión.',
   'grammar.title': 'Gramática',
   'grammar.learnMore': 'Más en la Chinese Grammar Wiki:',
+  'grammar.learnMoreOther': 'Más información:',
   'grammar.credits': 'Explicaciones escritas para VividHanzi siguiendo la Chinese Grammar Wiki de AllSet Learning. Frases de ejemplo de Tatoeba, con licencia CC BY 2.0 FR.',
   'dictionary.yourProgress': 'Tu progreso',
   'dictionary.notStudied': 'Aún no lo has estudiado. Aparecerá en tus sesiones de práctica.',

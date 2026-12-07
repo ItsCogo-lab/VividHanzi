@@ -6,6 +6,7 @@ import hsk4Examples from '../../../public/examples/hsk4.json'
 import { grammarPoints } from '../../data/grammar.ts'
 import { allWords } from '../../data/index.ts'
 import type { Character, Word } from '../dictionary/types.ts'
+import { emptyGrammar, toGrammarNote } from '../content/grammar.ts'
 import { fromBundledPoint, getGrammarPoints as getPoints } from './grammar.ts'
 import type { GrammarNote } from './types.ts'
 import type { StudyItem } from '../dictionary/studyItem.ts'
@@ -129,5 +130,20 @@ describe('getGrammarPoints on notes', () => {
     expect(ids(getPoints({ kind: 'word', entry: word('得', 'de') }, notes))).toEqual(['a'])
     expect(ids(getPoints({ kind: 'word', entry: word('但是', 'dàn shì') }, notes))).toEqual(['b'])
     expect(getPoints({ kind: 'word', entry: word('得', 'děi') }, notes)).toEqual([])
+  })
+})
+
+describe('getGrammarPoints with a published note', () => {
+  it('finds a multi-character word note whose stored pinyin had tone marks', () => {
+    const note = toGrammarNote('suiran-published', {
+      ...emptyGrammar(),
+      word: '虽然',
+      pinyin: 'suī rán',
+      title: { vi: 'T' },
+      pattern: '虽然 + A',
+      explanation: { vi: 'E' },
+      examples: [{ zh: '虽然冷。', translation: { vi: 'x' } }],
+    })
+    expect(ids(getPoints({ kind: 'word', entry: word('虽然', 'suī rán') }, [note]))).toEqual(['suiran-published'])
   })
 })

@@ -119,6 +119,13 @@ describe('NewGrammarPage', () => {
 })
 
 describe('GrammarEditorPage', () => {
+  it('does not open a malformed draft as an empty note', async () => {
+    setup('/content/g1', { row: { ...baseRow, draft: { word: 5 } } })
+    expect(await screen.findByText('Bản nháp không đọc được. Liên hệ quản trị để kiểm tra dữ liệu.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Từ')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lưu nháp' })).not.toBeInTheDocument()
+  })
+
   it('lists Tatoeba sentences with the word and adds one with its attribution', async () => {
     const user = userEvent.setup()
     const { fake } = setup('/content/g1')

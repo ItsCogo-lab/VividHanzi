@@ -93,7 +93,7 @@ function GrammarCard({
 
       {point.reference !== null && (
         <p className="border-t border-line bg-surface px-4 py-3 text-sm">
-          {t('grammar.learnMore')}{' '}
+          {t(isGrammarWiki(point.reference.url) ? 'grammar.learnMore' : 'grammar.learnMoreOther')}{' '}
           <a href={point.reference.url} className="font-medium text-accent-strong underline underline-offset-2">
             {point.reference.title}
           </a>
@@ -101,6 +101,14 @@ function GrammarCard({
       )}
     </article>
   )
+}
+
+function isGrammarWiki(url: string): boolean {
+  try {
+    return new URL(url).hostname === 'resources.allsetlearning.com'
+  } catch {
+    return false
+  }
 }
 
 function exampleKey(point: GrammarNote, example: GrammarNoteExample, index: number): string {

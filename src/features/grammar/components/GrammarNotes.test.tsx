@@ -53,6 +53,22 @@ describe('GrammarNotes with published content', () => {
     expect(bundledCard?.querySelector('a[href*="tatoeba.org"]')).not.toBeNull()
   })
 
+  it('names the Grammar Wiki only for its own links', async () => {
+    renderWithProviders(<AppRoutes />, {
+      path: '/characters/的',
+      contentConfig: config,
+      fetchFn: publishedFetch(
+        'other-ref',
+        note({ reference: { title: 'Somewhere', url: 'https://example.com/de' } }),
+      ),
+    })
+    const card = (await screen.findByRole('heading', { name: 'Sở hữu với 的' })).closest('article') as HTMLElement
+    expect(card).toHaveTextContent('Learn more: Somewhere')
+    expect(card).not.toHaveTextContent('Chinese Grammar Wiki')
+    const bundled = screen.getByRole('heading', { name: 'Describing nouns with 的' }).closest('article')
+    expect(bundled).toHaveTextContent('Chinese Grammar Wiki')
+  })
+
   it('without Supabase the bundled notes still show', () => {
     renderWithProviders(<AppRoutes />, { path: '/characters/的' })
     expect(screen.getByRole('heading', { name: 'Possession with 的' })).toBeInTheDocument()

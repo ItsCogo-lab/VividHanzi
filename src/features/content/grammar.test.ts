@@ -117,6 +117,23 @@ describe('validateGrammar', () => {
     expect(validateGrammar(content).errors).toEqual(['Ví dụ 2 thiếu bản dịch tiếng Việt'])
   })
 
+  it('warns when the pinyin is not toneless lowercase', () => {
+    const warning = 'Pinyin nên viết không dấu, chữ thường (vd. "sui ran")'
+    expect(validateGrammar({ ...valid(), pinyin: 'Suī rán' }).warnings).toEqual([warning])
+    expect(validateGrammar({ ...valid(), pinyin: 'sui  ran' }).warnings).toEqual([warning])
+    expect(validateGrammar({ ...valid(), pinyin: ' sui ran ' }).warnings).toEqual([])
+  })
+
+  it('errors for an unfinished or non-http(s) reference', () => {
+    const incomplete = 'Liên kết tham khảo cần cả tiêu đề và URL'
+    const invalid = 'URL tham khảo phải bắt đầu bằng http:// hoặc https://'
+    expect(validateGrammar({ ...valid(), reference: { title: 'Wiki', url: ' ' } }).errors).toEqual([incomplete])
+    expect(validateGrammar({ ...valid(), reference: { title: '', url: 'https://x.com' } }).errors).toEqual([incomplete])
+    expect(validateGrammar({ ...valid(), reference: { title: 'Wiki', url: 'example.com' } }).errors).toEqual([invalid])
+    expect(validateGrammar({ ...valid(), reference: { title: '', url: '' } }).errors).toEqual([])
+    expect(validateGrammar({ ...valid(), reference: { title: 'Wiki', url: ' HTTPS://x.com ' } }).errors).toEqual([])
+  })
+
   it('requires the word in each example, or a word of alsoShownOn', () => {
     const content = valid()
     content.examples.push({ zh: '我很好。', translation: { vi: 'ok' } })
@@ -142,6 +159,13 @@ describe('toGrammarNote', () => {
       { zh: '他走了。', translation: 'Anh ấy đi rồi.', tatoeba: null },
     ])
     expect(note.reference).toEqual(full.reference)
+  })
+
+  it('normalises the pinyin and trims the words', () => {
+    const note = toGrammarNote('x', { ...valid(), word: ' 虽然 ', pinyin: 'Suī  Rán ', alsoShownOn: [' 但是 '] })
+    expect(note.pinyin).toBe('sui ran')
+    expect(note.word).toBe('虽然')
+    expect(note.alsoShownOn).toEqual(['但是'])
   })
 
   it('omits an empty alsoShownOn', () => {

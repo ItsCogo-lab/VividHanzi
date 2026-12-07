@@ -139,6 +139,14 @@ export function GrammarEditorPage() {
       return <p className="text-ink-muted">{text.topicSet.notFound}</p>
     case 'ready':
       if (loaded.row.kind !== 'grammar') return <p className="text-ink-muted">{text.topicSet.unsupportedKind}</p>
+      // Never open a malformed draft as an empty note: saving would overwrite it
+      if (parseGrammarContent(loaded.row.draft) === null) {
+        return (
+          <p role="alert" className="text-danger">
+            {text.grammar.unreadableDraft}
+          </p>
+        )
+      }
       // A new key on every load: reloading drops the unsaved changes
       return (
         <GrammarEditor
@@ -164,21 +172,14 @@ const parseWords = (value: string) =>
     .filter((word) => word !== '')
 
 /**
- * The reference link from its two fields: none when both are empty, and an
- * error (which blocks submitting) when one is missing or the URL isn't http(s).
- * Unfinished links are still returned, so that saving a draft keeps them.
+ * The reference link from its two fields: none when both are empty. Unfinished
+ * links are still returned, so that saving a draft keeps them; validateGrammar
+ * reports them.
  */
-function readReference(
-  title: string,
-  url: string,
-): { reference: GrammarContent['reference']; errors: string[] } {
+function readReference(title: string, url: string): GrammarContent['reference'] {
   const t = title.trim()
   const u = url.trim()
-  if (t === '' && u === '') return { reference: null, errors: [] }
-  // A half-filled link is saved as typed, like any other unfinished field
-  if (t === '' || u === '') return { reference: { title: t, url: u }, errors: [text.grammar.referenceIncomplete] }
-  const errors = /^https?:\/\//i.test(u) ? [] : [text.grammar.referenceUrlInvalid]
-  return { reference: { title: t, url: u }, errors }
+  return t === '' && u === '' ? null : { title: t, url: u }
 }
 
 type GrammarEditorProps = {
@@ -208,7 +209,7 @@ function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEdito
   const [failure, setFailure] = useState<Failure | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  const { reference, errors: referenceErrors } = readReference(referenceTitle, referenceUrl)
+  const reference = readReference(referenceTitle, referenceUrl)
   const content: GrammarContent = {
     ...fields,
     alsoShownOn: parseWords(alsoShownOn),
@@ -217,7 +218,7 @@ function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEdito
   }
   const { errors } = validateGrammar(content)
   const canSubmit =
-    !busy && errors.length === 0 && referenceErrors.length === 0 && sourceConfirmed && source.trim() !== ''
+    !busy && errors.length === 0 && sourceConfirmed && source.trim() !== ''
 
   const run = async (submit: boolean) => {
     setBusy(true)
@@ -347,7 +348,7 @@ function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEdito
           </div>
         </div>
         <aside>
-          <GrammarPreview slug={row.slug} content={content} extraErrors={referenceErrors} />
+          <GrammarPreview slug={row.slug} content={content} />
         </aside>
       </div>
     </>

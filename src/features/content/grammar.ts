@@ -1,4 +1,5 @@
 import { isRecord } from '../../lib/guards.ts'
+import { removeToneMarks } from '../../lib/pinyin.ts'
 import type { GrammarNote } from '../grammar/types.ts'
 import { parseLocalizedText, pickLocalized } from './localized.ts'
 import type { LocalizedText } from './types.ts'
@@ -63,6 +64,11 @@ export function parseGrammarContent(data: unknown): GrammarContent | null {
   return { word: data.word, pinyin: data.pinyin, alsoShownOn, title, pattern: data.pattern, explanation, examples, reference }
 }
 
+/** Pinyin as the learner app matches it: toneless, lowercase, single-spaced. */
+function normalizePinyin(pinyin: string): string {
+  return removeToneMarks(pinyin).toLowerCase().trim().replace(/\s+/g, ' ')
+}
+
 export function validateGrammar(content: GrammarContent): { errors: string[]; warnings: string[] } {
   const errors: string[] = []
   const warnings: string[] = []
@@ -72,6 +78,17 @@ export function validateGrammar(content: GrammarContent): { errors: string[]; wa
   if (content.pattern.trim() === '') errors.push('Thiếu mẫu câu')
   if (content.explanation.vi.trim() === '') errors.push('Thiếu giải thích tiếng Việt')
   if (content.examples.length === 0) errors.push('Cần ít nhất một ví dụ')
+  const pinyin = content.pinyin.trim()
+  if (pinyin !== '' && pinyin !== normalizePinyin(pinyin)) {
+    warnings.push('Pinyin nên viết không dấu, chữ thường (vd. "sui ran")')
+  }
+  const referenceTitle = content.reference?.title.trim() ?? ''
+  const referenceUrl = content.reference?.url.trim() ?? ''
+  if ((referenceTitle === '') !== (referenceUrl === '')) {
+    errors.push('Liên kết tham khảo cần cả tiêu đề và URL')
+  } else if (referenceUrl !== '' && !/^https?:\/\//i.test(referenceUrl)) {
+    errors.push('URL tham khảo phải bắt đầu bằng http:// hoặc https://')
+  }
   const words = [content.word, ...content.alsoShownOn].filter((word) => word !== '')
   let tatoebaMissing = 0
   content.examples.forEach((example, index) => {
@@ -102,9 +119,9 @@ export function linkableReference(reference: GrammarContent['reference']): Gramm
 export function toGrammarNote(slug: string, content: GrammarContent): GrammarNote {
   return {
     id: slug,
-    word: content.word,
-    pinyin: content.pinyin,
-    ...(content.alsoShownOn.length > 0 ? { alsoShownOn: content.alsoShownOn } : {}),
+    word: content.word.trim(),
+    pinyin: normalizePinyin(content.pinyin),
+    ...(content.alsoShownOn.length > 0 ? { alsoShownOn: content.alsoShownOn.map((word) => word.trim()) } : {}),
     title: pickLocalized(content.title, 'vi'),
     pattern: content.pattern,
     explanation: pickLocalized(content.explanation, 'vi'),
