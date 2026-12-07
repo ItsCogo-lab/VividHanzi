@@ -8,6 +8,7 @@ import { NoAccessPage } from './pages/NoAccessPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { SignInPage } from './pages/SignInPage.tsx'
 import { text } from './text.ts'
+import { UsersPage } from './users/UsersPage.tsx'
 
 /**
  * The admin app's screens. Nothing but sign-in is shown until the user is
@@ -34,9 +35,8 @@ export function AdminRoutes() {
             <Route
               path="users"
               element={
-                // Placeholder until the users page exists
                 <RequireAdmin>
-                  <h1 className="text-2xl font-semibold">{text.navUsers}</h1>
+                  <UsersPage />
                 </RequireAdmin>
               }
             />

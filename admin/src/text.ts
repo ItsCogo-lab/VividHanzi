@@ -23,4 +23,13 @@ export const text = {
   notFound: 'Không tìm thấy trang.',
   backToDashboard: 'Về trang tổng quan',
   roleNames: { user: 'Người học', teacher: 'Giáo viên', admin: 'Quản trị' } satisfies Record<Role, string>,
+  users: {
+    searchPlaceholder: 'Tìm theo email hoặc tên',
+    columns: ['Email', 'Tên', 'Vai trò', 'Tạo lúc', 'Đồng bộ cuối', 'Trạng thái'],
+    active: 'Hoạt động',
+    banned: 'Đã khoá',
+    loadError: 'Không tải được danh sách người dùng.',
+    roleError: (message: string) => `Không đổi được vai trò: ${message}`,
+    roleOf: (email: string) => `Vai trò của ${email}`,
+  },
 }
