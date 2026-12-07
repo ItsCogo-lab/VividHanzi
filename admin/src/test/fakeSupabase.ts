@@ -16,6 +16,11 @@ export interface FakeSupabaseOptions {
   functions?: Record<string, Handler>
   /** Rows returned by `from(table)`. `profiles` gets the session user's row unless given here. */
   tables?: Record<string, unknown[]>
+  /**
+   * Makes reads of a table fail with this error. Read on every query, so a
+   * test can change the object (e.g. delete a key) to make later reads succeed.
+   */
+  tableErrors?: Record<string, FakeError>
 }
 
 export type FakeCall = { type: 'rpc' | 'invoke'; name: string; args: unknown }
@@ -31,7 +36,7 @@ type AuthListener = (event: string, session: FakeSession) => void
  * Nothing goes over the network; `rpc`/`invoke` calls are recorded in `calls`.
  */
 export function createFakeSupabase(options: FakeSupabaseOptions = {}): FakeSupabase {
-  const { role = 'user', rpc = {}, functions = {} } = options
+  const { role = 'user', rpc = {}, functions = {}, tableErrors = {} } = options
   let session: FakeSession = options.session
     ? { user: { id: options.session.userId, email: options.session.email } }
     : null
@@ -70,7 +75,7 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}): FakeSupab
         return { error: null }
       }),
     },
-    from: (table: string) => query(tables[table] ?? []),
+    from: (table: string) => query(tables[table] ?? [], () => tableErrors[table] ?? null),
     rpc: vi.fn(async (name: string, args?: unknown) => {
       calls.push({ type: 'rpc', name, args })
       return answer(rpc, name, args)
@@ -85,20 +90,34 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}): FakeSupab
   return fake as unknown as FakeSupabase
 }
 
-/** A PostgREST-like query over fixed rows: filters with `eq`, ends with `maybeSingle`/`single` or `await`. */
-function query(rows: unknown[]) {
+/**
+ * A PostgREST-like query over fixed rows: filters with `eq`, ends with
+ * `maybeSingle`/`single` or `await`. `failure()` is checked when the query runs.
+ */
+function query(rows: unknown[], failure: () => FakeError | null) {
+  const run = <T>(result: () => { data: T; error: FakeError | null }) => {
+    const error = failure()
+    return Promise.resolve(error ? { data: null, error } : result())
+  }
   const builder = {
     select: () => builder,
     eq: (column: string, value: unknown) =>
-      query(rows.filter((row) => (row as Record<string, unknown>)[column] === value)),
+      query(
+        rows.filter((row) => (row as Record<string, unknown>)[column] === value),
+        failure,
+      ),
     order: () => builder,
-    maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
-    single: async () =>
-      rows[0] === undefined
-        ? { data: null, error: { code: 'PGRST116', message: 'no rows' } }
-        : { data: rows[0], error: null },
-    then: <T>(resolve: (result: { data: unknown[]; error: null }) => T, reject?: (reason: unknown) => T) =>
-      Promise.resolve({ data: rows, error: null }).then(resolve, reject),
+    maybeSingle: () => run(() => ({ data: rows[0] ?? null, error: null })),
+    single: () =>
+      run(() =>
+        rows[0] === undefined
+          ? { data: null, error: { code: 'PGRST116', message: 'no rows' } }
+          : { data: rows[0], error: null },
+      ),
+    then: <T>(
+      resolve: (result: { data: unknown[] | null; error: FakeError | null }) => T,
+      reject?: (reason: unknown) => T,
+    ) => run<unknown[] | null>(() => ({ data: rows, error: null })).then(resolve, reject),
   }
   return builder
 }

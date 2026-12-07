@@ -56,6 +56,26 @@ describe('admin app', () => {
     expect(await screen.findByText(text.notFound)).toBeInTheDocument()
   })
 
+  it('says the account could not be loaded when the profile read fails, and retries', async () => {
+    const user = userEvent.setup()
+    const tableErrors: Record<string, { code: string; message: string }> = {
+      profiles: { code: 'NETWORK', message: 'Failed to fetch' },
+    }
+    const client = createFakeSupabase({
+      session: { userId: 'u1', email: 'staff@example.com' },
+      role: 'admin',
+      tableErrors,
+    })
+    renderAdmin('/', client)
+    expect(await screen.findByText(text.loadError)).toBeInTheDocument()
+    expect(screen.queryByText(text.noAccess)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: text.signOut })).toBeInTheDocument()
+
+    delete tableErrors.profiles
+    await user.click(screen.getByRole('button', { name: text.retry }))
+    expect(await screen.findByText(text.greeting('staff@example.com'))).toBeInTheDocument()
+  })
+
   it('signs out back to the sign-in screen', async () => {
     const user = userEvent.setup()
     const client = signedInAs('admin')

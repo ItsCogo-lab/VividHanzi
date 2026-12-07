@@ -12,6 +12,8 @@ export const text = {
   sendLink: 'Gửi link đăng nhập',
   linkSent: 'Đã gửi link đăng nhập. Hãy kiểm tra hộp thư của bạn.',
   error: 'Có lỗi xảy ra. Vui lòng thử lại.',
+  loadError: 'Không tải được thông tin tài khoản. Kiểm tra kết nối mạng rồi thử lại.',
+  retry: 'Thử lại',
   noAccess: 'Tài khoản này không có quyền truy cập trang quản trị.',
   signedInAs: (email: string) => `Đang đăng nhập: ${email}`,
   navDashboard: 'Tổng quan',

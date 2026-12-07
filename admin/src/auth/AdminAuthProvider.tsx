@@ -42,6 +42,9 @@ export function AdminAuthProvider({ client: clientProp, children }: AdminAuthPro
     }
   }, [clientProp])
 
+  // Bumped by retry(): starts over from the current session
+  const [attempt, setAttempt] = useState(0)
+
   // Follow the session; on each new user, read their role
   useEffect(() => {
     if (!client) return
@@ -63,9 +66,21 @@ export function AdminAuthProvider({ client: clientProp, children }: AdminAuthPro
       removeAuthCodeFromUrl()
       const email = user.email ?? ''
       setState({ status: 'loading' })
-      const { data, error } = await client.from('profiles').select('role').eq('id', user.id).maybeSingle()
+      let result: { data: unknown; error: unknown }
+      try {
+        result = await client.from('profiles').select('role').eq('id', user.id).maybeSingle()
+      } catch (thrown) {
+        result = { data: null, error: thrown }
+      }
       if (cancelled || thisRequest !== request) return
-      if (error) console.error('Could not read the profile', error)
+      const { data, error } = result
+      if (error) {
+        // Not "no access": the role is unknown. The next auth event (or retry) reads it again.
+        console.error('Could not read the profile', error)
+        currentUserId = undefined
+        setState({ status: 'error' })
+        return
+      }
       const role: unknown = (data as { role?: unknown } | null)?.role
       if (isRole(role) && role !== 'user') {
         setState({ status: 'ready', client, userId: user.id, email, role })
@@ -90,7 +105,7 @@ export function AdminAuthProvider({ client: clientProp, children }: AdminAuthPro
       cancelled = true
       data.subscription.unsubscribe()
     }
-  }, [client])
+  }, [client, attempt])
 
   const value = useMemo<AdminAuthValue>(
     () => ({
@@ -109,6 +124,10 @@ export function AdminAuthProvider({ client: clientProp, children }: AdminAuthPro
         if (!client) return
         const { error } = await client.auth.signOut()
         if (error) throw error
+      },
+      retry: async () => {
+        setState({ status: 'loading' })
+        setAttempt((previous) => previous + 1)
       },
     }),
     [state, client],

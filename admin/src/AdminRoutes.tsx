@@ -3,6 +3,7 @@ import { useAdminAuth } from './auth/adminAuthContext.ts'
 import { RequireAdmin } from './auth/RequireAdmin.tsx'
 import { AdminLayout } from './layout/AdminLayout.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
+import { LoadErrorPage } from './pages/LoadErrorPage.tsx'
 import { NoAccessPage } from './pages/NoAccessPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { SignInPage } from './pages/SignInPage.tsx'
@@ -21,6 +22,8 @@ export function AdminRoutes() {
       return <Message>{text.loading}</Message>
     case 'signed-out':
       return <SignInPage />
+    case 'error':
+      return <LoadErrorPage />
     case 'no-access':
       return <NoAccessPage />
     case 'ready':

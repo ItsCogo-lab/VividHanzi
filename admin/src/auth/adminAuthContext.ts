@@ -10,6 +10,8 @@ export type AdminAuthState =
   | { status: 'loading' }
   | { status: 'signed-out' }
   | { status: 'no-access'; email: string }
+  /** Signed in, but the profile (role) could not be read: network or server error. */
+  | { status: 'error' }
   | { status: 'ready'; client: SupabaseClient; userId: string; email: string; role: 'teacher' | 'admin' }
 
 export type AdminAuthActions = {
@@ -18,6 +20,8 @@ export type AdminAuthActions = {
   /** Sends an email with a passwordless sign-in link. */
   sendEmailLink(email: string): Promise<void>
   signOut(): Promise<void>
+  /** Reads the session and the role again (after `error`). */
+  retry(): Promise<void>
 }
 
 export type AdminAuthValue = AdminAuthState & AdminAuthActions
