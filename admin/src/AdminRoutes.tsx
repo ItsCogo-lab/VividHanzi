@@ -1,9 +1,9 @@
 import { Route, Routes } from 'react-router'
 import { useAdminAuth } from './auth/adminAuthContext.ts'
 import { RequireAdmin } from './auth/RequireAdmin.tsx'
+import { ContentEditorRoute } from './content/ContentEditorRoute.tsx'
 import { ContentListPage } from './content/ContentListPage.tsx'
 import { ReviewPage } from './content/ReviewPage.tsx'
-import { NewTopicSetPage, TopicSetEditorPage } from './content/topicSet/TopicSetEditorPage.tsx'
 import { AdminLayout } from './layout/AdminLayout.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { LoadErrorPage } from './pages/LoadErrorPage.tsx'
@@ -37,8 +37,8 @@ export function AdminRoutes() {
           <Route element={<AdminLayout />}>
             <Route index element={<DashboardPage />} />
             <Route path="content" element={<ContentListPage />} />
-            <Route path="content/new" element={<NewTopicSetPage />} />
-            <Route path="content/:id" element={<TopicSetEditorPage />} />
+            <Route path="content/new" element={<ContentEditorRoute />} />
+            <Route path="content/:id" element={<ContentEditorRoute />} />
             <Route
               path="content/:id/review"
               element={

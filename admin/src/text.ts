@@ -29,6 +29,7 @@ export const text = {
   } satisfies Record<ContentStatus, string>,
   kindNames: { topic_set: 'Bộ từ', grammar: 'Ngữ pháp', reading: 'Bài đọc' } satisfies Record<ContentKind, string>,
   newTopicSet: 'Tạo bộ từ mới',
+  newGrammar: 'Tạo ghi chú ngữ pháp mới',
   contentEmpty: 'Chưa có nội dung nào.',
   contentLoadError: 'Không tải được danh sách nội dung.',
   contentColumns: ['Tiêu đề', 'Loại', 'Trạng thái', 'Người tạo', 'Sửa lần cuối'],
@@ -106,7 +107,8 @@ export const text = {
     unpublish: 'Gỡ xuất bản',
     confirmUnpublish: 'Xác nhận gỡ',
     cancel: 'Huỷ',
-    unpublishHint: 'Người học sẽ không thấy bộ này nữa. Với bộ có sẵn của app, người học sẽ thấy lại phiên bản gốc.',
+    unpublishHint:
+      'Người học sẽ không thấy nội dung này nữa. Với nội dung có sẵn của app, người học sẽ thấy lại phiên bản gốc.',
     unpublished: 'Đã gỡ xuất bản.',
     history: 'Lịch sử',
     historyColumns: ['Phiên bản', 'Người xuất bản', 'Thời gian', ''],
@@ -118,6 +120,15 @@ export const text = {
     restored: (version: number) => `Đã khôi phục phiên bản ${version} vào bản nháp.`,
     conflict: 'Bản nháp vừa thay đổi. Tải lại để xem bản mới nhất.',
     edit: 'Mở trình soạn',
+    unsupportedKind: 'Chưa hỗ trợ loại nội dung này.',
+  },
+  grammar: {
+    editor: 'Trình soạn ngữ pháp',
+    examples: 'Ví dụ',
+    noExamples: 'Chưa có ví dụ nào.',
+    tatoeba: (id: number, author: string) => `Tatoeba #${id} · ${author}`,
+    ownExample: 'Tự viết',
+    reference: 'Tham khảo',
   },
   contentError: {
     invalid_status: 'Trạng thái hiện tại không cho phép thao tác này. Tải lại để xem trạng thái mới nhất.',

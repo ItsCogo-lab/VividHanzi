@@ -4,6 +4,7 @@ import { getStudyItem } from '../../../../src/features/dictionary/studyItem.ts'
 import { toTopicStudySet, validateTopicSet, type TopicSetContent } from '../../../../src/features/content/topicSet.ts'
 import { countSetItems } from '../../../../src/features/studySets/studySets.ts'
 import { text } from '../../text.ts'
+import { ValidationList } from '../ValidationList.tsx'
 
 /**
  * How a topic set will look in the learner app, with what still blocks it
@@ -71,27 +72,7 @@ function Validation({
           {text.topicSet.entriesUnavailable}
         </p>
       )}
-      {errors.length > 0 && (
-        <div>
-          <h3 className="font-medium text-danger">{text.topicSet.errors}</h3>
-          <ul className="list-disc pl-5 text-danger">
-            {errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {warnings.length > 0 && (
-        <div>
-          <h3 className="font-medium">{text.topicSet.warnings}</h3>
-          <ul className="list-disc pl-5 text-ink-muted">
-            {warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {errors.length === 0 && warnings.length === 0 && <p className="text-ink-muted">{text.topicSet.valid}</p>}
+      <ValidationList errors={errors} warnings={warnings} />
     </div>
   )
 }

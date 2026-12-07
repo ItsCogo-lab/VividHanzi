@@ -129,3 +129,18 @@ describe('contentTitle', () => {
     expect(contentTitle('topic_set', { name: { vi: '' } })).toBe('(chưa có tiêu đề)')
   })
 })
+
+describe('contentTitle for grammar', () => {
+  const note = { word: '了', pinyin: 'le', title: { vi: 'Trợ từ 了' }, pattern: '', explanation: { vi: '' }, examples: [] }
+
+  it('shows the word and the Vietnamese title', () => {
+    expect(contentTitle('grammar', note)).toBe('了 · Trợ từ 了')
+    expect(contentTitle('grammar', { ...note, title: { vi: '', en: 'The particle 了' } })).toBe('了 · The particle 了')
+  })
+
+  it('falls back for unreadable data', () => {
+    expect(contentTitle('grammar', null)).toBe('(chưa có tiêu đề)')
+    expect(contentTitle('grammar', { word: 5 })).toBe('(chưa có tiêu đề)')
+    expect(contentTitle('grammar', { ...note, word: '', title: { vi: '' } })).toBe('(chưa có tiêu đề)')
+  })
+})

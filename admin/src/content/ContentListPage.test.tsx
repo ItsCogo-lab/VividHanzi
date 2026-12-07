@@ -42,6 +42,7 @@ describe('ContentListPage', () => {
     const other = screen.getByText(text.statusNames.in_review, { selector: 'span' }).closest('tr')!
     expect(within(other).getByText('—')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: text.newTopicSet })).toHaveAttribute('href', '/content/new?kind=topic_set')
+    expect(screen.getByRole('link', { name: 'Tạo ghi chú ngữ pháp mới' })).toHaveAttribute('href', '/content/new?kind=grammar')
   })
 
   it('shows teachers the Nội dung nav item', async () => {

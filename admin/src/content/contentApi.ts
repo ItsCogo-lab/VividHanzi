@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { parseGrammarContent } from '../../../src/features/content/grammar.ts'
 import { parseLocalizedText, pickLocalized } from '../../../src/features/content/localized.ts'
 import type { ContentKind, ContentStatus } from '../../../src/features/content/types.ts'
 import { isRecord } from '../../../src/lib/storage.ts'
@@ -135,6 +136,17 @@ export async function getContent(
   }
 }
 
+/** Just the kind of a content row, to pick its editor; `null` if there is no such row. */
+export async function getContentKind(client: SupabaseClient, id: string): Promise<ContentKind | null> {
+  try {
+    const { data, error } = await client.from('content').select('kind').eq('id', id).maybeSingle()
+    if (error) throw error
+    return data ? (data as { kind: ContentKind }).kind : null
+  } catch (error) {
+    throw toAdminApiError(error)
+  }
+}
+
 export async function countContentByStatus(client: SupabaseClient): Promise<Record<ContentStatus, number>> {
   try {
     const { data, error } = await client.from('content').select('status')
@@ -211,10 +223,18 @@ export function restoreRevision(
 
 const NO_TITLE = '(chưa có tiêu đề)'
 
+/** The title the admin lists show: a topic set's name, or a grammar note's `{word} · {title}`. */
 export function contentTitle(kind: ContentKind, draft: unknown): string {
   if (kind === 'topic_set' && isRecord(draft)) {
     const title = pickLocalized(parseLocalizedText(draft.name) ?? undefined, 'vi')
     if (title.trim() !== '') return title
+  }
+  if (kind === 'grammar') {
+    const note = parseGrammarContent(draft)
+    if (note) {
+      const title = [note.word.trim(), pickLocalized(note.title, 'vi').trim()].filter((part) => part !== '').join(' · ')
+      if (title !== '') return title
+    }
   }
   return NO_TITLE
 }
