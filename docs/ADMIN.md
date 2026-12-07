@@ -126,7 +126,8 @@ machine running the command, and never commit it.
 Teachers write drafts in the admin area and submit them for review. An admin
 reviews each draft, then publishes it or sends it back with a note. Once
 published, the learner app picks the content up the next time it opens and
-caches it, so it keeps working offline.
+caches it, so it keeps working offline. Unpublishing a built-in topic set
+brings back the app's original version for learners.
 
 ## Redirect URLs and Google sign-in
 
@@ -157,6 +158,12 @@ Both `VITE_` values are public by design. The admin app is a single-page app
 with client-side routes. Cloudflare Pages serves `index.html` for unknown
 paths as long as there is no `404.html` in the output, so deep links and
 reloads work without extra config. Do not add a `404.html`.
+
+## Deploy order
+
+Run `npx supabase db push` (the migrations) before or together with deploying
+the learner app. Until then, the learner app's request for published content
+fails harmlessly with 404s in the console.
 
 ## Security notes
 

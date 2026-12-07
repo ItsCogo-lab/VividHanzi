@@ -181,6 +181,9 @@ describe('ReviewPage', () => {
     expect(within(rows[1]!).getByText('Cô Lan')).toBeInTheDocument()
 
     await user.click(within(rows[1]!).getByRole('button', { name: 'Khôi phục phiên bản 1' }))
+    expect(rpcCalls(fake.calls, 'restore_revision')).toHaveLength(0)
+    expect(screen.getByText('Bản nháp hiện tại sẽ bị thay thế.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Xác nhận khôi phục' }))
     await waitFor(() => expect(rpcCalls(fake.calls, 'restore_revision')).toHaveLength(1))
     expect(rpcCalls(fake.calls, 'restore_revision')[0]!.args).toEqual({
       p_id: 'c1',
@@ -188,6 +191,16 @@ describe('ReviewPage', () => {
       p_expected_updated_at: LOADED_AT,
     })
     expect(await screen.findByText('Đã khôi phục phiên bản 1 vào bản nháp.')).toBeInTheDocument()
+  })
+
+  it('cancels a restore without calling the server', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Khôi phục phiên bản 1' }))
+    await user.click(screen.getByRole('button', { name: 'Huỷ' }))
+    expect(screen.queryByRole('button', { name: 'Xác nhận khôi phục' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Khôi phục phiên bản 1' })).toBeInTheDocument()
+    expect(rpcCalls(fake.calls, 'restore_revision')).toHaveLength(0)
   })
 
   it('says when the content does not exist', async () => {

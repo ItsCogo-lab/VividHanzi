@@ -8,7 +8,6 @@ import type { ContentStatus } from '../../../src/features/content/types.ts'
 import { useDictionary, useLoadItems } from '../../../src/features/dictionary/dictionaryContext.ts'
 import { getStudyItem } from '../../../src/features/dictionary/studyItem.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
-import { AdminApiError } from '../lib/apiError.ts'
 import { text } from '../text.ts'
 import {
   contentTitle,
@@ -22,6 +21,7 @@ import {
   type PublishedVersion,
   type Revision,
 } from './contentApi.ts'
+import { toFailure, type Failure } from './contentFailure.ts'
 import { StatusBadge } from './StatusBadge.tsx'
 import { diffTopicSet } from './topicSet/topicSetDiff.ts'
 import { TopicSetPreview } from './topicSet/TopicSetPreview.tsx'
@@ -30,16 +30,6 @@ import { TopicSetPreview } from './topicSet/TopicSetPreview.tsx'
 const PUBLISHABLE: ContentStatus[] = ['draft', 'in_review', 'changes_requested']
 
 const formatDateTime = (iso: string) => new Date(iso).toLocaleString('vi-VN')
-
-type Failure = { kind: 'conflict' } | { kind: 'message'; message: string }
-
-function toFailure(error: unknown): Failure {
-  if (error instanceof AdminApiError) {
-    if (error.kind === 'conflict') return { kind: 'conflict' }
-    if (error.kind === 'invalid' && error.message !== '') return { kind: 'message', message: error.message }
-  }
-  return { kind: 'message', message: text.error }
-}
 
 interface ReviewData {
   row: ContentRow
@@ -139,6 +129,7 @@ function TopicSetReview({ client, data, onDone, onReload }: TopicSetReviewProps)
   const [failure, setFailure] = useState<Failure | null>(null)
   const [note, setNote] = useState('')
   const [confirmUnpublish, setConfirmUnpublish] = useState(false)
+  const [confirmRestore, setConfirmRestore] = useState<number | null>(null)
 
   const { errors } = validateTopicSet(draft, (itemId) => getStudyItem(dictionary, itemId) !== undefined)
   const changes = diffTopicSet(live, draft)
@@ -304,14 +295,26 @@ function TopicSetReview({ client, data, onDone, onReload }: TopicSetReviewProps)
                       <td className="py-2 pr-4">{names.get(revision.publishedBy ?? '') ?? '—'}</td>
                       <td className="py-2 pr-4 tabular-nums">{formatDateTime(revision.publishedAt)}</td>
                       <td className="py-2 pr-4">
-                        <Button
-                          variant="secondary"
-                          disabled={busy}
-                          aria-label={text.review.restoreLabel(revision.version)}
-                          onClick={() => void restore(revision.version)}
-                        >
-                          {text.review.restore}
-                        </Button>
+                        {confirmRestore === revision.version ? (
+                          <div className="flex flex-wrap items-center gap-3">
+                            <Button variant="danger" disabled={busy} onClick={() => void restore(revision.version)}>
+                              {text.review.confirmRestore}
+                            </Button>
+                            <Button variant="secondary" disabled={busy} onClick={() => setConfirmRestore(null)}>
+                              {text.review.cancel}
+                            </Button>
+                            <p className="text-sm text-ink-muted">{text.review.restoreHint}</p>
+                          </div>
+                        ) : (
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            aria-label={text.review.restoreLabel(revision.version)}
+                            onClick={() => setConfirmRestore(revision.version)}
+                          >
+                            {text.review.restore}
+                          </Button>
+                        )}
                       </td>
                     </tr>
                   ))}

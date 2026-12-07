@@ -25,6 +25,18 @@ describe('mergeTopicSets', () => {
     expect(merged.map((s) => s.id)).toEqual(['hsk-1', 'topic-food', 'topic-family', 'topic-new', 'custom-x'])
   })
 
+  it('keeps the bundled set when its published version is retired', () => {
+    const merged = mergeTopicSets(appSets, [{ ...set('topic-food', 'topic', 'New food'), retired: true }])
+    expect(merged).toEqual(appSets)
+    expect(merged[1]?.retired).toBeUndefined()
+  })
+
+  it('keeps a retired set with no bundled counterpart, marked retired', () => {
+    const merged = mergeTopicSets(appSets, [{ ...set('topic-new', 'topic'), retired: true }])
+    expect(merged.map((s) => s.id)).toEqual(['hsk-1', 'topic-food', 'topic-family', 'topic-new'])
+    expect(merged[3]?.retired).toBe(true)
+  })
+
   it('returns appSets content when nothing is published', () => {
     expect(mergeTopicSets(appSets, [])).toEqual(appSets)
   })

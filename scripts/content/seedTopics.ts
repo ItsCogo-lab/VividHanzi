@@ -2,7 +2,9 @@
  * Seeds the built-in topic sets into the content tables: `npm run content:seed`.
  *
  * Run it once, after the first admin exists. Safe to run again: a set whose
- * (topic_set, slug) is already there is skipped, nothing is overwritten.
+ * (topic_set, slug) is already there is skipped, nothing is overwritten. A
+ * half-finished set (e.g. from an interrupted run) is repaired rather than
+ * skipped.
  *
  * Needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ADMIN_EMAIL in the
  * environment. The service role key bypasses RLS: keep it out of the repo.

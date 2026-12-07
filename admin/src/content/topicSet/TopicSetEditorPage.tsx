@@ -15,6 +15,7 @@ import { getStudyItem } from '../../../../src/features/dictionary/studyItem.ts'
 import { useAdminAuth } from '../../auth/adminAuthContext.ts'
 import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
+import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
 import { StatusBadge } from '../StatusBadge.tsx'
@@ -22,17 +23,6 @@ import { TopicSetItems } from './TopicSetItems.tsx'
 import { TopicSetPreview } from './TopicSetPreview.tsx'
 
 const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
-
-/** A failed save or submit, as shown above the form. */
-type Failure = { kind: 'conflict' } | { kind: 'message'; message: string }
-
-function toFailure(error: unknown): Failure {
-  if (error instanceof AdminApiError) {
-    if (error.kind === 'conflict') return { kind: 'conflict' }
-    if (error.kind === 'invalid' && error.message !== '') return { kind: 'message', message: error.message }
-  }
-  return { kind: 'message', message: text.error }
-}
 
 /** `/content/new`: picks the slug and creates an empty topic set draft. */
 export function NewTopicSetPage() {

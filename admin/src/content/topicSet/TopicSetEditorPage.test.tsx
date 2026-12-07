@@ -189,7 +189,9 @@ describe('TopicSetEditorPage', () => {
     const user = userEvent.setup()
     setup('/content/c1', { rpc: { save_content: () => ({ error: { code: 'PT422', message: 'invalid_status' } }) } })
     await user.click(await screen.findByRole('button', { name: 'Lưu nháp' }))
-    expect(await screen.findByText('invalid_status')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Trạng thái hiện tại không cho phép thao tác này. Tải lại để xem trạng thái mới nhất.'),
+    ).toBeInTheDocument()
   })
 
   it('shows the status and the reviewer note', async () => {
