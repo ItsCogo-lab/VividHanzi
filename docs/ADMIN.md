@@ -96,10 +96,11 @@ update public.profiles set role = 'admin' where email = '<email>';
 After that, roles are changed on the admin Users page. An admin cannot change
 their own role.
 
-## Seed the built-in topic sets
+## Seed the built-in content
 
-The 17 topic sets that ship with the app can be copied into the content tables
-so they are managed from the admin area like any other set. Run it **once**,
+The 17 topic sets and the 31 grammar notes that ship with the app can be copied
+into the content tables so they are managed from the admin area like any other
+content. Run it **once**,
 after the first admin exists:
 
 ```bash
@@ -109,14 +110,15 @@ ADMIN_EMAIL=<admin email> \
 npm run content:seed
 ```
 
-Each set is inserted as published (version 1) with the admin as author, and the
-script prints `added <slug>`. Running it again is safe: sets that already exist
-print `skip <slug>` and nothing is overwritten or deleted. If an earlier run
+Each item is inserted as published (version 1) with the admin as author, and the
+script prints `added topic_set <slug>` or `added grammar <slug>`. Running it
+again is safe: items that already exist print `skip <kind> <slug>` and nothing is overwritten or deleted. If an earlier run
 stopped half way (a set was created but not published), running it again
-completes it and prints `repaired <slug>`; it only adds the missing rows, and
-only for sets that came from this seed. The Vietnamese name
-and description start empty; fill them in from the admin area. Until then the
-learner app shows the English text.
+completes it and prints `repaired <kind> <slug>`; it only adds the missing rows, and
+only for items that came from this seed. The Vietnamese texts (names,
+descriptions, grammar titles, explanations and example translations) start
+empty; fill them in from the admin area. Until then the learner app shows the
+English text.
 
 The service role key bypasses RLS. Set it only in the environment of the
 machine running the command, and never commit it.
@@ -128,6 +130,13 @@ reviews each draft, then publishes it or sends it back with a note. Once
 published, the learner app picks the content up the next time it opens and
 caches it, so it keeps working offline. Unpublishing a built-in topic set
 brings back the app's original version for learners.
+
+Grammar notes work the same way: a note has a title, a sentence pattern, an
+explanation and examples. Tatoeba examples keep their id, author and English
+text, because the Tatoeba license (CC BY 2.0 FR) requires attribution; a
+teacher only adds the Vietnamese translation. Examples a teacher writes
+themselves need a Vietnamese translation too. Unpublishing a built-in grammar
+note brings back the app's original version.
 
 ## Redirect URLs and Google sign-in
 
