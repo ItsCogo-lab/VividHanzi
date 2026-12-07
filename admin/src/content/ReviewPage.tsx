@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
-import { emptyTopicSet, parseTopicSetContent, validateTopicSet } from '../../../src/features/content/topicSet.ts'
 import type { ContentStatus } from '../../../src/features/content/types.ts'
 import { useDictionary, useLoadItems } from '../../../src/features/dictionary/dictionaryContext.ts'
 import { getStudyItem } from '../../../src/features/dictionary/studyItem.ts'
@@ -22,9 +21,8 @@ import {
   type Revision,
 } from './contentApi.ts'
 import { toFailure, type Failure } from './contentFailure.ts'
+import { getKindAdapter, type ContentKindAdapter } from './kinds.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
-import { diffTopicSet } from './topicSet/topicSetDiff.ts'
-import { TopicSetPreview } from './topicSet/TopicSetPreview.tsx'
 
 /** Statuses `publish_content` accepts. */
 const PUBLISHABLE: ContentStatus[] = ['draft', 'in_review', 'changes_requested']
@@ -41,7 +39,7 @@ interface ReviewData {
 
 type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; data: ReviewData }
 
-/** `/content/:id/review` (admins only): compare the draft with the published set, publish it or send it back. */
+/** `/content/:id/review` (admins only): compare the draft with the published version, publish it or send it back. */
 export function ReviewPage() {
   const auth = useAdminAuth()
   const { id = '' } = useParams()
@@ -90,11 +88,20 @@ export function ReviewPage() {
         )
       case 'missing':
         return <p className="text-ink-muted">{text.topicSet.notFound}</p>
-      case 'ready':
-        if (loaded.data.row.kind !== 'topic_set') {
-          return <p className="text-ink-muted">{text.topicSet.unsupportedKind}</p>
-        }
-        return <TopicSetReview key={loadCount} client={client} data={loaded.data} onDone={reload} onReload={() => reload()} />
+      case 'ready': {
+        const adapter = getKindAdapter(loaded.data.row.kind)
+        if (!adapter) return <p className="text-ink-muted">{text.review.unsupportedKind}</p>
+        return (
+          <ContentReview
+            key={loadCount}
+            adapter={adapter}
+            client={client}
+            data={loaded.data}
+            onDone={reload}
+            onReload={() => reload()}
+          />
+        )
+      }
     }
   }
 
@@ -110,7 +117,8 @@ export function ReviewPage() {
   )
 }
 
-type TopicSetReviewProps = {
+type ContentReviewProps = {
+  adapter: ContentKindAdapter<unknown>
   client: SupabaseClient
   data: ReviewData
   /** After an action succeeded: reload everything and show `message`. */
@@ -118,21 +126,22 @@ type TopicSetReviewProps = {
   onReload: () => void
 }
 
-function TopicSetReview({ client, data, onDone, onReload }: TopicSetReviewProps) {
+function ContentReview({ adapter, client, data, onDone, onReload }: ContentReviewProps) {
   const id = useId()
   const { row, published, revisions, names } = data
   const dictionary = useDictionary()
-  const draft = parseTopicSetContent(row.draft) ?? emptyTopicSet()
-  const live = published ? parseTopicSetContent(published.data) : null
-  const entries = useLoadItems(draft.itemIds)
+  const draft = adapter.parse(row.draft) ?? adapter.empty()
+  const live = published ? adapter.parse(published.data) : null
+  // Validation needs the dictionary items the draft uses
+  const entries = useLoadItems(adapter.itemIds(draft))
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
   const [note, setNote] = useState('')
   const [confirmUnpublish, setConfirmUnpublish] = useState(false)
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null)
 
-  const { errors } = validateTopicSet(draft, (itemId) => getStudyItem(dictionary, itemId) !== undefined)
-  const changes = diffTopicSet(live, draft)
+  const { errors } = adapter.validate(draft, (itemId) => getStudyItem(dictionary, itemId) !== undefined)
+  const changes = adapter.diff(live, draft)
   const statusOk = PUBLISHABLE.includes(row.status)
   const sourceOk = row.sourceConfirmed && row.source.trim() !== ''
   const canPublish = !busy && entries === 'ready' && errors.length === 0 && statusOk && sourceOk
@@ -187,7 +196,7 @@ function TopicSetReview({ client, data, onDone, onReload }: TopicSetReviewProps)
               {text.review.live}
             </h2>
             {published && live ? (
-              <TopicSetPreview slug={row.slug} content={live} />
+              <adapter.Preview slug={row.slug} content={live} />
             ) : (
               <p className="text-ink-muted">{text.review.notPublished}</p>
             )}
@@ -196,7 +205,7 @@ function TopicSetReview({ client, data, onDone, onReload }: TopicSetReviewProps)
             <h2 id={`${id}-draft`} className="text-xl font-semibold">
               {text.review.draft}
             </h2>
-            <TopicSetPreview slug={row.slug} content={draft} />
+            <adapter.Preview slug={row.slug} content={draft} />
           </section>
         </div>
 

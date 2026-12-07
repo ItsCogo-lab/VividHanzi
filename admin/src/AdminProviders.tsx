@@ -13,14 +13,16 @@ type AdminProvidersProps = {
   loadChunk?: LoadChunk
   /** Cache for the dictionary's external sources; IndexedDB by default. */
   cache?: DictionaryCache
+  /** By default, the browser's fetch. Tests pass a fake one (e.g. for the example sentence files). */
+  fetchFn?: typeof fetch
   children: ReactNode
 }
 
 /** State shared by the whole admin app. Tests (renderAdmin) use it just like <App>. */
-export function AdminProviders({ client, loadChunk, cache, children }: AdminProvidersProps) {
+export function AdminProviders({ client, loadChunk, cache, fetchFn, children }: AdminProvidersProps) {
   return (
     <AdminAuthProvider client={client}>
-      <RuntimeSourcesProvider cache={cache}>
+      <RuntimeSourcesProvider cache={cache} fetchFn={fetchFn}>
         <DictionaryProvider loadChunk={loadChunk}>{children}</DictionaryProvider>
       </RuntimeSourcesProvider>
     </AdminAuthProvider>

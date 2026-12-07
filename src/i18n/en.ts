@@ -120,6 +120,7 @@ export const en = {
   'dictionary.examplesUnavailable': 'Example sentences unavailable offline.',
   'grammar.title': 'Grammar',
   'grammar.learnMore': 'Learn more in the Chinese Grammar Wiki:',
+  'grammar.learnMoreOther': 'Learn more:',
   'grammar.credits': 'Explanations written for VividHanzi, following the Chinese Grammar Wiki by AllSet Learning. Example sentences from Tatoeba, licensed CC BY 2.0 FR.',
   'dictionary.yourProgress': 'Your progress',
   'dictionary.notStudied': 'Not studied yet. It will come up in your practice sessions.',

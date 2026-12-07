@@ -215,3 +215,93 @@ describe('ReviewPage', () => {
     expect(await screen.findByText('Không tìm thấy nội dung.')).toBeInTheDocument()
   })
 })
+
+const grammarPublished = {
+  word: '了',
+  pinyin: 'le',
+  alsoShownOn: [],
+  title: { vi: 'Trợ từ 了' },
+  pattern: 'Động từ + 了',
+  explanation: { vi: 'Hành động đã hoàn thành.' },
+  examples: [{ tatoebaId: 42, zh: '我吃了。', author: 'tom', translation: { vi: 'Tôi ăn rồi.', en: 'I ate.' } }],
+  reference: null,
+}
+
+const grammarDraft = {
+  ...grammarPublished,
+  title: { vi: 'Trợ từ 了 sau động từ' },
+  examples: [...grammarPublished.examples, { zh: '他来了。', translation: { vi: 'Anh ấy đến rồi.' } }],
+}
+
+function setupGrammar(draft: unknown = grammarDraft) {
+  const fake = createFakeSupabase({
+    session: { userId: 'a1', email: 'admin@example.com' },
+    role: 'admin',
+    tables: {
+      content: [{ ...baseRow, id: 'g1', kind: 'grammar', slug: 'le', draft }],
+      content_published: [{ content_id: 'g1', version: 1, data: grammarPublished, published_at: '2026-12-03T08:00:00.5+00:00' }],
+      content_revisions: [],
+    },
+    rpc: {
+      staff_names: () => ({ data: [] }),
+      publish_content: () => ({ data: { ...baseRow, id: 'g1', kind: 'grammar', status: 'published', updated_at: DONE_AT } }),
+    },
+  })
+  renderAdmin('/content/g1/review', fake)
+  return { fake }
+}
+
+describe('ReviewPage for a grammar note', () => {
+  it('previews the published note next to the draft, and what changed', async () => {
+    setupGrammar()
+    const live = await screen.findByRole('region', { name: 'Đang xuất bản' })
+    const draft = screen.getByRole('region', { name: 'Bản nháp' })
+    expect(within(live).getByText('Trợ từ 了')).toBeInTheDocument()
+    expect(within(live).getByText('Động từ + 了')).toBeInTheDocument()
+    expect(within(live).getByText('Tatoeba #42 · tom')).toBeInTheDocument()
+    expect(within(draft).getByText('Trợ từ 了 sau động từ')).toBeInTheDocument()
+    expect(within(draft).getByText('他来了。')).toBeInTheDocument()
+    expect(within(draft).getByText('Tự viết')).toBeInTheDocument()
+    const changes = screen.getByRole('list', { name: 'Thay đổi' })
+    expect(within(changes).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Tiêu đề (vi)',
+      'Thêm 1 ví dụ',
+    ])
+  })
+
+  it('publishes a valid note', async () => {
+    const user = userEvent.setup()
+    const { fake } = setupGrammar()
+    const publish = await publishButton()
+    await waitFor(() => expect(publish).toBeEnabled())
+    await user.click(publish)
+    await waitFor(() => expect(rpcCalls(fake.calls, 'publish_content')).toHaveLength(1))
+    expect(rpcCalls(fake.calls, 'publish_content')[0]!.args).toEqual({ p_id: 'g1', p_expected_updated_at: LOADED_AT })
+  })
+
+  it('blocks publishing a note without a Vietnamese title', async () => {
+    setupGrammar({ ...grammarDraft, title: { vi: ' ', en: 'The particle 了' } })
+    const draft = await screen.findByRole('region', { name: 'Bản nháp' })
+    expect(await within(draft).findByText('Thiếu tiêu đề tiếng Việt')).toBeInTheDocument()
+    expect(await publishButton()).toBeDisabled()
+  })
+})
+
+describe('ReviewPage for a kind without an adapter', () => {
+  it('says the kind is not supported', async () => {
+    renderAdmin(
+      '/content/r1/review',
+      createFakeSupabase({
+        session: { userId: 'a1', email: 'admin@example.com' },
+        role: 'admin',
+        tables: {
+          content: [{ ...baseRow, id: 'r1', kind: 'reading', slug: 'story', draft: {} }],
+          content_published: [],
+          content_revisions: [],
+        },
+        rpc: { staff_names: () => ({ data: [] }) },
+      }),
+    )
+    expect(await screen.findByText('Chưa hỗ trợ loại nội dung này.')).toBeInTheDocument()
+  })
+})

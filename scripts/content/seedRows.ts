@@ -1,21 +1,43 @@
+import type { GrammarPoint } from '../../src/features/grammar/types.ts'
+import type { GrammarContent } from '../../src/features/content/grammar.ts'
 import type { TopicDefinition } from '../../src/data/topics.ts'
 import type { TopicSetContent } from '../../src/features/content/topicSet.ts'
 
 export const SEED_SOURCE = 'VividHanzi (bộ có sẵn)'
 
-export interface TopicSeedRows {
+export interface SeedRows<K extends string, D> {
   content: {
-    kind: 'topic_set'
+    kind: K
     slug: string
-    draft: TopicSetContent
+    draft: D
     status: 'published'
     source: string
     source_confirmed: true
     author_id: string
     updated_by: string
   }
-  published: { kind: 'topic_set'; slug: string; data: TopicSetContent; version: 1 }
-  revision: { version: 1; data: TopicSetContent; published_by: string }
+  published: { kind: K; slug: string; data: D; version: 1 }
+  revision: { version: 1; data: D; published_by: string }
+}
+
+export type TopicSeedRows = SeedRows<'topic_set', TopicSetContent>
+export type GrammarSeedRows = SeedRows<'grammar', GrammarContent>
+
+function seedRows<K extends string, D>(kind: K, slug: string, draft: D, authorId: string): SeedRows<K, D> {
+  return {
+    content: {
+      kind,
+      slug,
+      draft,
+      status: 'published',
+      source: SEED_SOURCE,
+      source_confirmed: true,
+      author_id: authorId,
+      updated_by: authorId,
+    },
+    published: { kind, slug, data: draft, version: 1 },
+    revision: { version: 1, data: draft, published_by: authorId },
+  }
 }
 
 /**
@@ -33,20 +55,29 @@ export function buildTopicSeedRows(topics: readonly TopicDefinition[], authorId:
       itemIds: topic.words.map((word) => `word:${word}` as const),
       meanings: {},
     }
-    return {
-      content: {
-        kind: 'topic_set',
-        slug: topic.id,
-        draft,
-        status: 'published',
-        source: SEED_SOURCE,
-        source_confirmed: true,
-        author_id: authorId,
-        updated_by: authorId,
-      },
-      published: { kind: 'topic_set', slug: topic.id, data: draft, version: 1 },
-      revision: { version: 1, data: draft, published_by: authorId },
+    return seedRows('topic_set', topic.id, draft, authorId)
+  })
+}
+
+/** The rows for each built-in grammar note. Tatoeba examples keep their id, author and English text; `vi` starts empty. */
+export function buildGrammarSeedRows(points: readonly GrammarPoint[], authorId: string): GrammarSeedRows[] {
+  return points.map((point) => {
+    const draft: GrammarContent = {
+      word: point.word,
+      pinyin: point.pinyin,
+      alsoShownOn: [...(point.alsoShownOn ?? [])],
+      title: { vi: '', en: point.title },
+      pattern: point.pattern,
+      explanation: { vi: '', en: point.explanation },
+      examples: point.examples.map((example) => ({
+        tatoebaId: example.tatoebaId,
+        zh: example.zh,
+        author: example.author,
+        translation: { vi: '', en: example.en },
+      })),
+      reference: point.reference,
     }
+    return seedRows('grammar', point.id, draft, authorId)
   })
 }
 

@@ -1,16 +1,17 @@
 /**
- * Seeds the built-in topic sets into the content tables: `npm run content:seed`.
+ * Seeds the built-in topic sets and grammar notes into the content tables: `npm run content:seed`.
  *
- * Run it once, after the first admin exists. Safe to run again: a set whose
- * (topic_set, slug) is already there is skipped, nothing is overwritten. A
- * half-finished set (e.g. from an interrupted run) is repaired rather than
+ * Run it once, after the first admin exists. Safe to run again: an item whose
+ * (kind, slug) is already there is skipped, nothing is overwritten. A
+ * half-finished item (e.g. from an interrupted run) is repaired rather than
  * skipped.
  *
  * Needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and ADMIN_EMAIL in the
  * environment. The service role key bypasses RLS: keep it out of the repo.
  */
+import { grammarPoints } from '../../src/data/grammar.ts'
 import { topicDefinitions } from '../../src/data/topics.ts'
-import { buildTopicSeedRows, planSeedAction } from './seedRows.ts'
+import { buildGrammarSeedRows, buildTopicSeedRows, planSeedAction, type SeedRows } from './seedRows.ts'
 
 const url = process.env.SUPABASE_URL
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -48,9 +49,15 @@ const exists = async (path: string) => {
   return Array.isArray(rows) && rows.length > 0
 }
 
-for (const row of buildTopicSeedRows(topicDefinitions, adminId)) {
+const allRows: SeedRows<string, unknown>[] = [
+  ...buildTopicSeedRows(topicDefinitions, adminId),
+  ...buildGrammarSeedRows(grammarPoints, adminId),
+]
+
+for (const row of allRows) {
   const slug = row.content.slug
-  const found = (await request(`content?kind=eq.topic_set&slug=eq.${encodeURIComponent(slug)}&select=id,source,draft`)) as
+  const label = `${row.content.kind} ${slug}`
+  const found = (await request(`content?kind=eq.${row.content.kind}&slug=eq.${encodeURIComponent(slug)}&select=id,source,draft`)) as
     | { id: string; source: string; draft: unknown }[]
     | null
   const current = found?.[0]
@@ -64,7 +71,7 @@ for (const row of buildTopicSeedRows(topicDefinitions, adminId)) {
       : null,
   )
   if (action === 'skip') {
-    console.log(`skip ${slug}`)
+    console.log(`skip ${label}`)
     continue
   }
   const publishedAt = new Date().toISOString()
@@ -85,5 +92,5 @@ for (const row of buildTopicSeedRows(topicDefinitions, adminId)) {
   if (!current || !(await exists(`content_revisions?content_id=eq.${contentId}&version=eq.1&select=id`))) {
     await post('content_revisions', { content_id: contentId, ...row.revision, data, published_at: publishedAt })
   }
-  console.log(`${action === 'repair' ? 'repaired' : 'added'} ${slug}`)
+  console.log(`${action === 'repair' ? 'repaired' : 'added'} ${label}`)
 }

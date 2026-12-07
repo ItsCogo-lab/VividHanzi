@@ -1,7 +1,6 @@
-import { grammarPoints } from '../../data/grammar.ts'
 import { removeToneMarks } from '../../lib/pinyin.ts'
 import type { StudyItem } from '../dictionary/studyItem.ts'
-import type { GrammarPoint } from './types.ts'
+import type { GrammarNote, GrammarPoint } from './types.ts'
 
 /**
  * Grammar notes for an entry.
@@ -12,7 +11,10 @@ import type { GrammarPoint } from './types.ts'
  *   过 is the same verb without the tone.
  * - Entries listed in `alsoShownOn` always show it: 但是 shows 虽然...但是.
  */
-export function getGrammarPoints(item: StudyItem, points: readonly GrammarPoint[] = grammarPoints): GrammarPoint[] {
+export function getGrammarPoints<T extends { word: string; pinyin: string; alsoShownOn?: readonly string[] }>(
+  item: StudyItem,
+  points: readonly T[],
+): T[] {
   const { hanzi } = item.entry
   return points.filter(
     (point) =>
@@ -20,4 +22,22 @@ export function getGrammarPoints(item: StudyItem, points: readonly GrammarPoint[
         (item.kind === 'character' || removeToneMarks(item.entry.pinyin) === point.pinyin)) ||
       point.alsoShownOn?.includes(hanzi) === true,
   )
+}
+
+export function fromBundledPoint(point: GrammarPoint): GrammarNote {
+  return {
+    id: point.id,
+    word: point.word,
+    pinyin: point.pinyin,
+    ...(point.alsoShownOn ? { alsoShownOn: point.alsoShownOn } : {}),
+    title: point.title,
+    pattern: point.pattern,
+    explanation: point.explanation,
+    examples: point.examples.map((example) => ({
+      zh: example.zh,
+      translation: example.en,
+      tatoeba: { id: example.tatoebaId, author: example.author },
+    })),
+    reference: point.reference,
+  }
 }

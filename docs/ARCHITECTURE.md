@@ -68,7 +68,7 @@ src/
     srs/            Spaced repetition (simple, replaceable algorithm)
     settings/       User settings (session, theme, tone colors and numbers)
     install/        Installing the app on the home screen (banner and Settings section)
-    content/        Published content (topic sets) fetched from Supabase and cached for offline
+    content/        Published content (topic sets, grammar notes) fetched from Supabase and cached for offline
     account/        Optional account with Supabase (login and Profile card)
     sync/           Syncing the user's data with the cloud (merge, plan)
     audio/          (Future) pronunciation service + reusable button
@@ -80,6 +80,7 @@ src/
   test/             Shared test configuration
 admin/              Separate admin app (own Vite root, built by build:admin into dist-admin/); src/ never imports from it
   admin/src/content/  Admin content screens: list, topic set editor, review and publish
+  admin/src/content/grammar/  Grammar note editor, Tatoeba example search and previews
 supabase/
   migrations/       Database schema, RLS policies and SQL functions (applied by db push)
   functions/        Edge Functions (admin-users: ban and unban accounts)
