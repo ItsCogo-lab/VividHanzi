@@ -23,7 +23,7 @@ export function LessonFeedback({ correct, answer, translation, speakText, onCont
   }, [correct])
 
   return (
-    <div className="flex flex-col items-center gap-3 border-t border-line pt-4 text-center">
+    <div className="sticky bottom-(--mobile-nav-height) flex flex-col items-center gap-3 border-t border-line bg-surface pt-4 pb-2 text-center md:bottom-0">
       <div id={feedbackId}>
         <p className={`text-lg font-semibold ${correct ? 'text-success' : 'text-danger'}`}>
           {t(correct ? 'practice.choice.correct' : 'practice.choice.incorrect')}

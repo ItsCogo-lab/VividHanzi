@@ -18,6 +18,7 @@ const cur = (lessonId: string, updatedAt: string): CurrentLesson => ({
   step: 2,
   seed: 7,
   fingerprint: 'f',
+  firstTry: { correct: 1, graded: 2 },
   updatedAt,
 })
 const done = (at: string, score: number) => ({ status: 'done' as const, at, score })
@@ -43,6 +44,13 @@ describe('load/save', () => {
       }),
     )
     expect(loadCourseProgress(storage)).toEqual({ ok: { lessons: { a: done('x', 1) } } })
+  })
+
+  it('a saved position without first-try results is treated as missing', () => {
+    const storage = memoryStorage()
+    const { firstTry: _unused, ...old } = cur('b', '2026-01-02')
+    storage.setItem(COURSES_STORAGE_KEY, JSON.stringify({ version: 1, courses: { c: { lessons: {}, current: old } } }))
+    expect(loadCourseProgress(storage)).toEqual({ c: { lessons: {} } })
   })
 
   it('empty on junk or wrong version', () => {

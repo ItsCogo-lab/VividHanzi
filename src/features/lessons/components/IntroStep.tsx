@@ -28,9 +28,11 @@ export function IntroStep({ item, onContinue }: { item: StudyItem; onContinue: (
       <p className="text-xl">{meanings(item).text}</p>
       <SpeakButtons text={entry.hanzi} />
       {item.kind === 'character' && <StrokeOrder hanzi={entry.hanzi} hasLocalCopy={item.entry.hskLevel !== undefined} />}
-      <Button className="min-h-11 w-full" onClick={onContinue}>
-        {t('practice.continue')}
-      </Button>
+      <div className="sticky bottom-(--mobile-nav-height) w-full md:bottom-0 bg-surface py-2">
+        <Button className="min-h-11 w-full" onClick={onContinue}>
+          {t('practice.continue')}
+        </Button>
+      </div>
     </Card>
   )
 }

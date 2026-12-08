@@ -15,6 +15,8 @@ export interface CurrentLesson {
   step: number
   seed: number
   fingerprint: string
+  /** First-try results so far, so a resumed lesson keeps its score. */
+  firstTry: { correct: number; graded: number }
   updatedAt: string
 }
 
@@ -39,6 +41,9 @@ function isCurrent(value: unknown): value is CurrentLesson {
     typeof value.step === 'number' &&
     typeof value.seed === 'number' &&
     typeof value.fingerprint === 'string' &&
+    isRecord(value.firstTry) &&
+    typeof value.firstTry.correct === 'number' &&
+    typeof value.firstTry.graded === 'number' &&
     typeof value.updatedAt === 'string'
   )
 }
@@ -63,8 +68,8 @@ export function loadCourseProgress(storage?: KeyValueStorage): CourseProgress {
     }
     const state: CourseState = { lessons }
     if (isCurrent(course.current)) {
-      const { lessonId, step, seed, fingerprint, updatedAt } = course.current
-      state.current = { lessonId, step, seed, fingerprint, updatedAt }
+      const { lessonId, step, seed, fingerprint, firstTry, updatedAt } = course.current
+      state.current = { lessonId, step, seed, fingerprint, firstTry: { correct: firstTry.correct, graded: firstTry.graded }, updatedAt }
     }
     progress[slug] = state
   }

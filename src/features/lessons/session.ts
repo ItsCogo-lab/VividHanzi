@@ -18,9 +18,13 @@ const MAX_RETRIES = 2
 
 export const isGraded = (step: LessonStep): boolean => step.kind === 'practice' || step.kind === 'lesson' || step.kind === 'writing'
 
-export function startLessonSession(steps: LessonStep[], startAt = 0): LessonSessionState {
+export function startLessonSession(
+  steps: LessonStep[],
+  startAt = 0,
+  firstTry: LessonSessionState['firstTry'] = { correct: 0, graded: 0 },
+): LessonSessionState {
   const queue = steps.map((step, origin): QueuedStep => ({ ...step, origin })).slice(startAt)
-  return { queue, index: 0, attempts: {}, firstTry: { correct: 0, graded: 0 }, missed: [] }
+  return { queue, index: 0, attempts: {}, firstTry: { ...firstTry }, missed: [] }
 }
 
 export const isFinished = (state: LessonSessionState): boolean => state.index >= state.queue.length

@@ -64,4 +64,10 @@ describe('lesson session', () => {
     expect(lessonFingerprint(a, true)).not.toBe(lessonFingerprint([intro, order], true))
     expect(lessonFingerprint(a, true)).toBe(lessonFingerprint([intro, drill('z')], true))
   })
+
+  it('a resumed session keeps the earlier first-try results', () => {
+    let s = startLessonSession([drill('b'), drill('c')], 1, { correct: 1, graded: 2 })
+    s = answerStep(s, false)
+    expect(s.firstTry).toEqual({ correct: 1, graded: 3 })
+  })
 })

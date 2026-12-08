@@ -28,9 +28,11 @@ export function GrammarStep({ note, onContinue }: { note: GrammarNote; onContinu
           </li>
         ))}
       </ul>
-      <Button className="min-h-11 w-full" onClick={onContinue}>
-        {t('practice.continue')}
-      </Button>
+      <div className="sticky bottom-(--mobile-nav-height) w-full md:bottom-0 bg-surface py-2">
+        <Button className="min-h-11 w-full" onClick={onContinue}>
+          {t('practice.continue')}
+        </Button>
+      </div>
     </Card>
   )
 }

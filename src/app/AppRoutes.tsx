@@ -9,6 +9,7 @@ import { ProgressPage } from '../pages/ProgressPage.tsx'
 import { ReadingPage } from '../pages/readings/ReadingPage.tsx'
 import { ReadingsPage } from '../pages/readings/ReadingsPage.tsx'
 import { SettingsPage } from '../pages/SettingsPage.tsx'
+import { LessonPage } from '../pages/courses/LessonPage.tsx'
 import { CreateCustomSetPage } from '../pages/study/CreateCustomSetPage.tsx'
 import { CustomSetListPage } from '../pages/study/CustomSetListPage.tsx'
 import { ImportCustomSetPage } from '../pages/study/ImportCustomSetPage.tsx'
@@ -37,6 +38,7 @@ export function AppRoutes() {
         <Route path="study/custom/import" element={<ImportCustomSetPage />} />
         <Route path="study/sets/:setId" element={<SetDetailPage />} />
         <Route path="study/practice" element={<PracticePage />} />
+        <Route path="courses/:courseSlug/lessons/:lessonId" element={<LessonPage />} />
         <Route path="dictionary" element={<DictionaryPage />} />
         <Route path="vocabulary/:id" element={<EntryDetailPage kind="word" />} />
         <Route path="characters/:id" element={<EntryDetailPage kind="character" />} />
