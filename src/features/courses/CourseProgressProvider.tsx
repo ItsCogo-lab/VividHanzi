@@ -5,8 +5,10 @@ import {
   clearCurrent,
   loadCourseProgress,
   markLessonDone,
+  markLessonsDone,
   saveCourseProgress,
   setCurrent,
+  startCourse,
   type CourseProgress,
 } from './progress.ts'
 
@@ -32,6 +34,9 @@ export function CourseProgressProvider({ children, storage }: CourseProgressProv
       progress,
       markLessonDone: (course, lessonId, score) =>
         update((current) => markLessonDone(current, course, lessonId, score, new Date())),
+      markLessonsDone: (course, lessonIds, score) =>
+        update((current) => markLessonsDone(current, course, lessonIds, score, new Date())),
+      startCourse: (course) => update((current) => startCourse(current, course)),
       setCurrent: (course, current) => update((p) => setCurrent(p, course, current)),
       clearCurrent: (course) => update((p) => clearCurrent(p, course)),
     }

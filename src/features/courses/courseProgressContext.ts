@@ -4,6 +4,8 @@ import type { CourseProgress, CurrentLesson } from './progress.ts'
 export interface CourseProgressContextValue {
   progress: CourseProgress
   markLessonDone: (course: string, lessonId: string, score: number) => void
+  markLessonsDone: (course: string, lessonIds: string[], score: number) => void
+  startCourse: (course: string) => void
   setCurrent: (course: string, current: CurrentLesson) => void
   clearCurrent: (course: string) => void
 }

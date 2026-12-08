@@ -6,9 +6,11 @@ import {
   COURSES_STORAGE_KEY,
   loadCourseProgress,
   markLessonDone,
+  markLessonsDone,
   mergeCourseProgress,
   saveCourseProgress,
   setCurrent,
+  startCourse,
   type CourseProgress,
   type CurrentLesson,
 } from './progress.ts'
@@ -95,6 +97,30 @@ describe('markLessonDone', () => {
     p = markLessonDone(p, 'c', 'x', 60, new Date())
     expect(p.c?.current?.lessonId).toBe('y')
     expect(clearCurrent(p, 'c').c?.current).toBeUndefined()
+  })
+})
+
+describe('markLessonsDone', () => {
+  const now = new Date('2026-01-05T00:00:00Z')
+  it('marks several ids and keeps the higher score', () => {
+    let p = markLessonDone({}, 'c', 'a', 90, new Date('2026-01-01T00:00:00Z'))
+    p = markLessonsDone(p, 'c', ['a', 'b'], 70, now)
+    expect(p.c?.lessons.a).toEqual(done('2026-01-01T00:00:00.000Z', 90))
+    expect(p.c?.lessons.b).toEqual(done('2026-01-05T00:00:00.000Z', 70))
+  })
+  it('keeps an unrelated current, clears one that was marked', () => {
+    const p = setCurrent({}, 'c', cur('y', '2026-01-01'))
+    expect(markLessonsDone(p, 'c', ['a'], 70, now).c?.current?.lessonId).toBe('y')
+    expect(markLessonsDone(p, 'c', ['a', 'y'], 70, now).c?.current).toBeUndefined()
+  })
+})
+
+describe('startCourse', () => {
+  it('adds an empty state once and never overwrites', () => {
+    const p = startCourse({}, 'c')
+    expect(p).toEqual({ c: { lessons: {} } })
+    const q: CourseProgress = { c: { lessons: { x: done('2026-01-01', 50) } } }
+    expect(startCourse(q, 'c')).toBe(q)
   })
 })
 

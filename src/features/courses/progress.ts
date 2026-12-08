@@ -133,3 +133,26 @@ export function clearCurrent(progress: CourseProgress, course: string): CoursePr
   const { lessons } = courseOf(progress, course)
   return { ...progress, [course]: { lessons } }
 }
+
+/** Like `markLessonDone` for several lessons; the saved position stays unless it points at one of them. */
+export function markLessonsDone(
+  progress: CourseProgress,
+  course: string,
+  lessonIds: string[],
+  score: number,
+  now: Date,
+): CourseProgress {
+  const state = courseOf(progress, course)
+  const lessons = { ...state.lessons }
+  for (const id of lessonIds) {
+    const previous = lessons[id]
+    lessons[id] = { status: 'done', at: previous?.at ?? now.toISOString(), score: Math.max(previous?.score ?? 0, score) }
+  }
+  const next: CourseState = { lessons }
+  if (state.current && !lessonIds.includes(state.current.lessonId)) next.current = state.current
+  return { ...progress, [course]: next }
+}
+
+export function startCourse(progress: CourseProgress, course: string): CourseProgress {
+  return progress[course] ? progress : { ...progress, [course]: { lessons: {} } }
+}
