@@ -5,7 +5,7 @@ requests are all welcome.
 
 ## Reporting a bug or suggesting an idea
 
-Open an [issue](https://github.com/ItsCogo-lab/VividHanzi/issues). For a bug,
+Open an [issue](https://github.com/npv34/VividHanzi/issues). For a bug,
 say what you did, what you expected and what happened, plus your browser and
 device. A screenshot helps a lot.
 

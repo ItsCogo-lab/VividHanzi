@@ -1,6 +1,6 @@
 name: Deploy
 
-# Publishes the app to GitHub Pages (https://itscogo-lab.github.io/VividHanzi/)
+# Publishes the app to GitHub Pages (https://npv34.github.io/VividHanzi/)
 # every time main changes. Requires Settings → Pages → Source: GitHub Actions.
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      # The Pages address: https://itscogo-lab.github.io/VividHanzi today, the
+      # The Pages address: https://npv34.github.io/VividHanzi today, the
       # custom domain once one is set in Settings → Pages (then the base path is empty).
       - id: pages
         uses: actions/configure-pages@v5

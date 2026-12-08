@@ -9,7 +9,6 @@ import { ProgressPage } from '../pages/ProgressPage.tsx'
 import { ReadingPage } from '../pages/readings/ReadingPage.tsx'
 import { ReadingsPage } from '../pages/readings/ReadingsPage.tsx'
 import { SettingsPage } from '../pages/SettingsPage.tsx'
-import { SupportPage } from '../pages/SupportPage.tsx'
 import { CreateCustomSetPage } from '../pages/study/CreateCustomSetPage.tsx'
 import { CustomSetListPage } from '../pages/study/CustomSetListPage.tsx'
 import { ImportCustomSetPage } from '../pages/study/ImportCustomSetPage.tsx'
@@ -44,7 +43,6 @@ export function AppRoutes() {
         <Route path="profile" element={<ProfilePage />} />
         <Route path="progress" element={<ProgressPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="support" element={<SupportPage />} />
         <Route path="readings" element={<ReadingsPage />} />
         <Route path="readings/:readingId" element={<ReadingPage />} />
         {/* Old URLs: they still work */}

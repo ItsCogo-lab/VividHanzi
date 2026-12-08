@@ -5,10 +5,9 @@ Spaced repetition, stroke-by-stroke writing practice, tone-colored pinyin and a
 full Chinese-English dictionary, in a clean interface that works on desktop and
 phone.
 
-**Try it: [vividhanzi.com](https://vividhanzi.com)** · no account needed, no ads.
+**Try it: [npv34.github.io/VividHanzi](https://npv34.github.io/VividHanzi/)** · no account needed, no ads.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Support on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/cogo8)
 
 <p>
   <img src="docs/screenshots/home.png" alt="Home: daily goal, Today's Word and quick practice" width="62%">
@@ -42,12 +41,6 @@ phone.
   per-skill stats, difficult words and a Today's Word card (HSK 3-5).
 - **Your data stays yours.** Progress is saved in your browser. Optionally
   sign in (Google or an email link) to sync it across devices.
-
-## Support the project
-
-VividHanzi is free and has no ads or paid tier. If it helps you learn, you can
-[buy me a coffee on Ko-fi](https://ko-fi.com/cogo8). Bug reports, ideas and
-pull requests are just as welcome.
 
 ## Contributing
 
