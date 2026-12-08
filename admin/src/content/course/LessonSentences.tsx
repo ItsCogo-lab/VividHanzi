@@ -53,8 +53,13 @@ export function LessonSentences({ sentences, onChange, annotate }: Props) {
           annotate={annotate}
           // Merging or splitting words shifts the indexes: the blank would point at the wrong word
           onChange={(next) => {
-            const { blank, ...rest } = next
-            change(i, blank !== undefined && next.words.length === sentence.words.length ? next : rest)
+            const { blank, ...rest } = sentence
+            change(i, {
+              ...rest,
+              words: next.words,
+              translation: next.translation,
+              ...(blank !== undefined && next.words.length === rest.words.length && { blank }),
+            })
           }}
           actions={
             <>
