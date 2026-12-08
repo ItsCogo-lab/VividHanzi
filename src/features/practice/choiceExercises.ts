@@ -1,6 +1,7 @@
 import { getMeanings } from '../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem } from '../dictionary/studyItem.ts'
 import { shuffle } from '../../lib/random.ts'
+import type { MeaningResolver } from '../meanings/resolveMeaning.ts'
 import type { ExerciseDefinition } from './exerciseDefinitions.ts'
 import type { ChoiceExercise, ChoiceExerciseType } from './types.ts'
 
@@ -129,8 +130,11 @@ export function pickDistractors(
   type: ChoiceExerciseType,
   item: StudyItem,
   pool: readonly StudyItem[],
+  /** Extra confusion check, on top of the rules of `type`. */
+  alsoConflicts: (a: StudyItem, b: StudyItem) => boolean = () => false,
 ): StudyItem[] {
-  const { isUsable, conflict } = CHOICE_RULES[type]
+  const { isUsable } = CHOICE_RULES[type]
+  const conflict = (a: StudyItem, b: StudyItem) => CHOICE_RULES[type].conflict(a, b) || alsoConflicts(a, b)
   const itemId = getStudyItemId(item)
   const length = hanziLength(item)
 
@@ -148,15 +152,48 @@ export function pickDistractors(
   return distractors
 }
 
+const displayKey = (text: string) => text.trim().toLowerCase()
+
+/**
+ * Distractors for a meaning question whose answer is a set-written meaning:
+ * only other set-written meanings, with different displayed texts, so the
+ * options are all in the same language. Returns the source it ended up using
+ * ('dictionary' when there are not enough set meanings, picking as before).
+ */
+export function pickMeaningDistractors(
+  item: StudyItem,
+  pool: readonly StudyItem[],
+  meanings: MeaningResolver,
+): { distractors: StudyItem[]; meaningSource: 'set' | 'dictionary' } {
+  const choiceType = 'meaning-choice'
+  if (meanings(item).source === 'set') {
+    const text = (candidate: StudyItem) => displayKey(meanings(candidate).text)
+    const distractors = pickDistractors(
+      choiceType,
+      item,
+      pool.filter((candidate) => meanings(candidate).source === 'set'),
+      (a, b) => text(a) === text(b),
+    )
+    if (distractors.length === CHOICE_OPTION_COUNT - 1) return { distractors, meaningSource: 'set' }
+  }
+  return { distractors: pickDistractors(choiceType, item, pool), meaningSource: 'dictionary' }
+}
+
 function createChoiceDefinition(type: ChoiceExerciseType): ExerciseDefinition<ChoiceExercise> {
   return {
     type,
     canBuild: (item, pool) =>
       CHOICE_RULES[type].isUsable(item) && pickDistractors(type, item, pool).length === CHOICE_OPTION_COUNT - 1,
-    build: (item, pool, random) => {
+    build: (item, pool, random, meanings) => {
       // The pool is shuffled so the distractors change from one session to another
-      const distractors = pickDistractors(type, item, shuffle(pool, random))
-      return { type, item, options: shuffle([item, ...distractors], random) }
+      const shuffled = shuffle(pool, random)
+      if (type === 'meaning-choice') {
+        const { distractors, meaningSource } = pickMeaningDistractors(item, shuffled, meanings)
+        return { type, item, options: shuffle([item, ...distractors], random), meaningSource }
+      }
+      const distractors = pickDistractors(type, item, shuffled)
+      const meaningSource = type === 'hanzi-choice' ? meanings(item).source : 'dictionary'
+      return { type, item, options: shuffle([item, ...distractors], random), meaningSource }
     },
   }
 }

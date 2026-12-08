@@ -16,6 +16,7 @@ import { PracticeSession } from '../features/practice/components/PracticeSession
 import { SessionStart } from '../features/practice/components/SessionStart.tsx'
 import { EXERCISE_DEFINITIONS, getDefinitions, type ExerciseDefinition } from '../features/practice/exerciseDefinitions.ts'
 import { EXERCISE_TYPE_LABELS } from '../features/practice/exerciseLabels.ts'
+import { dictionaryMeanings } from '../features/meanings/resolveMeaning.ts'
 import { createSessionExercises } from '../features/practice/session.ts'
 import type { Exercise } from '../features/practice/types.ts'
 import { selectWritingItems, WRITING_MIN_LEVEL } from '../features/practice/writing.ts'
@@ -52,6 +53,7 @@ function createPracticeSession(pool: readonly StudyItem[], progress: ProgressDat
         distractorPool: hskStudyItems,
         definitions: getDefinitions(settings.exerciseTypes),
         writing: settings.exerciseTypes.includes('writing'),
+        meanings: dictionaryMeanings,
       })
   return { id: nextSessionId, exercises, poolSize: pool.length }
 }
@@ -189,6 +191,7 @@ function TypeSession({ itemIds, definition }: { itemIds: readonly StudyItemId[];
       size: sessionSize,
       distractorPool: hskStudyItems,
       definitions: [definition],
+      meanings: dictionaryMeanings,
     })
     return { id: nextSessionId, exercises }
   }

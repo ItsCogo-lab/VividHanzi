@@ -20,7 +20,7 @@ const [one, two, three, four] = [
 ] as const
 
 function exerciseOf(type: ChoiceExerciseType): ChoiceExercise {
-  return { type, item: two, options: [one, two, three, four] }
+  return { type, item: two, options: [one, two, three, four], meaningSource: 'dictionary' }
 }
 
 function renderQuestion(type: ChoiceExerciseType, onAnswer = vi.fn()) {

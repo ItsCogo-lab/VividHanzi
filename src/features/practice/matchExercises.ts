@@ -1,5 +1,5 @@
 import { shuffle } from '../../lib/random.ts'
-import { meaningChoiceDefinition, pickDistractors, pinyinChoiceDefinition } from './choiceExercises.ts'
+import { meaningChoiceDefinition, pickDistractors, pickMeaningDistractors, pinyinChoiceDefinition } from './choiceExercises.ts'
 import type { ExerciseDefinition } from './exerciseDefinitions.ts'
 import type { MatchExercise, MatchExerciseType } from './types.ts'
 
@@ -18,9 +18,19 @@ function createMatchDefinition(type: MatchExerciseType): ExerciseDefinition<Matc
   return {
     type,
     canBuild: (item, pool) => choice.canBuild(item, pool),
-    build: (item, pool, random) => {
-      const others = pickDistractors(choice.type, item, shuffle(pool, random))
-      return { type, item, items: shuffle([item, ...others], random), answers: shuffle([item, ...others], random) }
+    build: (item, pool, random, meanings) => {
+      const shuffled = shuffle(pool, random)
+      const { distractors: others, meaningSource } =
+        type === 'match-meaning'
+          ? pickMeaningDistractors(item, shuffled, meanings)
+          : { distractors: pickDistractors(choice.type, item, shuffled), meaningSource: 'dictionary' as const }
+      return {
+        type,
+        item,
+        items: shuffle([item, ...others], random),
+        answers: shuffle([item, ...others], random),
+        meaningSource,
+      }
     },
   }
 }

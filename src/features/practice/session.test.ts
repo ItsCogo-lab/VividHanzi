@@ -23,24 +23,25 @@ import {
   summarizeResults,
 } from './session.ts'
 import type { Exercise } from './types.ts'
+import { dictionaryMeanings } from '../meanings/resolveMeaning.ts'
 
 const pool = listStudyItems(createDictionary(testCharacters, testWords))
 
 describe('createSessionExercises', () => {
   it('creates as many exercises as the requested size, without repeating items', () => {
-    const exercises = createSessionExercises(pool, { size: 5, random: seededRandom(1) })
+    const exercises = createSessionExercises(pool, { size: 5, random: seededRandom(1), meanings: dictionaryMeanings })
 
     expect(exercises).toHaveLength(5)
     expect(new Set(exercises.map((exercise) => exercise.item)).size).toBe(5)
   })
 
   it('creates fewer exercises if there are not enough items', () => {
-    expect(createSessionExercises(pool, { size: 100, random: seededRandom(1) })).toHaveLength(pool.length)
+    expect(createSessionExercises(pool, { size: 100, random: seededRandom(1), meanings: dictionaryMeanings })).toHaveLength(pool.length)
   })
 
   it('creates the same session with the same seed', () => {
-    const first = createSessionExercises(pool, { size: 4, random: seededRandom(3) })
-    const second = createSessionExercises(pool, { size: 4, random: seededRandom(3) })
+    const first = createSessionExercises(pool, { size: 4, random: seededRandom(3), meanings: dictionaryMeanings })
+    const second = createSessionExercises(pool, { size: 4, random: seededRandom(3), meanings: dictionaryMeanings })
 
     expect(first).toEqual(second)
   })
@@ -51,10 +52,27 @@ describe('createSessionExercises', () => {
       canBuild: (item) => item.kind === 'word',
       build: (item) => ({ type: 'flashcard', item }),
     }
-    const exercises = createSessionExercises(pool, { size: 100, random: seededRandom(1), definitions: [onlyWords] })
+    const exercises = createSessionExercises(pool, { size: 100, random: seededRandom(1), definitions: [onlyWords], meanings: dictionaryMeanings })
 
     expect(exercises).toHaveLength(testWords.length)
     expect(exercises.every((exercise) => exercise.item.kind === 'word')).toBe(true)
+  })
+})
+
+describe('createSessionExercises meanings', () => {
+  it('passes the resolver down to build', () => {
+    const resolver = dictionaryMeanings
+    const seen: unknown[] = []
+    const definition: ExerciseDefinition = {
+      type: 'flashcard',
+      canBuild: () => true,
+      build: (item, _pool, _random, meanings) => {
+        seen.push(meanings)
+        return { type: 'flashcard', item }
+      },
+    }
+    createSessionExercises(pool, { size: 2, definitions: [definition], meanings: resolver })
+    expect(seen).toEqual([resolver, resolver])
   })
 })
 
@@ -67,6 +85,7 @@ describe('createSessionExercises with matching', () => {
     random: seededRandom(2),
     distractorPool: hskStudyItems,
     definitions: [matchMeaningDefinition],
+    meanings: dictionaryMeanings,
   })
 
   it('takes the other three words from what the user has learned', () => {
@@ -251,16 +270,16 @@ describe('createSessionExercises with writing', () => {
   const progress = recordAnswer(createEmptyProgress(), 'word:谢谢', true, monday)
 
   it('writes an item when it is its turn to be written', () => {
-    const [exercise] = createSessionExercises([thanks], { progress, now: thursday, writing: true, distractorPool: pool })
+    const [exercise] = createSessionExercises([thanks], { progress, now: thursday, writing: true, distractorPool: pool, meanings: dictionaryMeanings })
     expect(exercise?.type).toBe('writing')
   })
 
   it('never with writing off, and not when its writing review is still ahead', () => {
-    const [off] = createSessionExercises([thanks], { progress, now: thursday, distractorPool: pool })
+    const [off] = createSessionExercises([thanks], { progress, now: thursday, distractorPool: pool, meanings: dictionaryMeanings })
     expect(off?.type).not.toBe('writing')
 
     const written = recordWritingAnswer(progress, 'word:谢谢', true, thursday)
-    const [notDue] = createSessionExercises([thanks], { progress: written, now: thursday, writing: true, distractorPool: pool })
+    const [notDue] = createSessionExercises([thanks], { progress: written, now: thursday, writing: true, distractorPool: pool, meanings: dictionaryMeanings })
     expect(notDue?.type).not.toBe('writing')
   })
 })
@@ -268,7 +287,7 @@ describe('createSessionExercises with writing', () => {
 describe('createRetryExercise', () => {
   it('moves the options of a choice question so the answer is somewhere else', () => {
     const [item, ...others] = pool.slice(0, 4)
-    const exercise: Exercise = { type: 'meaning-choice', item: item!, options: [item!, ...others] }
+    const exercise: Exercise = { type: 'meaning-choice', item: item!, options: [item!, ...others], meaningSource: 'dictionary' }
     const retry = createRetryExercise(exercise)
 
     expect(retry.type === 'meaning-choice' && retry.options).toEqual([...others, item])
