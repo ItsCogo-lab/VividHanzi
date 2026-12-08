@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { emptyCourse, parseCourseContent, validateCourse, type CourseContent } from '../../../src/features/content/course.ts'
 import {
   emptyGrammar,
   parseGrammarContent,
@@ -19,6 +20,8 @@ import {
 } from '../../../src/features/content/topicSet.ts'
 import type { ContentKind } from '../../../src/features/content/types.ts'
 import type { StudyItemId } from '../../../src/features/dictionary/studyItem.ts'
+import { diffCourse } from './course/courseDiff.ts'
+import { CoursePreview } from './course/CoursePreview.tsx'
 import { diffGrammar } from './grammar/grammarDiff.ts'
 import { GrammarPreview } from './grammar/GrammarPreview.tsx'
 import { diffReading } from './reading/readingDiff.ts'
@@ -72,6 +75,26 @@ export const readingKind: ContentKindAdapter<ReadingContent> = {
   Preview: ReadingPreview,
 }
 
+export const courseKind: ContentKindAdapter<CourseContent> = {
+  kind: 'course',
+  parse: parseCourseContent,
+  empty: emptyCourse,
+  itemIds: (content) => [...new Set(content.chapters.flatMap((c) => c.lessons.flatMap((l) => l.words)))],
+  validate(content, hasItem) {
+    const { errors, warnings } = validateCourse(content)
+    for (const chapter of content.chapters) {
+      for (const lesson of chapter.lessons) {
+        for (const id of lesson.words) {
+          if (!hasItem(id)) errors.push(`Bài «${lesson.title.vi}»: từ "${id}" không có trong từ điển`)
+        }
+      }
+    }
+    return { errors, warnings }
+  },
+  diff: diffCourse,
+  Preview: CoursePreview,
+}
+
 /**
  * The adapter for `kind`, or `null` if the admin can't handle it.
  *
@@ -87,6 +110,6 @@ export function getKindAdapter(kind: ContentKind): ContentKindAdapter<unknown> |
     case 'reading':
       return readingKind as ContentKindAdapter<unknown>
     case 'course':
-      return null
+      return courseKind as ContentKindAdapter<unknown>
   }
 }

@@ -32,6 +32,11 @@ export const text = {
   newTopicSet: 'Tạo bộ từ mới',
   newGrammar: 'Tạo ghi chú ngữ pháp mới',
   newReading: 'Tạo bài đọc mới',
+  newCourse: 'Khoá học mới',
+  course: {
+    level: (level: number) => `HSK ${level}`,
+    wordCount: (count: number) => `${count} từ`,
+  },
   contentEmpty: 'Chưa có nội dung nào.',
   contentNoMatch: 'Không có nội dung nào khớp.',
   contentSearch: 'Tìm theo tiêu đề hoặc slug',

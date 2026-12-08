@@ -75,6 +75,11 @@ describe('ContentEditorRoute', () => {
     expect(screen.getByLabelText('Slug')).toBeInTheDocument()
   })
 
+  it('creates a course from /content/new?kind=course', async () => {
+    setup('/content/new?kind=course')
+    expect(await screen.findByRole('heading', { name: 'Khoá học mới' })).toBeInTheDocument()
+  })
+
   it('creates a topic set when no kind is given', async () => {
     setup('/content/new')
     expect(await screen.findByLabelText('Slug')).toBeInTheDocument()
