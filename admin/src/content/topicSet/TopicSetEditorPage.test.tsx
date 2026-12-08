@@ -137,7 +137,7 @@ describe('TopicSetEditorPage', () => {
     await addWord(user, '爸爸')
     await addWord(user, '谢谢')
     await user.type(within(itemList()).getByLabelText('Nghĩa tiếng Việt: 谢谢'), 'cảm ơn')
-    await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+    await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
     expect(await screen.findByText('Đã điền 1/1 ô')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))

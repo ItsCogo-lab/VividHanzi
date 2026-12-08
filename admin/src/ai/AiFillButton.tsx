@@ -40,17 +40,21 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
     let filled = 0
     setRunning(true)
     setError(null)
-    setProgress(text.ai.progress(0, total))
+    setProgress(text.ai.working(0, total))
     try {
       for (const batch of chunkItems(blanks)) {
         if (!mounted.current) return
         const results = await callAiFill(client, kind, batch)
         if (!mounted.current) return
         filled += onResults(results)
-        setProgress(text.ai.progress(filled, total))
+        setProgress(text.ai.working(filled, total))
       }
+      if (mounted.current) setProgress(text.ai.progress(filled, total))
     } catch (e) {
-      if (mounted.current) setError(message(e))
+      if (mounted.current) {
+        setProgress(text.ai.progress(filled, total))
+        setError(message(e))
+      }
     } finally {
       if (mounted.current) setRunning(false)
     }
@@ -58,8 +62,8 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
 
   return (
     <>
-      <Button variant="secondary" disabled={running || blanks.length === 0} onClick={() => void run()}>
-        {text.ai.fillButton}
+      <Button variant="primary" disabled={running || blanks.length === 0} aria-busy={running} onClick={() => void run()}>
+        {running ? text.ai.filling : text.ai.fillButton}
       </Button>
       {blanks.length === 0 && !progress && <span className="text-sm text-ink-muted">{text.ai.nothingToFill}</span>}
       {progress && (

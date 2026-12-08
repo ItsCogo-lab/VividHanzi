@@ -250,6 +250,7 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <StatusBadge status={row.status} />
         <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
+        <AiFillButton kind="topic_set" blanks={blanks} onResults={applyAiFill} />
         {canReview && (
           <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
             {text.topicSet.review}
@@ -309,7 +310,6 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
             <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
               {text.topicSet.save}
             </Button>
-            <AiFillButton kind="topic_set" blanks={blanks} onResults={applyAiFill} />
             <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
               {text.topicSet.submit}
             </Button>

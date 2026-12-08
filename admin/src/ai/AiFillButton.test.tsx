@@ -23,7 +23,7 @@ const failWith = (code: string) => () => ({ error: Object.assign(new Error('x'),
 describe('AiFillButton', () => {
   it('is disabled with a hint when nothing is blank', () => {
     renderButton(0, [])
-    expect(screen.getByRole('button', { name: 'AI điền giúp' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' })).toBeDisabled()
     expect(screen.getByText('Không còn ô tiếng Việt nào trống')).toBeInTheDocument()
   })
 
@@ -31,19 +31,32 @@ describe('AiFillButton', () => {
     const user = userEvent.setup()
     const applied: number[] = []
     const { calls } = renderButton(450, [ok, failWith('daily_limit')], (r) => (applied.push(r.length), r.length))
-    await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+    await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Đã hết lượt AI hôm nay.')
     expect(applied).toEqual([200])
     expect(calls()).toBe(2)
     expect(screen.getByRole('status')).toHaveTextContent('Đã điền 200/450 ô')
-    expect(screen.getByRole('button', { name: 'AI điền giúp' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' })).toBeEnabled()
   })
 
   it.each([['missing_key', 'Nhà cung cấp AI đang dùng chưa có khoá.'], ['server_error', 'AI đang lỗi, thử lại sau.']])('shows the message for %s', async (code, message) => {
     const user = userEvent.setup()
     renderButton(3, [failWith(code)])
-    await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+    await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  })
+
+  it('shows that the AI is working while a batch is pending', async () => {
+    const user = userEvent.setup()
+    let release: (v: { data: unknown }) => void = () => {}
+    const pending = new Promise<{ data: unknown }>((r) => (release = r))
+    renderButton(3, [() => pending as never])
+    await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
+    expect(screen.getByRole('button', { name: 'AI đang hoàn thiện nội dung…' })).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent('AI đang hoàn thiện nội dung… 0/3 ô')
+    release({ data: { items: [{ id: 'v0', vi: 'x' }, { id: 'v1', vi: 'x' }, { id: 'v2', vi: 'x' }] } })
+    expect(await screen.findByRole('button', { name: 'AI hoàn thiện nội dung' })).toBeEnabled()
+    expect(screen.getByRole('status')).toHaveTextContent('Đã điền 3/3 ô')
   })
 
   it('stops calling the AI once unmounted', async () => {
@@ -51,7 +64,7 @@ describe('AiFillButton', () => {
     let release: (v: { data: unknown }) => void = () => {}
     const pending = new Promise<{ data: unknown }>((r) => (release = r))
     const { calls, unmount } = renderButton(450, [() => pending as never, ok])
-    await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+    await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
     unmount()
     release({ data: { items: [] } })
     await new Promise((r) => setTimeout(r, 20))
@@ -61,7 +74,7 @@ describe('AiFillButton', () => {
   it('says AI is not configured', async () => {
     const user = userEvent.setup()
     renderButton(3, [failWith('no_provider')])
-    await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+    await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Chưa cấu hình AI (admin vào trang AI).')
   })
 })
