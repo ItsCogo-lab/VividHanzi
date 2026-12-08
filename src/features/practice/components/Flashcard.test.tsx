@@ -87,7 +87,7 @@ describe('Flashcard', () => {
 
   it('shows a set meaning first and the dictionary meanings below under a label', async () => {
     const user = userEvent.setup()
-    const meanings: MeaningResolver = () => ({ text: 'xin chào', source: 'set' })
+    const meanings: MeaningResolver = () => ({ text: 'xin chào', source: 'set', lang: 'vi' })
     renderWithProviders(
       <MeaningResolverContext value={meanings}>
         <Flashcard exercise={wordExercise} dictionary={dictionary} onAnswer={() => {}} onLookUp={() => {}} />

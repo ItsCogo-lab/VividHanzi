@@ -182,7 +182,7 @@ describe('meaning source', () => {
   /** A resolver that has a set meaning (text by hanzi) for some items only. */
   const resolverOf = (texts: Record<string, string>): MeaningResolver => (item) => {
     const text = texts[item.entry.hanzi]
-    return text === undefined ? dictionaryMeanings(item) : { text, source: 'set' }
+    return text === undefined ? dictionaryMeanings(item) : { text, source: 'set', lang: 'vi' }
   }
   const allSet = resolverOf({ 一: 'một', 二: 'hai', 三: 'ba', 四: 'bốn', 五: 'năm' })
 
@@ -227,6 +227,53 @@ describe('meaning source', () => {
       const expected = shuffle([pool[0]!, ...distractors], random)
       expect(exercise.meaningSource).toBe('dictionary')
       expect(hanziOf(exercise.options)).toEqual(hanziOf(expected))
+    }
+  })
+
+  describe('language of set meanings', () => {
+    const mixed = (texts: Record<string, [string, 'vi' | 'en' | 'note']>): MeaningResolver => (item) => {
+      const found = texts[item.entry.hanzi]
+      return found ? { text: found[0], source: 'set', lang: found[1] } : dictionaryMeanings(item)
+    }
+    /** The languages of the texts the learner would see for the options. */
+    const shownLanguages = (exercise: ReturnType<typeof meaningChoiceDefinition.build>, resolver: MeaningResolver) =>
+      new Set(exercise.options.map((option) => (exercise.meaningSource === 'set' ? resolver(option).lang : 'dictionary')))
+
+    it('never mixes languages when some set meanings fell back to the other language', () => {
+      // setting en: four items have en, one only vi (picked as a fallback)
+      const resolver = mixed({ 一: ['one', 'en'], 二: ['two', 'en'], 三: ['three', 'en'], 四: ['four', 'en'], 五: ['năm', 'vi'] })
+      for (let seed = 0; seed < 40; seed++) {
+        for (const answer of [pool[0]!, pool[4]!]) {
+          const exercise = meaningChoiceDefinition.build(answer, pool, seededRandom(seed), resolver)
+          expect(shownLanguages(exercise, resolver).size).toBe(1)
+        }
+      }
+    })
+
+    it('does not put a learner note next to teacher meanings', () => {
+      const resolver = mixed({ 一: ['một', 'vi'], 二: ['hai', 'vi'], 三: ['ba', 'vi'], 四: ['bốn', 'vi'], 五: ['Book words', 'note'] })
+      for (let seed = 0; seed < 40; seed++) {
+        for (const answer of [pool[0]!, pool[4]!]) {
+          const exercise = meaningChoiceDefinition.build(answer, pool, seededRandom(seed), resolver)
+          expect(shownLanguages(exercise, resolver).size).toBe(1)
+        }
+      }
+    })
+
+    it('still uses set meanings when four share a language', () => {
+      const resolver = mixed({ 一: ['one', 'en'], 二: ['two', 'en'], 三: ['three', 'en'], 四: ['four', 'en'], 五: ['năm', 'vi'] })
+      const exercise = meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(1), resolver)
+      expect(exercise.meaningSource).toBe('set')
+      expect(exercise.options.map((option) => option.entry.hanzi)).not.toContain('五')
+    })
+  })
+
+  it('hanzi-choice with a set meaning never offers another item with the same set meaning', () => {
+    const dup = resolverOf({ 一: 'một', 二: ' Một ', 三: 'ba', 四: 'bốn', 五: 'năm' })
+    for (let seed = 0; seed < 30; seed++) {
+      const exercise = hanziChoiceDefinition.build(pool[0]!, pool, seededRandom(seed), dup)
+      expect(exercise.options.map((option) => option.entry.hanzi)).not.toContain('二')
+      expect(exercise.options).toHaveLength(CHOICE_OPTION_COUNT)
     }
   })
 })

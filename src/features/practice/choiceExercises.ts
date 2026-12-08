@@ -156,8 +156,8 @@ const displayKey = (text: string) => text.trim().toLowerCase()
 
 /**
  * Distractors for a meaning question whose answer is a set-written meaning:
- * only other set-written meanings, with different displayed texts, so the
- * options are all in the same language. Returns the source it ended up using
+ * only other set-written meanings in the same language (a note only matches
+ * notes), with different displayed texts, so the options are all in one language. Returns the source it ended up using
  * ('dictionary' when there are not enough set meanings, picking as before).
  */
 export function pickMeaningDistractors(
@@ -166,12 +166,17 @@ export function pickMeaningDistractors(
   meanings: MeaningResolver,
 ): { distractors: StudyItem[]; meaningSource: 'set' | 'dictionary' } {
   const choiceType = 'meaning-choice'
-  if (meanings(item).source === 'set') {
+  const answer = meanings(item)
+  if (answer.source === 'set') {
     const text = (candidate: StudyItem) => displayKey(meanings(candidate).text)
+    const sameLanguage = (candidate: StudyItem) => {
+      const resolved = meanings(candidate)
+      return resolved.source === 'set' && resolved.lang === answer.lang
+    }
     const distractors = pickDistractors(
       choiceType,
       item,
-      pool.filter((candidate) => meanings(candidate).source === 'set'),
+      pool.filter(sameLanguage),
       (a, b) => text(a) === text(b),
     )
     if (distractors.length === CHOICE_OPTION_COUNT - 1) return { distractors, meaningSource: 'set' }
@@ -191,8 +196,17 @@ function createChoiceDefinition(type: ChoiceExerciseType): ExerciseDefinition<Ch
         const { distractors, meaningSource } = pickMeaningDistractors(item, shuffled, meanings)
         return { type, item, options: shuffle([item, ...distractors], random), meaningSource }
       }
-      const distractors = pickDistractors(type, item, shuffled)
-      const meaningSource = type === 'hanzi-choice' ? meanings(item).source : 'dictionary'
+      const answer = type === 'hanzi-choice' ? meanings(item) : null
+      // A set meaning is the question: an option with the same text would be a second correct answer.
+      const sameSetText = (candidate: StudyItem) => {
+        const resolved = meanings(candidate)
+        return resolved.source === 'set' && displayKey(resolved.text) === displayKey(answer?.text ?? '')
+      }
+      const distractors =
+        answer?.source === 'set'
+          ? pickDistractors(type, item, shuffled.filter((candidate) => !sameSetText(candidate)))
+          : pickDistractors(type, item, shuffled)
+      const meaningSource = answer ? answer.source : 'dictionary'
       return { type, item, options: shuffle([item, ...distractors], random), meaningSource }
     },
   }

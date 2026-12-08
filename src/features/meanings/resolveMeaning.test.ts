@@ -32,7 +32,7 @@ describe('resolveMeaning', () => {
 
   it("uses the studied set's own meaning", () => {
     const index = buildMeaningIndex([a, b])
-    expect(resolveMeaning(apple, { language: 'vi', setId: 'topic-b' }, index)).toEqual({ text: 'táo B', source: 'set' })
+    expect(resolveMeaning(apple, { language: 'vi', setId: 'topic-b' }, index)).toEqual({ text: 'táo B', source: 'set', lang: 'vi' })
   })
 
   it('mixed session uses the first topic set', () => {
@@ -45,6 +45,15 @@ describe('resolveMeaning', () => {
     const index = buildMeaningIndex([retired, b])
     expect(resolveMeaning(apple, { language: 'vi', setId: null }, index).text).toBe('táo B')
     expect(resolveMeaning(apple, { language: 'vi', setId: 'topic-a' }, index).text).toBe('táo A')
+  })
+
+  it('reports the language actually used, a note, and the dictionary as English', () => {
+    const viOnly = makeSet('topic-vi', 'topic', { kind: 'localized', text: { vi: 'táo' } })
+    const custom = makeSet('custom-1', 'custom', { kind: 'note', text: 'Book words' })
+    const index = buildMeaningIndex([viOnly, custom])
+    expect(resolveMeaning(apple, { language: 'en', setId: 'topic-vi' }, index).lang).toBe('vi')
+    expect(resolveMeaning(apple, { language: 'vi', setId: 'custom-1' }, index).lang).toBe('note')
+    expect(resolveMeaning(apple, { language: 'en', setId: null }, buildMeaningIndex([])).lang).toBe('en')
   })
 
   it('falls back to the other language', () => {
@@ -79,6 +88,7 @@ describe('resolveMeaning', () => {
     expect(resolveMeaning(apple, { language: 'vi', setId: null }, index)).toEqual({
       text: 'apple; fruit',
       source: 'dictionary',
+      lang: 'en',
     })
   })
 
@@ -100,6 +110,6 @@ describe('createMeaningResolver', () => {
 
 describe('dictionaryMeanings', () => {
   it('always returns the dictionary meaning', () => {
-    expect(dictionaryMeanings(apple)).toEqual({ text: 'apple; fruit', source: 'dictionary' })
+    expect(dictionaryMeanings(apple)).toEqual({ text: 'apple; fruit', source: 'dictionary', lang: 'en' })
   })
 })

@@ -32,7 +32,7 @@ describe.each([
 describe('match-meaning meaning source', () => {
   const set: MeaningResolver = (candidate) =>
     ['谢谢', '学生', '老师', '朋友', '医生'].includes(candidate.entry.hanzi)
-      ? { text: `vi ${candidate.entry.hanzi}`, source: 'set' }
+      ? { text: `vi ${candidate.entry.hanzi}`, source: 'set', lang: 'vi' }
       : dictionaryMeanings(candidate)
 
   it('uses only set items when the item has a set meaning and enough others do', () => {
@@ -44,7 +44,7 @@ describe('match-meaning meaning source', () => {
 
   it('falls back to dictionary meanings without enough set items', () => {
     const few: MeaningResolver = (candidate) =>
-      candidate === item ? { text: 'cảm ơn', source: 'set' } : dictionaryMeanings(candidate)
+      candidate === item ? { text: 'cảm ơn', source: 'set', lang: 'vi' } : dictionaryMeanings(candidate)
     const exercise = matchMeaningDefinition.build(item, hskStudyItems, seededRandom(3), few)
 
     expect(exercise.meaningSource).toBe('dictionary')

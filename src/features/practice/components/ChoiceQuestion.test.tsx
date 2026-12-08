@@ -125,7 +125,7 @@ describe('ChoiceQuestion', () => {
   it('shows the set meanings when the exercise is built from them', () => {
     const dictionary = createDictionary([one, two, three, four].map((item) => item.entry as Character), [])
     const labels: Record<string, string> = { 一: 'một', 二: 'hai', 三: 'ba', 四: 'bốn' }
-    const meanings: MeaningResolver = (item) => ({ text: labels[item.entry.hanzi] ?? '', source: 'set' })
+    const meanings: MeaningResolver = (item) => ({ text: labels[item.entry.hanzi] ?? '', source: 'set', lang: 'vi' })
     renderWithProviders(
       <MeaningResolverContext value={meanings}>
         <ChoiceQuestion

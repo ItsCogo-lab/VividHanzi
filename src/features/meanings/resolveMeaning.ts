@@ -1,4 +1,4 @@
-import { pickLocalized } from '../content/localized.ts'
+import { pickLocalizedWithLanguage } from '../content/localized.ts'
 import type { ContentLanguage } from '../content/types.ts'
 import { getMeanings } from '../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem, type StudyItemId } from '../dictionary/studyItem.ts'
@@ -8,6 +8,8 @@ export interface ResolvedMeaning {
   text: string
   /** `set`: written for a set (teacher or learner); `dictionary`: CC-CEDICT. */
   source: 'set' | 'dictionary'
+  /** The language of the text: `note` for a learner's own note (any language); the dictionary is English. */
+  lang: 'vi' | 'en' | 'note'
 }
 
 export interface MeaningIndex {
@@ -30,32 +32,35 @@ export function buildMeaningIndex(studySets: readonly StudySet[]): MeaningIndex 
   }
 }
 
-function setMeaningText(meaning: SetMeaning | undefined, language: ContentLanguage): string {
-  if (!meaning) return ''
-  const text = meaning.kind === 'localized' ? pickLocalized(meaning.text, language) : meaning.text
-  return text.trim() === '' ? '' : text
-}
-
-function fromSet(set: StudySet | undefined, id: StudyItemId, language: ContentLanguage): string {
-  if (!set || set.type === 'hsk') return ''
-  return setMeaningText(set.meanings?.[id], language)
+function fromSet(
+  set: StudySet | undefined,
+  id: StudyItemId,
+  language: ContentLanguage,
+): { text: string; lang: ResolvedMeaning['lang'] } | null {
+  if (!set || set.type === 'hsk') return null
+  const meaning: SetMeaning | undefined = set.meanings?.[id]
+  if (!meaning) return null
+  if (meaning.kind === 'note') return meaning.text.trim() === '' ? null : { text: meaning.text, lang: 'note' }
+  const picked = pickLocalizedWithLanguage(meaning.text, language)
+  return picked ? { text: picked.text, lang: picked.language } : null
 }
 
 export const dictionaryMeanings: MeaningResolver = (item) => ({
   text: getMeanings(item.entry.meanings).join('; '),
   source: 'dictionary',
+  lang: 'en',
 })
 
 export function resolveMeaning(item: StudyItem, context: MeaningContext, index: MeaningIndex): ResolvedMeaning {
   const id = getStudyItemId(item)
   const { language, setId } = context
 
-  const own = setId === null ? '' : fromSet(index.sets.get(setId), id, language)
-  if (own !== '') return { text: own, source: 'set' }
+  const own = setId === null ? null : fromSet(index.sets.get(setId), id, language)
+  if (own) return { ...own, source: 'set' }
 
   for (const set of index.order) {
-    const text = fromSet(set, id, language)
-    if (text !== '') return { text, source: 'set' }
+    const found = fromSet(set, id, language)
+    if (found) return { ...found, source: 'set' }
   }
   return dictionaryMeanings(item)
 }
