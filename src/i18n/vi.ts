@@ -561,4 +561,9 @@ export const vi: Record<MessageKey, string> = {
   'courses.placementStart': 'Bạn bắt đầu từ: {lesson}',
   'courses.startLearning': 'Bắt đầu học',
   'courses.backToCourse': 'Về khoá học',
+  'today.start': 'Bắt đầu học tiếng Trung',
+  'today.beginner': 'Mới bắt đầu',
+  'today.goalMinutes': '{minutes} phút',
+  'today.continue': 'Học tiếp: {lesson}',
+  'today.review': 'Ôn hôm nay: {count} từ',
 }

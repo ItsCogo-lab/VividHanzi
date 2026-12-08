@@ -140,9 +140,9 @@ describe('Readings', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
   })
 
-  it('shows that there are no readings without Supabase, and Readings is in the navigation for everyone', async () => {
+  it('shows that there are no readings without Supabase, and Study is the active section', async () => {
     renderWithProviders(<AppRoutes />, { path: '/readings' })
     expect(await screen.findByText('No readings yet.')).toBeInTheDocument()
-    expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: /Readings/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: /Study/ })).toHaveAttribute('aria-current', 'page')
   })
 })

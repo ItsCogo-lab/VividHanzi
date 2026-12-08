@@ -563,6 +563,11 @@ export const en = {
   'courses.placementStart': "You'll start at: {lesson}",
   'courses.startLearning': 'Start learning',
   'courses.backToCourse': 'Back to the course',
+  'today.start': 'Start learning Chinese',
+  'today.beginner': "I'm a beginner",
+  'today.goalMinutes': '{minutes} min',
+  'today.continue': 'Continue: {lesson}',
+  'today.review': 'Review today: {count} words',
 } as const
 
 export type MessageKey = keyof typeof en
