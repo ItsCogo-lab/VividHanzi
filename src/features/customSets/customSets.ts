@@ -1,5 +1,5 @@
 import type { StudyItemId } from '../dictionary/studyItem.ts'
-import type { StudySet } from '../studySets/types.ts'
+import type { SetMeaning, StudySet } from '../studySets/types.ts'
 import type { CustomSet, CustomSetDetails } from './types.ts'
 
 /**
@@ -99,11 +99,16 @@ export function deleteMeaning(set: CustomSet, itemId: StudyItemId): CustomSet {
  * and getSetItems ignores an id that no longer exists in the dictionary.
  */
 export function toStudySet(set: CustomSet): StudySet {
+  const meanings: Partial<Record<StudyItemId, SetMeaning>> = {}
+  for (const [id, text] of Object.entries(set.meanings)) {
+    if (text !== undefined && text.trim() !== '') meanings[id as StudyItemId] = { kind: 'note', text }
+  }
   return {
     id: set.id,
     type: 'custom',
     name: set.name,
     description: set.description,
     itemIds: set.itemIds,
+    meanings,
   }
 }

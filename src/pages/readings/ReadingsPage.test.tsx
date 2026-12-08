@@ -6,6 +6,8 @@ import type { ReadingContent } from '../../features/content/reading.ts'
 import { createMemoryCache } from '../../features/dictionary/runtime/dictionaryCache.ts'
 import { TEST_READING_CONTENT } from '../../features/readings/testReading.ts'
 import { createFakeFetch, jsonResponse } from '../../test/fakeFetch.ts'
+import { DEFAULT_SETTINGS, saveSettings } from '../../features/settings/settings.ts'
+import { memoryStorage } from '../../test/memoryStorage.ts'
 import { renderWithProviders } from '../../test/renderWithProviders.tsx'
 
 const config = { url: 'https://x.supabase.co', publishableKey: 'k' }
@@ -45,6 +47,12 @@ async function cacheWithRetired() {
   return cache
 }
 
+function storageWith(meaningLanguage: 'vi' | 'en') {
+  const storage = memoryStorage()
+  saveSettings({ ...DEFAULT_SETTINGS, meaningLanguage }, storage)
+  return storage
+}
+
 const twoReadings = () => publishedFetch([['uno', hsk1], ['tres', hsk3]])
 
 describe('Readings', () => {
@@ -52,6 +60,7 @@ describe('Readings', () => {
     const user = userEvent.setup()
     renderWithProviders(<AppRoutes />, {
       path: '/readings',
+      storage: storageWith('vi'),
       contentConfig: config,
       cache: await cacheWithRetired(),
       fetchFn: twoReadings(),
@@ -74,9 +83,15 @@ describe('Readings', () => {
     expect(screen.getByRole('link', { name: /我喜欢“快”/ })).toBeInTheDocument()
   })
 
+  it('shows the English translations when the meaning language is English', async () => {
+    renderWithProviders(<AppRoutes />, { path: '/readings', storage: storageWith('en'), contentConfig: config, fetchFn: twoReadings() })
+    expect(await screen.findByText('I like "fast"')).toBeInTheDocument()
+    expect(screen.queryByText('I like "fast" (vi)')).not.toBeInTheDocument()
+  })
+
   it('opens a reading and reads it word by word, in Vietnamese', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<AppRoutes />, { path: '/readings', contentConfig: config, fetchFn: twoReadings() })
+    renderWithProviders(<AppRoutes />, { path: '/readings', storage: storageWith('vi'), contentConfig: config, fetchFn: twoReadings() })
     await user.click(await screen.findByRole('link', { name: /我喜欢“快”/ }))
 
     expect(await screen.findByText(/Tap a word/)).toBeInTheDocument()

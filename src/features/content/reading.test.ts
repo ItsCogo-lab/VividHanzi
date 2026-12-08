@@ -152,7 +152,7 @@ describe('toReading', () => {
   it('picks vi, falling back to en, and drops empty fields', () => {
     const content = valid()
     content.title = { words: [{ text: '你好', pinyin: 'nǐ hǎo', meaning: { vi: '', en: 'hello' } }, { text: '。', meaning: { vi: '' } }], translation: { vi: '', en: 'Hi' } }
-    const reading = toReading(content)
+    const reading = toReading(content, 'vi')
     expect(reading.title).toEqual({ words: [{ text: '你好', pinyin: 'nǐ hǎo', meaning: 'hello' }, { text: '。' }], translation: 'Hi' })
     expect(reading).not.toHaveProperty('level')
     expect(reading).not.toHaveProperty('questions')
@@ -160,8 +160,14 @@ describe('toReading', () => {
     expect(reading).not.toHaveProperty('book')
   })
 
+  it('uses en when asked, falling back to vi', () => {
+    const reading = toReading({ ...full, title: { words: [], translation: { vi: 'Xin chào', en: 'Hello' } }, vocabulary: [{ text: '价格', meaning: { vi: 'giá' } }] }, 'en')
+    expect(reading.title.translation).toBe('Hello')
+    expect(reading.vocabulary?.[0]?.meaning).toBe('giá')
+  })
+
   it('keeps the optional fields that are set', () => {
-    const reading = toReading(full)
+    const reading = toReading(full, 'vi')
     expect(reading).toMatchObject({ book: 'Book', unit: '3', level: 2, position: 1, tags: ['daily'] })
     expect(reading.vocabulary).toEqual([{ text: '价格', pinyin: 'jià gé', meaning: 'giá' }])
     expect(reading.paragraphs[0]?.speaker?.translation).toBe('Dịch')

@@ -27,34 +27,34 @@ function grammar(slug: string, title: string, retired = false): PublishedContent
 
 describe('mergeGrammarNotes', () => {
   it('returns the bundled notes when nothing is published', () => {
-    expect(mergeGrammarNotes(bundled, [])).toEqual(bundled)
+    expect(mergeGrammarNotes(bundled, [], 'vi')).toEqual(bundled)
   })
 
   it('a published note replaces the bundled one with the same id, in place', () => {
-    const merged = mergeGrammarNotes(bundled, [grammar('de-possession', 'Sở hữu')])
+    const merged = mergeGrammarNotes(bundled, [grammar('de-possession', 'Sở hữu')], 'vi')
     expect(merged).toHaveLength(bundled.length)
     const index = bundled.findIndex((note) => note.id === 'de-possession')
     expect(merged[index]?.title).toBe('Sở hữu')
   })
 
   it('a new id goes at the end', () => {
-    const merged = mergeGrammarNotes(bundled, [grammar('new-note', 'Mới')])
+    const merged = mergeGrammarNotes(bundled, [grammar('new-note', 'Mới')], 'vi')
     expect(merged).toHaveLength(bundled.length + 1)
     expect(merged.at(-1)?.id).toBe('new-note')
   })
 
   it('a retired note never replaces the bundled one', () => {
-    const merged = mergeGrammarNotes(bundled, [grammar('de-possession', 'Sở hữu', true)])
+    const merged = mergeGrammarNotes(bundled, [grammar('de-possession', 'Sở hữu', true)], 'vi')
     expect(merged).toEqual(bundled)
   })
 
   it('a retired note with a new id is not shown', () => {
-    expect(mergeGrammarNotes(bundled, [grammar('new-note', 'Mới', true)])).toEqual(bundled)
+    expect(mergeGrammarNotes(bundled, [grammar('new-note', 'Mới', true)], 'vi')).toEqual(bundled)
   })
 
   it('skips malformed data and other kinds', () => {
     const broken: PublishedContent = { ...grammar('x', 'x'), data: { word: 1 } }
     const other: PublishedContent = { ...grammar('y', 'y'), kind: 'topic_set' }
-    expect(mergeGrammarNotes(bundled, [broken, other])).toEqual(bundled)
+    expect(mergeGrammarNotes(bundled, [broken, other], 'vi')).toEqual(bundled)
   })
 })

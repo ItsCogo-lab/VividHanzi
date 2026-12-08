@@ -63,7 +63,13 @@ describe('custom sets', () => {
       name: 'Mine',
       description: '',
       itemIds: ['word:苹果', 'word:苹果[Píng guǒ]'],
+      meanings: {},
     })
+  })
+
+  it('carries the non-empty notes as meanings', () => {
+    const set = { ...createCustomSet({ name: 'Mine', description: '' }, 'custom-a', now), meanings: { 'word:苹果': 'my apple', 'word:机场': '  ' } as const }
+    expect(toStudySet(set).meanings).toEqual({ 'word:苹果': { kind: 'note', text: 'my apple' } })
   })
 })
 

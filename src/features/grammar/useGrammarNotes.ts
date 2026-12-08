@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { grammarPoints } from '../../data/grammar.ts'
+import { useSettings } from '../settings/settingsContext.ts'
 import { usePublishedContent } from '../content/contentContext.ts'
 import { fromBundledPoint } from './grammar.ts'
 import { mergeGrammarNotes } from './mergeGrammarNotes.ts'
@@ -10,5 +11,7 @@ const bundledNotes: readonly GrammarNote[] = grammarPoints.map(fromBundledPoint)
 /** The bundled grammar notes with the published ones merged in. */
 export function useGrammarNotes(): readonly GrammarNote[] {
   const { items } = usePublishedContent()
-  return useMemo(() => mergeGrammarNotes(bundledNotes, items), [items])
+  const { settings } = useSettings()
+  const language = settings.meaningLanguage
+  return useMemo(() => mergeGrammarNotes(bundledNotes, items, language), [items, language])
 }

@@ -33,11 +33,29 @@ describe('parseTopicSetContent', () => {
 
 describe('toTopicStudySet', () => {
   it('builds the study set', () => {
-    const set = toTopicStudySet('food', full, { retired: false })
-    expect(set).toEqual({ id: 'topic-food', type: 'topic', name: 'Ăn uống', description: 'Đồ ăn', icon: '食', itemIds: full.itemIds })
+    const set = toTopicStudySet('food', full, { retired: false, language: 'vi' })
+    expect(set).toEqual({
+      id: 'topic-food',
+      type: 'topic',
+      name: 'Ăn uống',
+      description: 'Đồ ăn',
+      icon: '食',
+      itemIds: full.itemIds,
+      meanings: {
+        'word:你好': { kind: 'localized', text: { vi: 'xin chào' } },
+        'char:好': { kind: 'localized', text: { vi: 'tốt' } },
+      },
+    })
+  })
+  it('uses the chosen language, falling back to vi when it is missing', () => {
+    const en = toTopicStudySet('food', full, { retired: false, language: 'en' })
+    expect(en.name).toBe('Food')
+    expect(en.description).toBe('Things to eat')
+    const missing = toTopicStudySet('food', { ...full, name: { vi: 'Ăn uống' } }, { retired: false, language: 'en' })
+    expect(missing.name).toBe('Ăn uống')
   })
   it('falls back to en, default icon, and flags retired', () => {
-    const set = toTopicStudySet('food', { ...full, name: { vi: '', en: 'Food' }, icon: '' }, { retired: true })
+    const set = toTopicStudySet('food', { ...full, name: { vi: '', en: 'Food' }, icon: '' }, { retired: true, language: 'vi' })
     expect(set.name).toBe('Food')
     expect(set.icon).toBe('·')
     expect(set.retired).toBe(true)

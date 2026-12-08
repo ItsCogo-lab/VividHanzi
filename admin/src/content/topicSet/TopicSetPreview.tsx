@@ -17,7 +17,7 @@ export function TopicSetPreview({ slug, content }: { slug: string; content: Topi
   const titleId = useId()
   const status = useLoadItems(content.itemIds)
   const dictionary = useDictionary()
-  const set = toTopicStudySet(slug, content, { retired: false })
+  const set = toTopicStudySet(slug, content, { retired: false, language: 'vi' })
   const { words, characters } = countSetItems(set)
 
   return (

@@ -16,7 +16,7 @@ export function ReadingPreview({ content }: { slug: string; content: ReadingCont
       {content.paragraphs.length === 0 ? (
         <p className="text-ink-muted">{text.reading.noContent}</p>
       ) : (
-        <ReadingView reading={toReading(content)} preview />
+        <ReadingView reading={toReading(content, 'vi')} preview />
       )}
       <ValidationList errors={errors} warnings={warnings} />
     </div>
