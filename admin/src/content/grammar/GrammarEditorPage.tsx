@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../../src/components/ui/Button.tsx'
@@ -17,6 +17,8 @@ import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
 import { StatusBadge } from '../StatusBadge.tsx'
+import { AiFillButton } from '../../ai/AiFillButton.tsx'
+import { applyGrammarFill, grammarBlanks } from '../../ai/aiFill.ts'
 import { GrammarExamples, type KeyedExample } from './GrammarExamples.tsx'
 import { GrammarPreview } from './GrammarPreview.tsx'
 
@@ -208,6 +210,17 @@ function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEdito
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const latest = useRef({ fields, examples })
+  useEffect(() => {
+    latest.current = { fields, examples }
+  })
+  // Applied to the content as it is when the reply arrives, so text typed meanwhile survives
+  const applyAiFill = (results: { id: string; vi: string }[]) => {
+    const { filled } = applyGrammarFill(latest.current, results)
+    setFields((current) => applyGrammarFill({ fields: current, examples: [] }, results).state.fields)
+    setExamples((current) => applyGrammarFill({ fields: emptyGrammar(), examples: current }, results).state.examples)
+    return filled
+  }
 
   const reference = readReference(referenceTitle, referenceUrl)
   const content: GrammarContent = {
@@ -270,6 +283,7 @@ function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEdito
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <StatusBadge status={row.status} />
         <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
+        <AiFillButton kind="grammar" blanks={grammarBlanks({ fields, examples })} onResults={applyAiFill} />
         {canReview && (
           <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
             {text.topicSet.review}

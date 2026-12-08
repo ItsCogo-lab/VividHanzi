@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { emptyReading, type ReadingContent } from '../../../src/features/content/reading.ts'
 import { emptyTopicSet } from '../../../src/features/content/topicSet.ts'
 import { LIMITS } from '../../../supabase/functions/ai-fill/request.ts'
-import { applyReadingFill, applyTopicSetFill, chunkItems, readingBlanks, topicSetBlanks } from './aiFill.ts'
+import { emptyGrammar, type GrammarContent, type GrammarContentExample } from '../../../src/features/content/grammar.ts'
+import { applyGrammarFill, applyReadingFill, applyTopicSetFill, chunkItems, grammarBlanks, readingBlanks, topicSetBlanks } from './aiFill.ts'
 
 const reading = (): ReadingContent => ({
   ...emptyReading(),
@@ -93,5 +94,52 @@ describe('chunkItems', () => {
     expect(batches.length).toBeGreaterThan(1)
     for (const b of batches) expect(b.reduce((n, i) => n + i.zh.length + (i.context?.length ?? 0), 0)).toBeLessThanOrEqual(LIMITS.total)
     expect(batches.flat()).toHaveLength(150)
+  })
+})
+
+describe('grammar', () => {
+  const grammar = (): { fields: GrammarContent; examples: { key: string; example: GrammarContentExample }[] } => ({
+    fields: {
+      ...emptyGrammar(),
+      word: '把',
+      title: { vi: '', en: 'The 把 construction' },
+      explanation: { vi: 'Đã có', en: 'Moves the object before the verb.' },
+    },
+    examples: [
+      { key: 'k1', example: { tatoebaId: 1, zh: '把门关上。', author: 'a', translation: { vi: '', en: 'Close the door.' } } },
+      { key: 'k2', example: { zh: '我把书看完了。', translation: { vi: 'Tôi đọc xong sách rồi.' } } },
+      { key: 'k3', example: { zh: '他把车卖了。', translation: { vi: '' } } },
+    ],
+  })
+
+  it('collects blank Vietnamese title, explanation and example translations', () => {
+    expect(grammarBlanks(grammar())).toEqual([
+      { id: 'title', zh: '把', en: 'The 把 construction' },
+      { id: 'ex:k1', zh: '把门关上。', en: 'Close the door.' },
+      { id: 'ex:k3', zh: '他把车卖了。' },
+    ])
+  })
+
+  it('skips the title and explanation without a word or English text', () => {
+    const g = grammar()
+    expect(grammarBlanks({ ...g, fields: { ...g.fields, word: '' } }).map((i) => i.id)).toEqual(['ex:k1', 'ex:k3'])
+    expect(grammarBlanks({ ...g, fields: { ...g.fields, title: { vi: '' } } }).map((i) => i.id)).toEqual(['ex:k1', 'ex:k3'])
+  })
+
+  it('fills only blank fields and keeps the English', () => {
+    const g = grammar()
+    const typed = { ...g, examples: g.examples.map((e) => (e.key === 'k3' ? { ...e, example: { ...e.example, translation: { vi: 'Giáo viên gõ' } } } : e)) }
+    const { state, filled } = applyGrammarFill(typed, [
+      { id: 'title', vi: 'Cấu trúc 把' },
+      { id: 'explanation', vi: 'Không được ghi đè' },
+      { id: 'ex:k1', vi: 'Đóng cửa lại.' },
+      { id: 'ex:k3', vi: 'Không được ghi đè' },
+      { id: 'ex:zz', vi: 'lạ' },
+    ])
+    expect(filled).toBe(2)
+    expect(state.fields.title).toEqual({ vi: 'Cấu trúc 把', en: 'The 把 construction' })
+    expect(state.fields.explanation.vi).toBe('Đã có')
+    expect(state.examples[0]!.example.translation).toEqual({ vi: 'Đóng cửa lại.', en: 'Close the door.' })
+    expect(state.examples[2]!.example.translation.vi).toBe('Giáo viên gõ')
   })
 })

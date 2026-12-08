@@ -364,3 +364,37 @@ describe('GrammarEditorPage', () => {
   })
 })
 
+
+describe('GrammarEditorPage AI fill', () => {
+  it('fills the blank Vietnamese title and explanation from the AI and saves them', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/g1', {
+      row: {
+        ...baseRow,
+        draft: { ...emptyDraft, word: '把', title: { vi: '', en: 'The 把 construction' }, explanation: { vi: '', en: 'Moves the object before the verb.' } },
+      },
+    })
+    const sent: { id: string; en?: string }[] = []
+    fake.functions.invoke = (async (name: string, o: { body: { kind: string; items: { id: string; en?: string }[] } }) => {
+      expect(name).toBe('ai-fill')
+      expect(o.body.kind).toBe('grammar')
+      sent.push(...o.body.items)
+      return { data: { items: o.body.items.map((i) => ({ id: i.id, vi: i.id === 'title' ? 'Cấu trúc 把' : 'Đưa tân ngữ lên trước động từ.' })) }, error: null }
+    }) as typeof fake.functions.invoke
+
+    await user.click(await screen.findByRole('button', { name: 'AI hoàn thiện nội dung' }))
+    expect(await screen.findByText('Đã điền 2/2 ô')).toBeInTheDocument()
+    expect(sent).toEqual([
+      { id: 'title', zh: '把', en: 'The 把 construction' },
+      { id: 'explanation', zh: '把', en: 'Moves the object before the verb.' },
+    ])
+    expect(screen.getByLabelText('Tiêu đề (tiếng Việt)')).toHaveValue('Cấu trúc 把')
+
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    expect(saveArgs(fake).p_draft).toMatchObject({
+      title: { vi: 'Cấu trúc 把', en: 'The 把 construction' },
+      explanation: { vi: 'Đưa tân ngữ lên trước động từ.' },
+    })
+  })
+})

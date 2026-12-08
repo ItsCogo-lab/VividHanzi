@@ -4,6 +4,7 @@ import type { AiFillItem, AiFillKind } from './request.ts'
 const SYSTEM_PROMPT = `Bạn là trợ lý dịch tiếng Trung sang tiếng Việt cho giáo viên.
 Với mỗi mục có "pinyin" (là từ): viết nghĩa tiếng Việt ngắn gọn, đúng với câu trong "context" nếu có.
 Với mỗi mục không có "pinyin" (là câu): viết bản dịch tiếng Việt tự nhiên.
+Với mỗi mục có "en": dịch đoạn tiếng Anh trong "en" sang tiếng Việt ("zh" là chữ Hán đang được giải thích, giữ nguyên chữ Hán nếu có trong đoạn).
 Chỉ trả về JSON đúng dạng {"items":[{"id":"…","vi":"…"}]}, mỗi id được cho đúng một mục, không thêm chữ nào khác.`
 
 /** Items per provider call: 200 items would overflow max_tokens. */
