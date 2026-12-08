@@ -185,9 +185,8 @@ function LessonSessionBody({
   const progressText = t('lesson.progress', { current: state.index + setup.startAt + 1, total: state.queue.length + setup.startAt })
 
   return (
-    // key: each step starts from scratch
     <LessonStepView
-      key={state.index}
+      stepKey={state.index}
       step={step}
       progressText={progressText}
       value={state.index + setup.startAt}

@@ -75,3 +75,20 @@ describe('QuizPlayer', () => {
     expect(onDone).not.toHaveBeenCalled()
   })
 })
+
+describe('QuizPlayer chunk alignment', () => {
+  it('an empty chunk scores {0, 0} at its own index', async () => {
+    const onDone = vi.fn()
+    renderWithProviders(
+      <QuizPlayer chunks={[{ lesson: lesson('a', 3), count: 3 }, { lesson: lesson('e', 0), count: 3 }, { lesson: lesson('b', 3), count: 3 }]} onDone={onDone} onExit={() => {}} />,
+    )
+    await play(userEvent.setup(), () => onDone.mock.calls.length > 0)
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(onDone).toHaveBeenCalledWith([{ correct: 3, graded: 3 }, { correct: 0, graded: 0 }, { correct: 3, graded: 3 }])
+  })
+
+  it('no chunks: shows the too-few screen', () => {
+    renderWithProviders(<QuizPlayer chunks={[]} onDone={() => {}} onExit={() => {}} />)
+    expect(screen.getByText("This lesson doesn't have enough questions for a test.")).toBeInTheDocument()
+  })
+})

@@ -16,6 +16,8 @@ import { SentenceOrderQuestion } from './SentenceOrderQuestion.tsx'
 
 type LessonStepViewProps = {
   step: LessonStep
+  /** Changes with each step: the body starts from scratch while the frame stays. */
+  stepKey: string | number
   progressText: string
   /** Position in the progress bar. */
   value: number
@@ -28,7 +30,7 @@ type LessonStepViewProps = {
 }
 
 /** One lesson step inside its frame; the caller owns the session state. */
-export function LessonStepView({ step, progressText, value, max, onAnswer: answer, onContinue: next, onExit, recordResult }: LessonStepViewProps) {
+export function LessonStepView({ step, stepKey, progressText, value, max, onAnswer: answer, onContinue: next, onExit, recordResult }: LessonStepViewProps) {
   const dictionary = useDictionary()
   return (
     <SessionFrame progressText={progressText} value={value} max={max}>
@@ -74,7 +76,7 @@ export function LessonStepView({ step, progressText, value, max, onAnswer: answe
             <Button variant="secondary" className="self-start px-3 py-1.5 text-sm" onClick={onExit}>
               {t('lesson.exit')}
             </Button>
-            {body()}
+            <div key={stepKey}>{body()}</div>
           </>
         )
       }}
