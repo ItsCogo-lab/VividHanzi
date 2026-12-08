@@ -5,6 +5,12 @@
  * validate it as usual.
  */
 import { createMemoryStorage, isRecord, readJson, writeJson, type KeyValueStorage } from '../../lib/storage.ts'
+import {
+  COURSES_STORAGE_KEY,
+  loadCourseProgress,
+  mergeCourseProgress,
+  saveCourseProgress,
+} from '../courses/progress.ts'
 import { CUSTOM_SETS_STORAGE_KEY, loadCustomSets, saveCustomSets } from '../customSets/storage.ts'
 import { MY_STUDIES_STORAGE_KEY, loadMyStudies, saveMyStudies } from '../myStudies/storage.ts'
 import { PROGRESS_STORAGE_KEY, loadProgress, saveProgress } from '../progress/storage.ts'
@@ -16,6 +22,7 @@ export const SYNCED_KEYS = [
   PROGRESS_STORAGE_KEY,
   MY_STUDIES_STORAGE_KEY,
   CUSTOM_SETS_STORAGE_KEY,
+  COURSES_STORAGE_KEY,
   SETTINGS_STORAGE_KEY,
 ] as const
 
@@ -65,6 +72,7 @@ export function mergeSnapshots(local: Snapshot, remote: Snapshot): Snapshot {
   saveProgress(mergeProgress(loadProgress(localData), loadProgress(remoteData)), merged)
   saveMyStudies(mergeMyStudies(loadMyStudies(localData), loadMyStudies(remoteData)), merged)
   saveCustomSets(mergeCustomSets(loadCustomSets(localData), loadCustomSets(remoteData)), merged)
+  saveCourseProgress(mergeCourseProgress(loadCourseProgress(localData), loadCourseProgress(remoteData)), merged)
   saveSettings(loadSettings(SETTINGS_STORAGE_KEY in local ? localData : remoteData), merged)
 
   return readSnapshot(merged)
@@ -81,6 +89,7 @@ export function normalizeSnapshot(snapshot: Snapshot): Snapshot {
   if (PROGRESS_STORAGE_KEY in snapshot) saveProgress(loadProgress(data), normalized)
   if (MY_STUDIES_STORAGE_KEY in snapshot) saveMyStudies(loadMyStudies(data), normalized)
   if (CUSTOM_SETS_STORAGE_KEY in snapshot) saveCustomSets(loadCustomSets(data), normalized)
+  if (COURSES_STORAGE_KEY in snapshot) saveCourseProgress(loadCourseProgress(data), normalized)
   if (SETTINGS_STORAGE_KEY in snapshot) saveSettings(loadSettings(data), normalized)
   return readSnapshot(normalized)
 }
