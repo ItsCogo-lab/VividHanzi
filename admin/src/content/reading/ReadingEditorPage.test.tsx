@@ -288,8 +288,10 @@ describe('ReadingEditorPage', () => {
     it('imports a legacy JSON reading after a confirmation', async () => {
       const user = userEvent.setup()
       setup('/content/r1')
-      await user.click(await screen.findByText('Nhập từ JSON (định dạng cũ)'))
-      expect(screen.getByText(/^Văn bản từ giáo trình có bản quyền/)).toBeInTheDocument()
+      const summary = await screen.findByText('Nhập từ JSON (định dạng cũ)')
+      // Visible without expanding the panel: not inside the <details>
+      expect(screen.getByText(/^Văn bản từ giáo trình có bản quyền/).closest('details')).toBeNull()
+      await user.click(summary)
       const box = screen.getByLabelText('JSON bài đọc')
       await user.click(box)
       await user.paste(TEST_READING_JSON)
