@@ -34,12 +34,14 @@ export function CourseTree({ course, selectedId, publishedIds, onChange, onSelec
             <div className="flex flex-wrap items-center gap-2">
               <input
                 aria-label={text.course.chapterTitleVi(ci + 1)}
+                placeholder={text.course.chapterTitleVi(ci + 1)}
                 value={chapter.title.vi}
                 onChange={(event) => onChange(renameChapter(course, chapter.id, 'vi', event.target.value))}
                 className={`${inputClasses} min-w-0 flex-1`}
               />
               <input
                 aria-label={text.course.chapterTitleEn(ci + 1)}
+                placeholder={text.course.chapterTitleEn(ci + 1)}
                 value={chapter.title.en ?? ''}
                 onChange={(event) => onChange(renameChapter(course, chapter.id, 'en', event.target.value))}
                 className={`${inputClasses} min-w-0 flex-1`}
