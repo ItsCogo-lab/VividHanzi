@@ -53,7 +53,7 @@ export function CourseToday({ dueCount }: { dueCount: number }) {
           {GOAL_MINUTES.map(({ minutes, dailyGoal }) => (
             <Button
               key={minutes}
-              variant="secondary"
+              variant={settings.dailyGoal === dailyGoal ? 'primary' : 'secondary'}
               aria-pressed={settings.dailyGoal === dailyGoal}
               onClick={() => updateSettings({ dailyGoal })}
             >

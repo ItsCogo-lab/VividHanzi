@@ -17,7 +17,7 @@ const lesson = (id: string) => ({
   grammar: [],
   sentences: [],
   dialogue: null,
-  questions: [],
+  questions: Array.from({ length: 6 }, () => ({ prompt: { vi: 'Hỏi' }, options: [{ vi: 'Đúng' }, { vi: 'Sai' }], answer: 0 })),
 })
 const course = (title: string, level: number, ids: string[]) => ({
   title: { vi: title },
@@ -65,6 +65,8 @@ describe('CourseToday', () => {
     open(storage)
     await userEvent.setup().click(await screen.findByRole('button', { name: "I'm a beginner" }))
     await waitFor(() => expect(loadCourseProgress(storage).hsk1).toBeDefined())
+    // landed on lesson 1: the lesson page shows its first question
+    expect(await screen.findByRole('button', { name: 'Đúng' })).toBeInTheDocument()
     expect(loadCourseProgress(storage).hsk2).toBeUndefined()
   })
 
