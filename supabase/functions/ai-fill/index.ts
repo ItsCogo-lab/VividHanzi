@@ -43,16 +43,18 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false },
   })
 
-  const limit = Number(Deno.env.get('AI_DAILY_LIMIT') ?? 50)
+  const configured = Number(Deno.env.get('AI_DAILY_LIMIT') ?? 50)
+  const limit = Number.isFinite(configured) && configured >= 0 ? configured : 50 // fail closed on bad values
   const { data: used, error: usedError } = await admin.rpc('ai_calls_today', { p_user: userId })
-  if (usedError) return respond(500, { error: 'usage_failed' })
+  if (usedError) return respond(500, { error: 'server_error' })
   if (Number(used) >= limit) return respond(429, { error: 'daily_limit' })
 
-  const { data: provider } = await admin
+  const { data: provider, error: providerError } = await admin
     .from('ai_providers')
     .select('base_url, model, key_secret')
     .eq('is_active', true)
     .maybeSingle()
+  if (providerError) return respond(500, { error: 'server_error' })
   if (!provider) return respond(409, { error: 'no_provider' })
 
   const key = isAllowedKeySecret(provider.key_secret) ? Deno.env.get(provider.key_secret) : undefined
@@ -66,14 +68,14 @@ Deno.serve(async (request: Request) => {
       body: JSON.stringify(buildChatRequest(parsed.kind, parsed.items, provider.model)),
       signal: AbortSignal.timeout(60000),
     })
-    if (!res.ok) return respond(502, { error: 'provider_failed' })
+    if (!res.ok) return respond(502, { error: 'provider_error' })
     reply = await res.json()
   } catch {
-    return respond(502, { error: 'provider_failed' })
+    return respond(502, { error: 'provider_error' })
   }
 
   const items = parseChatReply(reply, new Set(parsed.items.map((i) => i.id)))
-  if (!items) return respond(502, { error: 'provider_failed' })
+  if (!items) return respond(502, { error: 'provider_error' })
 
   const { error: recordError } = await admin.rpc('record_ai_call', { p_user: userId })
   if (recordError) console.error('record_ai_call failed', recordError.code)
