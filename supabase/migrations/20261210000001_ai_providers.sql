@@ -22,6 +22,7 @@ create table public.ai_usage (
   primary key (user_id, day)
 );
 alter table public.ai_usage enable row level security; -- không policy: chỉ service role
+revoke all on public.ai_usage from anon, authenticated;
 
 create function public.set_active_ai_provider(p_id uuid)
 returns void
