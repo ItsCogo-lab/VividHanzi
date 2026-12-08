@@ -1,0 +1,155 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { AppRoutes } from '../../app/AppRoutes.tsx'
+import { createMemoryCache } from '../../features/dictionary/runtime/dictionaryCache.ts'
+import { loadCourseProgress, saveCourseProgress } from '../../features/courses/progress.ts'
+import { loadProgress } from '../../features/progress/storage.ts'
+import { createFakeFetch, jsonResponse } from '../../test/fakeFetch.ts'
+import { memoryStorage } from '../../test/memoryStorage.ts'
+import { renderWithProviders } from '../../test/renderWithProviders.tsx'
+
+const config = { url: 'https://x.supabase.co', publishableKey: 'k' }
+/** Comprehension questions only: no dictionary needed, the right answer is always "Đúng". */
+const lesson = (id: string) => ({
+  id,
+  title: { vi: `Bài ${id}` },
+  words: [],
+  grammar: [],
+  sentences: [],
+  dialogue: null,
+  questions: Array.from({ length: 6 }, () => ({ prompt: { vi: 'Hỏi' }, options: [{ vi: 'Đúng' }, { vi: 'Sai' }], answer: 0 })),
+})
+const course = {
+  title: { vi: 'Khoá HSK 1' },
+  description: { vi: 'Mô tả khoá' },
+  level: 1,
+  chapters: [
+    { id: 'c1', title: { vi: 'Chương một' }, lessons: [lesson('l1'), lesson('l2')] },
+    { id: 'c2', title: { vi: 'Chương hai' }, lessons: [lesson('l3'), lesson('l4')] },
+  ],
+}
+const publishedFetch = createFakeFetch([
+  [/select=content_id,kind/, jsonResponse([{ content_id: 'c1', kind: 'course', slug: 'hsk1', version: 1 }])],
+  [/select=content_id,data/, jsonResponse([{ content_id: 'c1', data: course }])],
+]).fetch
+
+const open = (path: string, storage = memoryStorage(), fetchFn = publishedFetch) =>
+  renderWithProviders(<AppRoutes />, { path, storage, contentConfig: config, fetchFn })
+
+type User = ReturnType<typeof userEvent.setup>
+/** Answers every question of a quiz; `wrong` answers all wrong. Stops when `done` shows. */
+async function answer(user: User, done: () => boolean, wrong = false) {
+  while (!done()) {
+    const button = await waitFor(() => {
+      if (done()) return null
+      const b = screen.queryByRole('button', { name: 'Continue' }) ?? screen.queryByRole('button', { name: wrong ? 'Sai' : 'Đúng' })
+      if (!b) throw new Error('waiting')
+      return b
+    })
+    if (!button) return
+    await user.click(button)
+  }
+}
+
+describe('Courses list', () => {
+  it('lists the course with level and progress', async () => {
+    open('/courses')
+    expect(await screen.findByText('Khoá HSK 1')).toBeInTheDocument()
+    expect(screen.getByText('HSK 1')).toBeInTheDocument()
+    expect(screen.getByText('0/4 lessons')).toBeInTheDocument()
+  })
+
+  it('shows loading while the content is still syncing', () => {
+    open('/courses', memoryStorage(), (() => new Promise(() => {})) as unknown as typeof fetch)
+    expect(screen.getByRole('status')).toHaveTextContent('Loading courses…')
+  })
+})
+
+describe('Retired course', () => {
+  it('is not listed but still opens by URL', async () => {
+    const cache = createMemoryCache()
+    await cache.set({
+      key: 'content:manifest',
+      data: [{ contentId: 'c1', kind: 'course', slug: 'hsk1', version: 1, data: course, retired: true }],
+      fetchedAt: 1,
+      source: 'vividhanzi-content-v1',
+    })
+    const empty = createFakeFetch([[/select=content_id,kind/, jsonResponse([])]]).fetch
+    const list = renderWithProviders(<AppRoutes />, { path: '/courses', contentConfig: config, cache, fetchFn: empty })
+    expect(await screen.findByText('No courses yet.')).toBeInTheDocument()
+    expect(screen.queryByText('Khoá HSK 1')).not.toBeInTheDocument()
+    list.unmount()
+    renderWithProviders(<AppRoutes />, { path: '/courses/hsk1', contentConfig: config, cache, fetchFn: empty })
+    expect(await screen.findByRole('link', { name: 'Continue' })).toBeInTheDocument()
+  })
+})
+
+describe('Course page', () => {
+  it('l1 is open, l2 locked, Continue goes to l1, placement offered', async () => {
+    open('/courses/hsk1')
+    expect(await screen.findByRole('link', { name: /Bài l1/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Bài l2/ })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Locked')).toHaveLength(3)
+    expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/courses/hsk1/lessons/l1')
+    expect(screen.getByRole('link', { name: 'Placement test' })).toHaveAttribute('href', '/courses/hsk1/placement')
+  })
+
+  it('finished: no Continue, finished text, no placement', async () => {
+    const storage = memoryStorage()
+    const at = '2026-01-01T00:00:00.000Z'
+    saveCourseProgress({ hsk1: { lessons: Object.fromEntries(['l1', 'l2', 'l3', 'l4'].map((id) => [id, { status: 'done' as const, score: 1, at }])) } }, storage)
+    open('/courses/hsk1', storage)
+    expect(await screen.findByText("You've finished this course.")).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Continue' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Placement test' })).not.toBeInTheDocument()
+  })
+
+  it('an unknown course is not found', async () => {
+    open('/courses/nope')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+  })
+})
+
+describe('Test-out', () => {
+  it('passing marks the lesson done without SRS writes', async () => {
+    const storage = memoryStorage()
+    open('/courses/hsk1', storage)
+    const user = userEvent.setup()
+    const links = await screen.findAllByRole('link', { name: 'Test out' })
+    expect(links).toHaveLength(4) // locked lessons too
+    await user.click(links[1]!)
+    await answer(user, () => screen.queryByText(/You passed/) !== null)
+    expect(loadCourseProgress(storage).hsk1?.lessons.l2).toBeDefined()
+    expect(loadCourseProgress(storage).hsk1?.lessons.l1).toBeUndefined()
+    expect(loadProgress(storage).items).toEqual({})
+    await user.click(screen.getByRole('link', { name: 'Back to the course' }))
+    expect(await screen.findByText('Done')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Bài l1/ })).toBeInTheDocument()
+  })
+
+  it('failing marks nothing', async () => {
+    const storage = memoryStorage()
+    open('/courses/hsk1/lessons/l1/test', storage)
+    await answer(userEvent.setup(), () => screen.queryByText(/Not passed/) !== null, true)
+    expect(loadCourseProgress(storage)).toEqual({})
+  })
+})
+
+describe('Placement', () => {
+  it('all right: every lesson done, no SRS writes', async () => {
+    const storage = memoryStorage()
+    open('/courses/hsk1/placement', storage)
+    await answer(userEvent.setup(), () => screen.queryByText("You've finished this course.") !== null)
+    expect(Object.keys(loadCourseProgress(storage).hsk1!.lessons).sort()).toEqual(['l1', 'l2', 'l3', 'l4'])
+    expect(loadProgress(storage).items).toEqual({})
+  })
+
+  it('first chunk all wrong: nothing done, starts at l1', async () => {
+    const storage = memoryStorage()
+    open('/courses/hsk1/placement', storage)
+    await answer(userEvent.setup(), () => screen.queryByText("You'll start at: Bài l1") !== null, true)
+    expect(loadCourseProgress(storage).hsk1?.lessons).toEqual({})
+    expect(screen.getByRole('link', { name: 'Start learning' })).toHaveAttribute('href', '/courses/hsk1/lessons/l1')
+  })
+})

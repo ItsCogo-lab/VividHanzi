@@ -1,4 +1,4 @@
-import type { RandomFn } from '../../lib/random.ts'
+import { shuffle, type RandomFn } from '../../lib/random.ts'
 import type { LessonContent } from '../content/course.ts'
 import type { ReadingContent } from '../content/reading.ts'
 import type { StudyItem, StudyItemId } from '../dictionary/studyItem.ts'
@@ -35,7 +35,7 @@ const HAN = /\p{Script=Han}/u
 /** Lower is kept first. Intros are never dropped; teacher-written content outranks per-word drills. */
 const RANK = { intro: 0, teacher: 1, grammar: 2, writing: 3, order: 4, drill: 5 } as const
 
-export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): LessonStep[] {
+export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps, maxSteps = MAX_STEPS): LessonStep[] {
   const { pool, canSpeak, random, meanings } = deps
   const words = lesson.words.flatMap((id) => deps.items(id) ?? [])
   const hanzi = words.map((item) => item.entry.hanzi)
@@ -103,7 +103,20 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): L
     .map((priority, index) => ({ index, priority }))
     .sort((a, b) => a.priority - b.priority || a.index - b.index)
     .forEach(({ index, priority }) => {
-      if (priority === 0 || keep.size < MAX_STEPS) keep.add(index)
+      if (priority === 0 || keep.size < maxSteps) keep.add(index)
     })
   return steps.filter((_, index) => keep.has(index))
 }
+
+export const TEST_OUT_QUESTIONS = 10
+export const MIN_QUIZ_QUESTIONS = 5
+
+/** Only the graded question steps (no intro, grammar, dialogue, writing), shuffled. */
+export function quizSteps(lesson: LessonContent, deps: LessonStepDeps, count: number): LessonStep[] {
+  const questions = buildLessonSteps(lesson, deps, Infinity).filter((step) => step.kind === 'practice' || step.kind === 'lesson')
+  return shuffle(questions, deps.random).slice(0, count)
+}
+
+/** A cheap estimate to show the button; the quiz page still checks the real count. */
+export const canTestOut = (lesson: LessonContent): boolean =>
+  lesson.words.length + lesson.sentences.length + lesson.questions.length >= MIN_QUIZ_QUESTIONS

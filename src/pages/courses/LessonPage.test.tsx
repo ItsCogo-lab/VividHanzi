@@ -197,3 +197,24 @@ describe('Lesson page', () => {
     expect(loadCourseProgress(storage).hsk1?.current?.step).toBe(2)
   })
 })
+
+describe('Lesson navigation', () => {
+  it('Next lesson goes to the following lesson, Tomorrow to the course page', async () => {
+    const two = { ...course, chapters: [{ ...course.chapters[0]!, lessons: [course.chapters[0]!.lessons[0]!, { ...course.chapters[0]!.lessons[0]!, id: 'l2' }] }] }
+    const fetchFn = createFakeFetch([
+      [/select=content_id,kind/, jsonResponse([{ content_id: 'c1', kind: 'course', slug: 'hsk1', version: 1 }])],
+      [/select=content_id,data/, jsonResponse([{ content_id: 'c1', data: two }])],
+    ]).fetch
+    const user = userEvent.setup()
+    const first = open(memoryStorage(), '/courses/hsk1/lessons/l1', fetchFn)
+    await play(user)
+    await user.click(screen.getByRole('button', { name: 'Next lesson' }))
+    expect(await screen.findAllByText(/^Step 1 of \d+$/)).not.toHaveLength(0)
+    first.unmount()
+
+    open(memoryStorage(), '/courses/hsk1/lessons/l1', fetchFn)
+    await play(user)
+    await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+    expect(await screen.findByRole('link', { name: 'Continue' })).toBeInTheDocument()
+  })
+})

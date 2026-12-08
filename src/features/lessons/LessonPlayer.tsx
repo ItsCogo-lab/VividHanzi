@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Button } from '../../components/ui/Button.tsx'
 import { seededRandom } from '../../lib/random.ts'
 import { t } from '../../i18n/index.ts'
 import type { LessonContent } from '../content/course.ts'
@@ -10,19 +9,9 @@ import { getStudyItem, listStudyItems } from '../dictionary/studyItem.ts'
 import { useGrammarNotes } from '../grammar/useGrammarNotes.ts'
 import { MeaningResolverContext } from '../meanings/meaningContext.ts'
 import type { MeaningResolver } from '../meanings/resolveMeaning.ts'
-import { ExerciseView } from '../practice/components/ExerciseView.tsx'
-import { SessionFrame } from '../practice/components/SessionFrame.tsx'
-import { createExerciseResult } from '../practice/session.ts'
-import type { Exercise } from '../practice/types.ts'
 import { useProgress } from '../progress/progressContext.ts'
 import { canSpeak } from '../speech/speech.ts'
-import { ComprehensionQuestion } from './components/ComprehensionQuestion.tsx'
-import { DialogueStep } from './components/DialogueStep.tsx'
-import { FillBlankQuestion } from './components/FillBlankQuestion.tsx'
-import { GrammarStep } from './components/GrammarStep.tsx'
-import { IntroStep } from './components/IntroStep.tsx'
-import { ListenChoiceQuestion } from './components/ListenChoiceQuestion.tsx'
-import { SentenceOrderQuestion } from './components/SentenceOrderQuestion.tsx'
+import { LessonStepView } from './components/LessonStepView.tsx'
 import { LessonSummary, PASS_SCORE } from './LessonSummary.tsx'
 import { answerStep, continueStep, isFinished, lessonFingerprint, lessonScore, startLessonSession, type LessonSessionState } from './session.ts'
 import { buildLessonSteps } from './steps.ts'
@@ -69,7 +58,7 @@ function LessonSession(props: LessonPlayerProps & { meanings: MeaningResolver; o
 const voicesSettled = () => canSpeak() || !('speechSynthesis' in globalThis)
 
 /** Steps depend on whether the device can speak, so wait (briefly) until that is known. */
-function WaitForVoices({ children }: { children: ReactNode }) {
+export function WaitForVoices({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(voicesSettled)
   useEffect(() => {
     if (ready) return
@@ -195,56 +184,17 @@ function LessonSessionBody({
     })
   const progressText = t('lesson.progress', { current: state.index + setup.startAt + 1, total: state.queue.length + setup.startAt })
 
-  const renderStep = (lookUp: Parameters<Parameters<typeof SessionFrame>[0]['children']>[0]) => {
-    const practice = (exercise: Exercise) => (
-      <ExerciseView
-        exercise={exercise}
-        dictionary={dictionary}
-        onAnswer={(correct, skills) =>
-          answer(correct, course !== undefined ? () => recordResult(createExerciseResult(exercise, correct, skills)) : undefined)
-        }
-        onSkip={next}
-        onLookUp={lookUp}
-      />
-    )
-    switch (step.kind) {
-      case 'intro':
-        return <IntroStep item={step.item} onContinue={next} />
-      case 'grammar':
-        return <GrammarStep note={step.note} onContinue={next} />
-      case 'dialogue':
-        return <DialogueStep content={step.reading} onContinue={next} />
-      case 'practice':
-        return practice(step.exercise)
-      case 'writing':
-        return practice({ type: 'writing', item: step.item })
-      case 'lesson': {
-        const { exercise } = step
-        switch (exercise.type) {
-          case 'listen-choice':
-            return <ListenChoiceQuestion exercise={exercise} onAnswer={answer} />
-          case 'sentence-order':
-            return <SentenceOrderQuestion exercise={exercise} onAnswer={answer} />
-          case 'fill-blank':
-            return <FillBlankQuestion exercise={exercise} onAnswer={answer} />
-          case 'comprehension':
-            return <ComprehensionQuestion exercise={exercise} onAnswer={answer} />
-        }
-      }
-    }
-  }
-
   return (
-    <SessionFrame progressText={progressText} value={state.index + setup.startAt} max={state.queue.length + setup.startAt}>
-      {(lookUp) => (
-        <>
-          <Button variant="secondary" className="self-start px-3 py-1.5 text-sm" onClick={onExit}>
-            {t('lesson.exit')}
-          </Button>
-          {/* key: each step starts from scratch */}
-          <div key={state.index}>{renderStep(lookUp)}</div>
-        </>
-      )}
-    </SessionFrame>
+    <LessonStepView
+      stepKey={state.index}
+      step={step}
+      progressText={progressText}
+      value={state.index + setup.startAt}
+      max={state.queue.length + setup.startAt}
+      onAnswer={answer}
+      onContinue={next}
+      onExit={onExit}
+      recordResult={course !== undefined ? recordResult : undefined}
+    />
   )
 }

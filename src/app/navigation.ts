@@ -5,6 +5,8 @@ export type NavigationItem = {
   labelKey: MessageKey
   /** Decorative character used as an icon (not read by screen readers). */
   symbol: string
+  /** Other path prefixes that also mark this item as active. */
+  activePrefixes?: readonly string[]
 }
 
 /**
@@ -14,9 +16,9 @@ export type NavigationItem = {
  */
 export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { path: '/', labelKey: 'nav.dashboard', symbol: '首' },
-  { path: '/study', labelKey: 'nav.study', symbol: '学' },
+  { path: '/courses', labelKey: 'nav.courses', symbol: '课' },
+  { path: '/study', labelKey: 'nav.study', symbol: '学', activePrefixes: ['/readings'] },
   { path: '/dictionary', labelKey: 'nav.dictionary', symbol: '典' },
-  { path: '/readings', labelKey: 'nav.readings', symbol: '读' },
   { path: '/profile', labelKey: 'nav.profile', symbol: '我' },
 ]
 

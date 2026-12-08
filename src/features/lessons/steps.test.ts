@@ -4,7 +4,7 @@ import type { LessonContent, LessonSentence } from '../content/course.ts'
 import type { StudyItem, StudyItemId } from '../dictionary/studyItem.ts'
 import type { GrammarNote } from '../grammar/types.ts'
 import { dictionaryMeanings } from '../meanings/resolveMeaning.ts'
-import { buildLessonSteps, type LessonStep } from './steps.ts'
+import { buildLessonSteps, canTestOut, quizSteps, type LessonStep } from './steps.ts'
 
 const WORDS: [string, string, string, string][] = [
   ['a', '他', 'tā', 'he'], ['b', '爱', 'ài', 'love'], ['c', '吃', 'chī', 'eat'], ['d', '大', 'dà', 'big'],
@@ -121,5 +121,31 @@ describe('buildLessonSteps', () => {
     const orders = steps.flatMap((s) => (s.kind === 'lesson' && s.exercise.type === 'sentence-order' ? [s.exercise] : []))
     expect(orders.filter((o) => o.listen)).toHaveLength(2)
     expect(orders.filter((o) => !o.listen)).toHaveLength(3)
+  })
+})
+
+describe('quizSteps', () => {
+  const deps = (seed: number) => ({ items: (id: StudyItemId) => items.get(id), grammar: () => note, pool, canSpeak: true, random: seededRandom(seed), meanings: dictionaryMeanings })
+  it('keeps only question steps, at most count, deterministic per seed', () => {
+    const steps = quizSteps(full, deps(3), 4)
+    expect(steps.length).toBeLessThanOrEqual(4)
+    expect(steps.length).toBeGreaterThan(0)
+    expect(steps.every((s) => s.kind === 'practice' || s.kind === 'lesson')).toBe(true)
+    expect(quizSteps(full, deps(3), 4)).toEqual(steps)
+  })
+  it('canTestOut needs 5 items of content', () => {
+    expect(canTestOut(full)).toBe(true)
+    expect(canTestOut({ ...full, words: ids(1), sentences: [], questions: [] })).toBe(false)
+  })
+})
+
+describe('quizSteps with many words', () => {
+  const deps = () => ({ items: (id: StudyItemId) => items.get(id), grammar: () => note, pool, canSpeak: true, random: seededRandom(2), meanings: dictionaryMeanings })
+  it('intros do not use up the question slots', () => {
+    expect(quizSteps({ ...full, words: ids(12), grammar: [] }, deps(), 10).length).toBeGreaterThanOrEqual(10)
+    expect(quizSteps({ ...full, words: ids(13), grammar: [] }, deps(), 10).length).toBeGreaterThan(0)
+  })
+  it('a lesson is still capped at 15 steps', () => {
+    expect(buildLessonSteps({ ...full, words: ids(12), grammar: [] }, deps()).length).toBeLessThanOrEqual(15)
   })
 })

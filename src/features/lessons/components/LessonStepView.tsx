@@ -1,0 +1,85 @@
+import { Button } from '../../../components/ui/Button.tsx'
+import { t } from '../../../i18n/index.ts'
+import { useDictionary } from '../../dictionary/dictionaryContext.ts'
+import { ExerciseView } from '../../practice/components/ExerciseView.tsx'
+import { SessionFrame } from '../../practice/components/SessionFrame.tsx'
+import { createExerciseResult } from '../../practice/session.ts'
+import type { Exercise, ExerciseResult } from '../../practice/types.ts'
+import type { LessonStep } from '../steps.ts'
+import { ComprehensionQuestion } from './ComprehensionQuestion.tsx'
+import { DialogueStep } from './DialogueStep.tsx'
+import { FillBlankQuestion } from './FillBlankQuestion.tsx'
+import { GrammarStep } from './GrammarStep.tsx'
+import { IntroStep } from './IntroStep.tsx'
+import { ListenChoiceQuestion } from './ListenChoiceQuestion.tsx'
+import { SentenceOrderQuestion } from './SentenceOrderQuestion.tsx'
+
+type LessonStepViewProps = {
+  step: LessonStep
+  /** Changes with each step: the body starts from scratch while the frame stays. */
+  stepKey: string | number
+  progressText: string
+  /** Position in the progress bar. */
+  value: number
+  max: number
+  onAnswer: (correct: boolean, record?: () => void) => void
+  onContinue: () => void
+  onExit: () => void
+  /** Without it (quiz, preview) practice answers are not recorded. */
+  recordResult?: (result: ExerciseResult) => void
+}
+
+/** One lesson step inside its frame; the caller owns the session state. */
+export function LessonStepView({ step, stepKey, progressText, value, max, onAnswer: answer, onContinue: next, onExit, recordResult }: LessonStepViewProps) {
+  const dictionary = useDictionary()
+  return (
+    <SessionFrame progressText={progressText} value={value} max={max}>
+      {(lookUp) => {
+        const practice = (exercise: Exercise) => (
+          <ExerciseView
+            exercise={exercise}
+            dictionary={dictionary}
+            onAnswer={(correct, skills) => answer(correct, recordResult && (() => recordResult(createExerciseResult(exercise, correct, skills))))}
+            onSkip={next}
+            onLookUp={lookUp}
+          />
+        )
+        const body = () => {
+          switch (step.kind) {
+            case 'intro':
+              return <IntroStep item={step.item} onContinue={next} />
+            case 'grammar':
+              return <GrammarStep note={step.note} onContinue={next} />
+            case 'dialogue':
+              return <DialogueStep content={step.reading} onContinue={next} />
+            case 'practice':
+              return practice(step.exercise)
+            case 'writing':
+              return practice({ type: 'writing', item: step.item })
+            case 'lesson': {
+              const { exercise } = step
+              switch (exercise.type) {
+                case 'listen-choice':
+                  return <ListenChoiceQuestion exercise={exercise} onAnswer={answer} />
+                case 'sentence-order':
+                  return <SentenceOrderQuestion exercise={exercise} onAnswer={answer} />
+                case 'fill-blank':
+                  return <FillBlankQuestion exercise={exercise} onAnswer={answer} />
+                case 'comprehension':
+                  return <ComprehensionQuestion exercise={exercise} onAnswer={answer} />
+              }
+            }
+          }
+        }
+        return (
+          <>
+            <Button variant="secondary" className="self-start px-3 py-1.5 text-sm" onClick={onExit}>
+              {t('lesson.exit')}
+            </Button>
+            <div key={stepKey}>{body()}</div>
+          </>
+        )
+      }}
+    </SessionFrame>
+  )
+}

@@ -1,6 +1,6 @@
-import { Link, NavLink } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { t } from '../../i18n/index.ts'
-import { NAVIGATION_ITEMS } from '../navigation.ts'
+import { NAVIGATION_ITEMS, type NavigationItem } from '../navigation.ts'
 
 /**
  * A single list of links that changes shape with the screen width:
@@ -8,6 +8,12 @@ import { NAVIGATION_ITEMS } from '../navigation.ts'
  * That way we don't duplicate the navigation for each size.
  */
 export function MainNavigation() {
+  const { pathname } = useLocation()
+  // Not NavLink: it cannot mark an item active for extra prefixes (Study on /readings)
+  const isActive = (item: NavigationItem) =>
+    [item.path, ...(item.activePrefixes ?? [])].some((p) =>
+      p === '/' ? pathname === '/' : pathname === p || pathname.startsWith(`${p}/`),
+    )
   return (
     <nav
       aria-label={t('app.mainNavigation')}
@@ -23,27 +29,25 @@ export function MainNavigation() {
 
       {/* On mobile each link is exactly 3.5rem tall (--mobile-nav-height in index.css) */}
       <ul className="grid grid-cols-5 md:flex md:flex-col md:gap-1">
-        {NAVIGATION_ITEMS.map((item) => (
-          <li key={item.path}>
-            <NavLink
-              to={item.path}
-              // Without `end`, "Home" (/) would appear active on every route
-              end={item.path === '/'}
-              className={({ isActive }) =>
-                `flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-[0.6875rem] font-medium tracking-tight transition-colors md:h-auto md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-base md:tracking-normal ${
-                  isActive
-                    ? 'text-accent-strong md:bg-accent-soft'
-                    : 'text-ink-muted hover:text-ink md:hover:bg-paper'
-                }`
-              }
-            >
-              <span aria-hidden="true" className="font-hanzi text-xl leading-none">
-                {item.symbol}
-              </span>
-              {t(item.labelKey)}
-            </NavLink>
-          </li>
-        ))}
+        {NAVIGATION_ITEMS.map((item) => {
+          const active = isActive(item)
+          return (
+            <li key={item.path}>
+              <Link
+                to={item.path}
+                aria-current={active ? 'page' : undefined}
+                className={`flex h-14 flex-col items-center justify-center gap-0.5 px-1 text-[0.6875rem] font-medium tracking-tight transition-colors md:h-auto md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:py-2.5 md:text-base md:tracking-normal ${
+                  active ? 'text-accent-strong md:bg-accent-soft' : 'text-ink-muted hover:text-ink md:hover:bg-paper'
+                }`}
+              >
+                <span aria-hidden="true" className="font-hanzi text-xl leading-none">
+                  {item.symbol}
+                </span>
+                {t(item.labelKey)}
+              </Link>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )

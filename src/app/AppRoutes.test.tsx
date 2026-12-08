@@ -23,6 +23,18 @@ function getMainNavigation() {
 }
 
 describe('AppRoutes', () => {
+  it('has Readings as a Study tab', () => {
+    renderAt('/study')
+    expect(screen.getByRole('link', { name: 'Readings' })).toHaveAttribute('href', '/readings')
+  })
+
+  it('has the five main links in order, and Study is active on /readings', () => {
+    renderAt('/readings')
+    const links = within(getMainNavigation()).getAllByRole('link').slice(1) // the logo link comes first
+    expect(links.map((l) => l.textContent)).toEqual(['首Home', '课Courses', '学Study', '典Dictionary', '我Profile'])
+    expect(within(getMainNavigation()).getByRole('link', { name: 'Study' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it.each(NAVIGATION_ITEMS)('route $path shows its page', ({ path, labelKey }) => {
     renderAt(path)
 

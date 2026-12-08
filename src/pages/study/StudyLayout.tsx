@@ -8,6 +8,7 @@ const STUDY_TABS: readonly { path: string; labelKey: MessageKey }[] = [
   { path: '/study/hsk', labelKey: 'study.hsk' },
   { path: '/study/topics', labelKey: 'study.topics' },
   { path: '/study/custom', labelKey: 'study.custom' },
+  { path: '/readings', labelKey: 'nav.readings' },
 ]
 
 /** Study section: My Studies, HSK sets and topic sets. */

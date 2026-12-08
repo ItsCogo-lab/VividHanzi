@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState } from 'react'
+import { Button } from '../../components/ui/Button.tsx'
+import { seededRandom } from '../../lib/random.ts'
+import { t } from '../../i18n/index.ts'
+import type { LessonContent } from '../content/course.ts'
+import { LoadEntries } from '../dictionary/components/LoadEntries.tsx'
+import { useDictionary } from '../dictionary/dictionaryContext.ts'
+import { getStudyItem, listStudyItems } from '../dictionary/studyItem.ts'
+import { useGrammarNotes } from '../grammar/useGrammarNotes.ts'
+import { MeaningResolverContext } from '../meanings/meaningContext.ts'
+import type { MeaningResolver } from '../meanings/resolveMeaning.ts'
+import { canSpeak } from '../speech/speech.ts'
+import { LessonStepView } from './components/LessonStepView.tsx'
+import { WaitForVoices } from './LessonPlayer.tsx'
+import { MIN_QUIZ_QUESTIONS, quizSteps, type LessonStep } from './steps.ts'
+import { useLessonMeanings } from './useLessonMeanings.ts'
+
+type QuizResult = { correct: number; graded: number }
+type Progress = { pos: { chunk: number; index: number; correct: number }; results: QuizResult[]; done: boolean }
+type Chunk = { lesson: LessonContent; count: number }
+
+type QuizPlayerProps = {
+  chunks: Chunk[]
+  /** Called after each chunk; true ends the quiz early. */
+  stopAfter?: (result: QuizResult) => boolean
+  onDone: (results: QuizResult[]) => void
+  onExit: () => void
+}
+
+/** Questions only, one answer each, no retries; never writes progress. */
+export function QuizPlayer(props: QuizPlayerProps) {
+  if (props.chunks.length === 0) return <TooFew onExit={props.onExit} />
+  return <QuizLoader {...props} />
+}
+
+function TooFew({ onExit }: { onExit: () => void }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <p>{t('quiz.tooFew')}</p>
+      <Button variant="secondary" className="self-start" onClick={onExit}>
+        {t('quiz.back')}
+      </Button>
+    </div>
+  )
+}
+
+function QuizLoader(props: QuizPlayerProps) {
+  // shortcut: the merged lesson is only a meaning source, built from the first render's chunks
+  const [merged] = useState<LessonContent>(() => ({
+    ...props.chunks[0]!.lesson,
+    id: 'quiz',
+    words: props.chunks.flatMap((c) => c.lesson.words),
+    meanings: Object.assign({}, ...props.chunks.map((c) => c.lesson.meanings)),
+  }))
+  const meanings = useLessonMeanings(merged)
+  return (
+    <LoadEntries itemIds={merged.words}>
+      <WaitForVoices>
+        <QuizSession {...props} meanings={meanings} />
+      </WaitForVoices>
+    </LoadEntries>
+  )
+}
+
+function QuizSession(props: QuizPlayerProps & { meanings: MeaningResolver }) {
+  const [meanings] = useState(() => props.meanings)
+  return (
+    <MeaningResolverContext value={meanings}>
+      <QuizBody {...props} meanings={meanings} />
+    </MeaningResolverContext>
+  )
+}
+
+function QuizBody({ chunks, stopAfter, onDone, onExit, meanings }: QuizPlayerProps & { meanings: MeaningResolver }) {
+  const dictionary = useDictionary()
+  const grammarNotes = useGrammarNotes()
+  const [parts] = useState<LessonStep[][]>(() => {
+    const pool = listStudyItems(dictionary)
+    const random = seededRandom(Math.floor(Math.random() * 2 ** 31))
+    return chunks.map(({ lesson, count }) =>
+      quizSteps(
+        lesson,
+        { items: (id) => getStudyItem(dictionary, id), grammar: (slug) => grammarNotes.find((n) => n.id === slug), pool, canSpeak: canSpeak(), random, meanings },
+        count,
+      ),
+    )
+  })
+  const total = parts.reduce((sum, part) => sum + part.length, 0)
+  // Chunks with no questions score {0, 0} without being played, so results[i] stays chunk i's
+  const enter = (chunk: number, results: QuizResult[]): Progress => {
+    for (let c = chunk; c < parts.length; c++) {
+      if (parts[c]!.length > 0) return { pos: { chunk: c, index: 0, correct: 0 }, results, done: false }
+      const empty = { correct: 0, graded: 0 }
+      results = [...results, empty]
+      if (stopAfter?.(empty)) break
+    }
+    return { pos: { chunk: parts.length, index: 0, correct: 0 }, results, done: true }
+  }
+  const [{ pos, results, done }, setProgress] = useState<Progress>(() => enter(0, []))
+  // A double tap must not answer the next question too
+  const handled = useRef('')
+
+  const doneOnce = useRef(false)
+  useEffect(() => {
+    if (!done || total < MIN_QUIZ_QUESTIONS || doneOnce.current) return
+    doneOnce.current = true
+    onDone(results)
+  }, [done, total, results, onDone])
+
+  if (total < MIN_QUIZ_QUESTIONS) return <TooFew onExit={onExit} />
+  if (done) return null
+
+  const part = parts[pos.chunk]!
+  const step = part[pos.index]!
+  const key = `${pos.chunk}:${pos.index}`
+  const answer = (correct: boolean, record?: () => void) => {
+    if (handled.current === key) return
+    handled.current = key
+    record?.()
+    const next = { ...pos, correct: pos.correct + (correct ? 1 : 0) }
+    if (pos.index + 1 < part.length) return setProgress({ pos: { ...next, index: pos.index + 1 }, results, done })
+    const result = { correct: next.correct, graded: part.length }
+    setProgress(stopAfter?.(result) ? { pos, results: [...results, result], done: true } : enter(pos.chunk + 1, [...results, result]))
+  }
+  const before = parts.slice(0, pos.chunk).reduce((sum, p) => sum + p.length, 0) + pos.index
+  return (
+    <LessonStepView
+      stepKey={key}
+      step={step}
+      progressText={t('quiz.progress', { current: before + 1, total })}
+      value={before}
+      max={total}
+      onAnswer={answer}
+      onContinue={() => answer(false)}
+      onExit={onExit}
+    />
+  )
+}
