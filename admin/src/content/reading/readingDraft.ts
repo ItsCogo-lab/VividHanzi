@@ -61,9 +61,10 @@ export function draftSentence(chinese: string, index: WordIndex, annotate: Annot
   for (const piece of segmentSentence(chinese, index, readings)) {
     const characters = Array.from(piece.text)
     const pieceReadings = readings.slice(position, position + characters.length)
-    // A lone 儿 right after a hanzi (哪儿, 玩儿) is erhua: the syllable "r", not "ér"
+    // A lone 儿 right after a hanzi could be erhua ("r") or a real syllable ("ér"):
+    // not guessed, the teacher chooses (see pinyinChoices)
     if (piece.text === '儿' && position > 0 && HAN.test(symbols[position - 1]!) && pieceReadings[0] === 'ér') {
-      pieceReadings[0] = 'r'
+      pieceReadings[0] = undefined
     }
     position += characters.length
     if (piece.item) {
@@ -111,6 +112,7 @@ export function draftReading(
 
 /** The full readings of `text` when exactly one character is uncertain: one per candidate. */
 export function pinyinChoices(text: string, annotate: Annotate): string[] {
+  if (text === '儿') return ['r', 'ér']
   const tokens = annotate(text)
   const han = tokens.filter((token) => HAN.test(token.text))
   const uncertain = han.filter((token) => token.uncertain)

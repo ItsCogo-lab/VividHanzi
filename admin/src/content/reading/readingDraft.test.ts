@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { listWords } from '../../../../src/features/dictionary/dictionary.ts'
 import { hskDictionary } from '../../../../src/features/dictionary/hskDictionary.ts'
 import { createDictionaryStore } from '../../../../src/features/dictionary/dictionaryStore.ts'
 import { annotateSentence } from '../../../../src/features/customSets/pinyinEngine.ts'
@@ -46,12 +47,28 @@ describe('draftSentence', () => {
     expect(pinyinChoices('我去银行', annotate)).toEqual([])
     expect(annotate('行')[0]).toMatchObject({ pinyin: 'xíng' })
     expect(pinyinChoices('行', annotate)).toEqual([])
+    expect(pinyinChoices('长长', annotate)).toEqual([])
   })
 
   it('writes erhua as the syllable r and starts with an empty translation', () => {
     const sentence = draftSentence('你去哪儿？', index, annotate)
     expect(sentence.translation).toEqual({ vi: '' })
-    expect(sentence.words.find((word) => word.text === '儿')).toEqual({ text: '儿', pinyin: 'r' })
+    expect(sentence.words.find((word) => word.text === '儿')).toEqual({ text: '儿' })
+    expect(pinyinChoices('儿', annotate)).toEqual(['r', 'ér'])
+  })
+})
+
+describe('erhua', () => {
+  it('keeps ér in a dictionary word like 女儿', () => {
+    const word = draftSentence('女儿', index, annotate).words.find((w) => w.text === '女儿')
+    expect(word?.pinyin).toMatch(/ér$/)
+  })
+
+  it('finds an HSK word whose pinyin ends in r', () => {
+    const entry = listWords(hskDictionary).find((w) => /\sr$|[a-zü]r$/.test(w.pinyin) && w.hanzi.endsWith('儿'))
+    if (!entry) throw new Error('none')
+    const word = draftSentence(entry.hanzi, index, annotate).words.find((w) => w.text === entry.hanzi)
+    expect(word?.pinyin?.split(' ').at(-1)).toBe('r')
   })
 })
 
