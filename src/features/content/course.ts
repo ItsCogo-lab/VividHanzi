@@ -1,0 +1,212 @@
+import { isRecord } from '../../lib/guards.ts'
+import { splitSyllables } from '../../lib/tones.ts'
+import type { StudyItemId } from '../dictionary/studyItem.ts'
+import { isValidSlug, parseLocalizedText } from './localized.ts'
+import { parseReadingContent, validateReading, wordPinyinProblem, type ReadingContent, type ReadingContentWord } from './reading.ts'
+import type { LocalizedText } from './types.ts'
+
+const HAN = /\p{Script=Han}/u
+
+export interface LessonSentence {
+  words: ReadingContentWord[]
+  translation: LocalizedText
+  /** Index of the word used for fill-in-the-blank. */
+  blank?: number
+}
+
+export interface LessonQuestion {
+  prompt: LocalizedText
+  options: LocalizedText[]
+  answer: number
+}
+
+export interface LessonContent {
+  id: string
+  title: LocalizedText
+  words: StudyItemId[]
+  meanings?: Partial<Record<StudyItemId, LocalizedText>>
+  grammar: string[]
+  sentences: LessonSentence[]
+  dialogue: ReadingContent | null
+  questions: LessonQuestion[]
+}
+
+export interface CourseChapter {
+  id: string
+  title: LocalizedText
+  lessons: LessonContent[]
+}
+
+export interface CourseContent {
+  title: LocalizedText
+  description: LocalizedText
+  level: number | null
+  chapters: CourseChapter[]
+}
+
+export function emptyCourse(): CourseContent {
+  return { title: { vi: '' }, description: { vi: '' }, level: null, chapters: [] }
+}
+
+/** Chapters and lessons share one id space: pass the union of both when generating an id. */
+export function newLessonId(existing: ReadonlySet<string>): string {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789'
+  for (;;) {
+    const id = Array.from({ length: 8 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('')
+    if (!existing.has(id)) return id
+  }
+}
+
+function isStudyItemId(value: unknown): value is StudyItemId {
+  return typeof value === 'string' && (value.startsWith('word:') || value.startsWith('char:'))
+}
+
+function parseWord(value: unknown): ReadingContentWord | null {
+  if (!isRecord(value) || typeof value.text !== 'string') return null
+  const word: ReadingContentWord = { text: value.text }
+  if (value.pinyin !== undefined) {
+    if (typeof value.pinyin !== 'string') return null
+    if (value.pinyin !== '') word.pinyin = value.pinyin
+  }
+  if (value.meaning !== undefined) {
+    const meaning = parseLocalizedText(value.meaning)
+    if (!meaning) return null
+    word.meaning = meaning
+  }
+  return word
+}
+
+function parseSentence(value: unknown): LessonSentence | null {
+  if (!isRecord(value) || !Array.isArray(value.words)) return null
+  const translation = parseLocalizedText(value.translation)
+  if (!translation) return null
+  const words = value.words.map(parseWord).filter((word): word is ReadingContentWord => word !== null)
+  const { blank } = value
+  // A dropped word would shift the index, so `blank` only survives when every word did.
+  const hasBlank =
+    words.length === value.words.length && typeof blank === 'number' && Number.isInteger(blank) && blank >= 0 && blank < words.length
+  return { words, translation, ...(hasBlank && { blank }) }
+}
+
+function parseQuestion(value: unknown): LessonQuestion | null {
+  if (!isRecord(value) || !Array.isArray(value.options)) return null
+  const prompt = parseLocalizedText(value.prompt)
+  const options = value.options.map(parseLocalizedText)
+  if (!prompt || options.length < 2 || options.some((option) => option === null)) return null
+  const { answer } = value
+  if (typeof answer !== 'number' || !Number.isInteger(answer) || answer < 0 || answer >= options.length) return null
+  // Two options with the same text would both be correct.
+  const texts = (options as LocalizedText[]).map((option) => option.vi.trim().toLowerCase())
+  if (new Set(texts).size !== texts.length) return null
+  return { prompt, options: options as LocalizedText[], answer }
+}
+
+function parseLesson(value: unknown): LessonContent | null {
+  if (!isRecord(value) || typeof value.id !== 'string') return null
+  const title = parseLocalizedText(value.title)
+  if (!title) return null
+  const list = (items: unknown) => (Array.isArray(items) ? items : [])
+  const dialogue = parseReadingContent(value.dialogue)
+  const meanings: Partial<Record<StudyItemId, LocalizedText>> = {}
+  let hasMeanings = false
+  if (isRecord(value.meanings)) {
+    for (const [id, text] of Object.entries(value.meanings)) {
+      const meaning = parseLocalizedText(text)
+      if (isStudyItemId(id) && meaning) {
+        meanings[id] = meaning
+        hasMeanings = true
+      }
+    }
+  }
+  return {
+    id: value.id,
+    title,
+    words: [...new Set(list(value.words).filter(isStudyItemId))],
+    ...(hasMeanings && { meanings }),
+    grammar: list(value.grammar).filter((slug): slug is string => typeof slug === 'string' && isValidSlug(slug)),
+    sentences: list(value.sentences).map(parseSentence).filter((s): s is LessonSentence => s !== null),
+    dialogue,
+    questions: list(value.questions).map(parseQuestion).filter((q): q is LessonQuestion => q !== null),
+  }
+}
+
+function parseChapter(value: unknown, ids: Set<string>): CourseChapter | null {
+  if (!isRecord(value) || typeof value.id !== 'string' || ids.has(value.id)) return null
+  const title = parseLocalizedText(value.title)
+  if (!title) return null
+  ids.add(value.id)
+  const lessons: LessonContent[] = []
+  for (const raw of Array.isArray(value.lessons) ? value.lessons : []) {
+    const lesson = parseLesson(raw)
+    if (!lesson || ids.has(lesson.id)) continue
+    ids.add(lesson.id)
+    lessons.push(lesson)
+  }
+  return { id: value.id, title, lessons }
+}
+
+/** Structure only: never rejects content for a missing `vi`. Malformed or duplicate chapters, lessons and questions are dropped. */
+export function parseCourseContent(data: unknown): CourseContent | null {
+  if (!isRecord(data) || !Array.isArray(data.chapters)) return null
+  const title = parseLocalizedText(data.title)
+  if (!title) return null
+  const ids = new Set<string>()
+  const chapters: CourseChapter[] = []
+  for (const raw of data.chapters) {
+    const chapter = parseChapter(raw, ids)
+    if (chapter) chapters.push(chapter)
+  }
+  const { level } = data
+  return {
+    title,
+    description: parseLocalizedText(data.description) ?? { vi: '' },
+    level: typeof level === 'number' && Number.isInteger(level) && level >= 1 && level <= 6 ? level : null,
+    chapters,
+  }
+}
+
+function noVi(text: LocalizedText | undefined): boolean {
+  return text === undefined || text.vi.trim() === ''
+}
+
+function pinyinError(word: ReadingContentWord): string | null {
+  const problem = wordPinyinProblem(word)
+  if (problem === 'missing') return `"${word.text}" thiếu pinyin`
+  if (problem === 'mismatch') {
+    const hanzi = Array.from(word.text).filter((character) => HAN.test(character)).length
+    return `"${word.text}" có ${hanzi} chữ Hán nhưng pinyin có ${splitSyllables(word.pinyin ?? '').length} âm tiết`
+  }
+  return null
+}
+
+export function validateCourse(content: CourseContent): { errors: string[]; warnings: string[] } {
+  const errors: string[] = []
+  let noMeaning = 0
+  if (noVi(content.title)) errors.push('Thiếu tên khoá học tiếng Việt')
+  if (content.chapters.length === 0) errors.push('Cần ít nhất một chương')
+  content.chapters.forEach((chapter, ci) => {
+    const c = ci + 1
+    if (noVi(chapter.title)) errors.push(`Chương ${c} thiếu tên tiếng Việt`)
+    if (chapter.lessons.length === 0) errors.push(`Chương ${c} chưa có bài nào`)
+    chapter.lessons.forEach((lesson, li) => {
+      const at = `Chương ${c} bài ${li + 1}`
+      if (noVi(lesson.title)) errors.push(`${at} thiếu tên tiếng Việt`)
+      if (lesson.words.length === 0) errors.push(`${at} chưa có từ mới nào`)
+      noMeaning += new Set(lesson.words.filter((id) => noVi(lesson.meanings?.[id]))).size
+      lesson.sentences.forEach((sentence, si) => {
+        if (noVi(sentence.translation)) errors.push(`${at} câu mẫu ${si + 1} thiếu bản dịch tiếng Việt`)
+        for (const word of sentence.words) {
+          const problem = pinyinError(word)
+          if (problem) errors.push(`${at} câu mẫu ${si + 1}: ${problem}`)
+        }
+      })
+      lesson.questions.forEach((question, qi) => {
+        if (noVi(question.prompt) || question.options.some(noVi)) errors.push(`${at} câu hỏi ${qi + 1} thiếu nội dung tiếng Việt`)
+      })
+      if (lesson.dialogue) {
+        for (const error of validateReading(lesson.dialogue).errors) errors.push(`${at} hội thoại: ${error}`)
+      }
+    })
+  })
+  return { errors, warnings: noMeaning > 0 ? [`${noMeaning} từ chưa có nghĩa tiếng Việt`] : [] }
+}

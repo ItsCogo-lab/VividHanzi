@@ -86,7 +86,7 @@ function sharesMeaning(a: StudyItem, b: StudyItem): boolean {
   return [...getGlosses(b)].some((gloss) => glossesOfA.has(gloss))
 }
 
-function sharesReading(a: StudyItem, b: StudyItem): boolean {
+export function sharesReading(a: StudyItem, b: StudyItem): boolean {
   const key = (pinyin: string) => pinyin.toLowerCase().replace(/\s+/g, '')
   const readingsOfA = new Set(getReadings(a).map(key))
   return getReadings(b).some((reading) => readingsOfA.has(key(reading)))

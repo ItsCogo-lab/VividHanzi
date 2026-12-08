@@ -107,3 +107,19 @@
 
 - Không có giao diện trong kế hoạch này (màn học bài: kế hoạch 3; trang khoá học/lộ trình: kế hoạch 4; trình soạn admin: kế hoạch 5).
 - Sau khi merge, chủ dự án chạy `npx supabase db push --remote` để project thật nhận migration `20261211000001`.
+
+---
+
+## Kết quả và việc chuyển sang kế hoạch sau
+
+Đã làm xong 5 task + sửa sau review: nghe-và-chọn loại chữ đồng âm (他/她); xếp câu loại ô nhiễu chồng lên câu, bản nghe không có ô nhiễu; câu hỏi có hai phương án trùng bị bỏ; từ mới trùng bị gộp; điền chỗ trống chỉ với từ toàn chữ Hán; giọng đọc ưu tiên phổ thông (zh-CN > zh-TW/cmn > zh-* > zh-HK/yue). Thứ tự giữ khi cắt còn 15 bước: giới thiệu từ → hội thoại + đọc hiểu → ngữ pháp + bài điền của nó → viết chữ + bài xếp câu đầu → các bài xếp câu khác → luyện từ.
+
+**Ràng buộc cho kế hoạch 3 (màn học bài):**
+- Học tiếp: lưu `{ lessonId, step, seed }` **kèm dấu vân tay** (có giọng đọc hay không + số bước theo loại); dựng lại không khớp → bắt đầu lại bài.
+- Chờ giọng đọc tối đa ~1 giây (`voiceschanged`) trước khi dựng bước — Chrome trả danh sách rỗng ở lần gọi đầu.
+- `lesson.meanings` phải vào bộ chọn nghĩa (coi bài như một bộ) qua một adapter; nếu không, chọn nghĩa hiện nghĩa từ điển thay vì nghĩa giáo viên.
+- Bài > 15 từ mới vẫn vượt 15 bước (giữ mọi bước giới thiệu từ); bài ≥ ~11 từ có thể mất bước viết.
+
+**Cho kế hoạch 5 (trình soạn):** ẩn phần câu hỏi riêng của hội thoại — nguồn câu hỏi là `lesson.questions`.
+
+**Sau khi merge:** `npx supabase db push --remote` để project thật nhận migration `20261211000001`.

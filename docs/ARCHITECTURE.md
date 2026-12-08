@@ -658,12 +658,15 @@ synced across devices.
 - The localStorage keys (`hanzivocab.*`, and `hanzivocab.sync` for the
   sync state) keep the app's old name.
 
-### Audio (future, outside the MVP)
+### Audio
 
-Planned idea: a `speak(text)` interface implemented with the browser's Web Speech API
-(`speechSynthesis`, `zh-CN` voice): free and serverless. Limitation: it depends on
-the voices installed on the system. Since the whole app uses the interface, it
-can later be swapped for recorded audio without touching the components.
+`src/features/speech/speech.ts` exposes `speak(text, { rate? })` and `canSpeak()`,
+built on the browser's Web Speech API (`speechSynthesis`): free and serverless. It
+picks a `zh-CN` voice, else any `zh-*` voice (`pickChineseVoice`); `canSpeak()` is
+false when there is no `speechSynthesis` or no Chinese voice, and `speak` then does
+nothing. `SLOW_RATE` (0.6) is the slow-reading rate. Limitation: it depends on the
+voices installed on the device. Since the app only uses this interface, it can
+later be swapped for recorded audio without touching the components.
 
 ### Internationalization
 

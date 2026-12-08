@@ -1,0 +1,109 @@
+import type { RandomFn } from '../../lib/random.ts'
+import type { LessonContent } from '../content/course.ts'
+import type { ReadingContent } from '../content/reading.ts'
+import type { StudyItem, StudyItemId } from '../dictionary/studyItem.ts'
+import type { GrammarNote } from '../grammar/types.ts'
+import type { MeaningResolver } from '../meanings/resolveMeaning.ts'
+import { meaningChoiceDefinition } from '../practice/choiceExercises.ts'
+import { matchMeaningDefinition } from '../practice/matchExercises.ts'
+import type { Exercise } from '../practice/types.ts'
+import { buildFillBlank, buildListenChoice, buildSentenceOrder } from './exercises.ts'
+import type { LessonExercise } from './types.ts'
+
+export type LessonStep =
+  | { kind: 'intro'; item: StudyItem }
+  | { kind: 'grammar'; note: GrammarNote }
+  | { kind: 'practice'; exercise: Exercise }
+  | { kind: 'lesson'; exercise: LessonExercise }
+  | { kind: 'writing'; item: StudyItem }
+  | { kind: 'dialogue'; reading: ReadingContent }
+
+export interface LessonStepDeps {
+  items: (id: StudyItemId) => StudyItem | undefined
+  grammar: (slug: string) => GrammarNote | undefined
+  pool: readonly StudyItem[]
+  canSpeak: boolean
+  random: RandomFn
+  meanings: MeaningResolver
+}
+
+const MAX_STEPS = 15
+const MATCH_EVERY = 3
+const MAX_LISTEN_ORDERS = 2
+const HAN = /\p{Script=Han}/u
+
+/** Lower is kept first. Intros are never dropped; teacher-written content outranks per-word drills. */
+const RANK = { intro: 0, teacher: 1, grammar: 2, writing: 3, order: 4, drill: 5 } as const
+
+export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): LessonStep[] {
+  const { pool, canSpeak, random, meanings } = deps
+  const words = lesson.words.flatMap((id) => deps.items(id) ?? [])
+  const hanzi = words.map((item) => item.entry.hanzi)
+  const steps: LessonStep[] = []
+  const ranks: number[] = []
+  const add = (step: LessonStep, rank: number) => {
+    steps.push(step)
+    ranks.push(rank)
+  }
+  const lessonStep = (exercise: LessonExercise | null, rank: number) => {
+    if (exercise) add({ kind: 'lesson', exercise }, rank)
+  }
+
+  words.forEach((item, index) => {
+    add({ kind: 'intro', item }, RANK.intro)
+    const practice = (): LessonStep | null =>
+      meaningChoiceDefinition.canBuild(item, pool)
+        ? { kind: 'practice', exercise: meaningChoiceDefinition.build(item, pool, random, meanings) }
+        : null
+    const listen = (): LessonStep | null => {
+      const exercise = canSpeak ? buildListenChoice(item, pool, random) : null
+      return exercise && { kind: 'lesson', exercise }
+    }
+    // Alternate meaning and listening; the other one is the fallback.
+    const [first, second] = canSpeak && index % 2 === 1 ? [listen, practice] : [practice, listen]
+    const step = first() ?? second()
+    if (step) add(step, RANK.drill)
+    if ((index + 1) % MATCH_EVERY === 0 && matchMeaningDefinition.canBuild(item, pool)) {
+      add({ kind: 'practice', exercise: matchMeaningDefinition.build(item, pool, random, meanings) }, RANK.drill)
+    }
+  })
+
+  const usedBlank = new Set<number>()
+  for (const slug of lesson.grammar) {
+    const note = deps.grammar(slug)
+    if (!note) continue
+    add({ kind: 'grammar', note }, RANK.grammar)
+    for (const [i, sentence] of lesson.sentences.entries()) {
+      if (sentence.blank === undefined || usedBlank.has(i)) continue
+      const exercise = buildFillBlank(sentence, hanzi, random)
+      if (!exercise) continue
+      usedBlank.add(i)
+      lessonStep(exercise, RANK.grammar)
+      break
+    }
+  }
+
+  let hasRead = false
+  lesson.sentences.forEach((sentence, i) => {
+    const read = buildSentenceOrder(sentence, hanzi, random, false)
+    lessonStep(read, read && !hasRead ? RANK.writing : RANK.order)
+    if (read) hasRead = true
+    // No distractor tiles by ear: 他 and 她 sound the same.
+    if (canSpeak && i < MAX_LISTEN_ORDERS) lessonStep(buildSentenceOrder(sentence, [], random, true), RANK.order)
+  })
+
+  const writing = words.find((item) => HAN.test(item.entry.hanzi))
+  if (writing) add({ kind: 'writing', item: writing }, RANK.writing)
+  if (lesson.dialogue) add({ kind: 'dialogue', reading: lesson.dialogue }, RANK.teacher)
+  for (const question of lesson.questions) lessonStep({ type: 'comprehension', question }, RANK.teacher)
+
+  // Keep by priority (stable, so later exercises go first), then show in generated order.
+  const keep = new Set<number>()
+  ranks
+    .map((priority, index) => ({ index, priority }))
+    .sort((a, b) => a.priority - b.priority || a.index - b.index)
+    .forEach(({ index, priority }) => {
+      if (priority === 0 || keep.size < MAX_STEPS) keep.add(index)
+    })
+  return steps.filter((_, index) => keep.has(index))
+}
