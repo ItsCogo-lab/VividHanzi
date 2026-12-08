@@ -7,7 +7,7 @@ import { ExportData } from '../features/export/components/ExportData.tsx'
 import { InstallSetting } from '../features/install/components/InstallSetting.tsx'
 import { ToneLegend } from '../features/dictionary/components/ToneLegend.tsx'
 import { useProgress } from '../features/progress/progressContext.ts'
-import { DAILY_GOAL_OPTIONS, SESSION_SIZE_OPTIONS } from '../features/settings/settings.ts'
+import { DAILY_GOAL_OPTIONS, saveSettings, SESSION_SIZE_OPTIONS } from '../features/settings/settings.ts'
 import { ExerciseTypesChoice } from '../features/settings/components/ExerciseTypesChoice.tsx'
 import { useSettings } from '../features/settings/settingsContext.ts'
 import { THEME_OPTIONS } from '../features/settings/theme.ts'
@@ -69,6 +69,7 @@ export function SettingsPage() {
         <SettingsSection title={t('settings.appearance')}>
           <div className="flex flex-col gap-4">
             <ThemeSetting />
+            <UiLanguageSetting />
             <MeaningLanguageSetting />
           </div>
         </SettingsSection>
@@ -294,6 +295,35 @@ const MEANING_LANGUAGE_OPTIONS = [
   { value: 'vi', label: 'Tiếng Việt' },
   { value: 'en', label: 'English' },
 ] as const
+
+function UiLanguageSetting() {
+  const { settings, updateSettings } = useSettings()
+  return (
+    <fieldset>
+      <legend className="mb-2 text-ink-muted">{t('settings.uiLanguage')}</legend>
+      <div className="flex flex-wrap gap-2">
+        {MEANING_LANGUAGE_OPTIONS.map(({ value, label }) => (
+          <label key={value} className={SEGMENTED_OPTION_CLASSES}>
+            <input
+              type="radio"
+              name="uiLanguage"
+              value={value}
+              checked={settings.uiLanguage === value}
+              onChange={() => {
+                updateSettings({ uiLanguage: value })
+                // The provider saves in an effect, which would run after the reload
+                saveSettings({ ...settings, uiLanguage: value })
+                window.location.reload()
+              }}
+              className="sr-only"
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
 
 function MeaningLanguageSetting() {
   const { settings, updateSettings } = useSettings()

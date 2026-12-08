@@ -400,6 +400,7 @@ export const vi: Record<MessageKey, string> = {
   'settings.themeLight': 'Sáng',
   'settings.themeDark': 'Tối',
   'settings.themeHint': 'Theo hệ thống sẽ dùng chế độ sáng hoặc tối của thiết bị bạn.',
+  'settings.uiLanguage': 'Ngôn ngữ giao diện',
   'settings.meaningLanguage': 'Ngôn ngữ của nghĩa',
   'settings.meaningLanguageHint': 'Dùng cho thẻ ghi nhớ, bài kiểm tra và danh sách từ. Từ điển vẫn bằng tiếng Anh.',
   'settings.app': 'Ứng dụng',

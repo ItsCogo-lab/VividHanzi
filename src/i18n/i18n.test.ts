@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { en } from './en.ts'
 import { vi } from './vi.ts'
-import { formatDate, formatPercent, formatShortDay, t } from './index.ts'
+import { formatDate, formatPercent, formatShortDay, setUiLocale, t } from './index.ts'
 
 describe('t', () => {
   it("returns a key's English text", () => {
@@ -23,6 +23,17 @@ describe('t', () => {
     for (const text of Object.values(messages)) {
       expect(text.trim()).not.toBe('')
     }
+  })
+})
+
+describe('Vietnamese locale', () => {
+  afterEach(() => setUiLocale('en'))
+
+  it('switches t and the formats to Vietnamese', () => {
+    setUiLocale('vi')
+    expect(t('nav.study')).toBe(vi['nav.study'])
+    expect(formatPercent(0.756)).toBe('76%')
+    expect(formatDate(new Date(2026, 8, 28))).toBe(new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(new Date(2026, 8, 28)))
   })
 })
 

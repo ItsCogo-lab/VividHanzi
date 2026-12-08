@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS, defaultMeaningLanguage, isSessionSize, loadSettings, 
 describe('saveSettings / loadSettings', () => {
   it('saves and loads settings', () => {
     const storage = memoryStorage()
-    const settings = { sessionSize: 20, dailyGoal: 50, toneColors: false, toneNumbers: true, exerciseTypes: ['pinyin-choice', 'writing'], theme: 'dark', hskLevel: 3, meaningLanguage: 'vi' } as const
+    const settings = { sessionSize: 20, dailyGoal: 50, toneColors: false, toneNumbers: true, exerciseTypes: ['pinyin-choice', 'writing'], theme: 'dark', hskLevel: 3, meaningLanguage: 'vi', uiLanguage: 'vi' } as const
     saveSettings(settings, storage)
 
     expect(loadSettings(storage)).toEqual(settings)
@@ -18,7 +18,7 @@ describe('saveSettings / loadSettings', () => {
 
   it('settings saved before tones existed take the default values', () => {
     const storage = memoryStorage({ 'hanzivocab.settings': JSON.stringify({ version: 1, sessionSize: 5 }) })
-    expect(loadSettings(storage)).toEqual({ sessionSize: 5, dailyGoal: 20, toneColors: true, toneNumbers: false, exerciseTypes: EXERCISE_TYPES, theme: 'system', hskLevel: null, meaningLanguage: 'en' })
+    expect(loadSettings(storage)).toEqual({ sessionSize: 5, dailyGoal: 20, toneColors: true, toneNumbers: false, exerciseTypes: EXERCISE_TYPES, theme: 'system', hskLevel: null, meaningLanguage: 'en', uiLanguage: 'en' })
   })
 
   it('ignores invalid values', () => {
@@ -75,5 +75,16 @@ describe('meaning language', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('uiLanguage', () => {
+  const saved = (value: string) => memoryStorage({ 'hanzivocab.settings': JSON.stringify({ version: 1, uiLanguage: value }) })
+
+  it('defaults to the browser language, and a saved choice wins', () => {
+    expect(loadSettings(memoryStorage(), ['vi-VN']).uiLanguage).toBe('vi')
+    expect(loadSettings(memoryStorage(), ['en']).uiLanguage).toBe('en')
+    expect(loadSettings(saved('en'), ['vi']).uiLanguage).toBe('en')
+    expect(loadSettings(saved('fr'), ['vi']).uiLanguage).toBe('vi')
   })
 })
