@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import { seededRandom } from '../../lib/random.ts'
+import type { LessonContent, LessonSentence } from '../content/course.ts'
+import type { StudyItem, StudyItemId } from '../dictionary/studyItem.ts'
+import type { GrammarNote } from '../grammar/types.ts'
+import { dictionaryMeanings } from '../meanings/resolveMeaning.ts'
+import { buildLessonSteps, type LessonStep } from './steps.ts'
+
+const WORDS: [string, string, string, string][] = [
+  ['a', '他', 'tā', 'he'], ['b', '爱', 'ài', 'love'], ['c', '吃', 'chī', 'eat'], ['d', '大', 'dà', 'big'],
+  ['e', '好', 'hǎo', 'good'], ['f', '书', 'shū', 'book'], ['g', '水', 'shuǐ', 'water'], ['h', '茶', 'chá', 'tea'],
+  ['i', '狗', 'gǒu', 'dog'], ['j', '猫', 'māo', 'cat'], ['k', '山', 'shān', 'mountain'], ['l', '花', 'huā', 'flower'],
+]
+const items = new Map<string, StudyItem>(
+  WORDS.map(([id, hanzi, pinyin, meaning]) => [
+    `word:${id}`,
+    { kind: 'word', entry: { id, hanzi, pinyin, meanings: { en: [meaning] } } } as unknown as StudyItem,
+  ]),
+)
+const pool = [...items.values()]
+const ids = (n: number) => WORDS.slice(0, n).map(([id]) => `word:${id}` as StudyItemId)
+
+const sentence = (texts: string[], blank?: number): LessonSentence => ({
+  words: texts.map((text) => ({ text })),
+  translation: { vi: 'x' },
+  ...(blank === undefined ? {} : { blank }),
+})
+const note = { id: 'g1', title: 'g' } as unknown as GrammarNote
+
+const full: LessonContent = {
+  id: 'l1',
+  title: { vi: 't' },
+  words: ids(6),
+  grammar: ['g1', 'missing'],
+  sentences: [sentence(['他', '爱', '吃', '。'], 1), sentence(['他', '大']), sentence(['好', '书'])],
+  dialogue: { title: { words: [], translation: { vi: '' } }, level: null, tags: [], paragraphs: [], questions: [], vocabulary: [] },
+  questions: [{ prompt: { vi: 'q' }, options: [{ vi: 'a' }, { vi: 'b' }], answer: 0 }],
+}
+
+const run = (lesson: LessonContent, canSpeak = true, seed = 1): LessonStep[] =>
+  buildLessonSteps(lesson, {
+    items: (id) => items.get(id),
+    grammar: (slug) => (slug === 'g1' ? note : undefined),
+    pool,
+    canSpeak,
+    random: seededRandom(seed),
+    meanings: dictionaryMeanings,
+  })
+const kinds = (steps: LessonStep[]) => new Set(steps.map((s) => s.kind))
+const lessonTypes = (steps: LessonStep[]) =>
+  steps.flatMap((s) => (s.kind === 'lesson' ? [s.exercise.type] : s.kind === 'practice' ? [s.exercise.type] : []))
+
+describe('buildLessonSteps', () => {
+  it('is deterministic for the same seed', () => {
+    expect(run(full, true, 7)).toEqual(run(full, true, 7))
+  })
+  it('builds every kind of step, at most 15, keeping every intro', () => {
+    const steps = run({ ...full, words: ids(3), sentences: full.sentences.slice(0, 1) })
+    expect(steps.length).toBeLessThanOrEqual(15)
+    expect(steps.filter((s) => s.kind === 'intro')).toHaveLength(3)
+    expect(run(full).filter((s) => s.kind === 'intro')).toHaveLength(6)
+    expect(run(full).length).toBe(15)
+    for (const kind of ['intro', 'grammar', 'practice', 'lesson', 'writing', 'dialogue']) expect(kinds(steps)).toContain(kind)
+  })
+  it('keeps the dialogue and grammar before dropping exercises', () => {
+    const steps = run({ ...full, words: ids(12) })
+    expect(steps).toHaveLength(15)
+    expect(kinds(steps)).toContain('dialogue')
+    expect(kinds(steps)).toContain('grammar')
+  })
+  it('keeps all intros when they alone exceed 15', () => {
+    const many = { ...full, words: [...ids(12), ...ids(12)] }
+    expect(run(many).filter((s) => s.kind === 'intro').length).toBe(24)
+  })
+  it('has no listening step when canSpeak is false', () => {
+    const steps = run(full, false)
+    expect(lessonTypes(steps)).not.toContain('listen-choice')
+    expect(steps.some((s) => s.kind === 'lesson' && s.exercise.type === 'sentence-order' && s.exercise.listen)).toBe(false)
+  })
+  it('gives at least one step for a lesson with only words', () => {
+    const steps = run({ ...full, grammar: [], sentences: [], dialogue: null, questions: [], words: ids(1) })
+    expect(steps.length).toBeGreaterThanOrEqual(1)
+  })
+  it('skips unknown grammar slugs and words missing from the dictionary', () => {
+    const steps = run({ ...full, words: ['word:zzz' as StudyItemId, ...ids(2)] })
+    expect(steps.filter((s) => s.kind === 'grammar')).toHaveLength(1)
+    expect(steps.filter((s) => s.kind === 'intro')).toHaveLength(2)
+  })
+})
