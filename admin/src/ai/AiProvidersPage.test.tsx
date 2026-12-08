@@ -52,6 +52,29 @@ describe('AiProvidersPage', () => {
     )
   })
 
+  it('edits a provider: sends an update with its id and shows the new model', async () => {
+    const user = userEvent.setup()
+    const updates: unknown[][] = []
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider] } })
+    const from = fake.from.bind(fake) as unknown as (t: string) => object
+    fake.from = ((table: string) =>
+      Object.assign(from(table), {
+        update: (v: unknown) => ({ eq: async (c: string, id: string) => (updates.push([v, c, id]), { error: null }) }),
+      })) as unknown as typeof fake.from
+    renderAdmin('/ai', fake)
+    await user.click(await screen.findByRole('button', { name: 'Sửa' }))
+    expect(screen.getByRole('button', { name: 'Huỷ' })).toBeInTheDocument()
+    const model = screen.getByLabelText('Model')
+    await user.clear(model)
+    await user.type(model, 'gpt-5')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() =>
+      expect(JSON.stringify(updates)).toBe(
+        JSON.stringify([[{ name: 'OpenAI', base_url: provider.base_url, model: 'gpt-5', key_secret: 'AI_KEY_OPENAI' }, 'id', 'p1']]),
+      ),
+    )
+  })
+
   it('blocks a bad secret name on the client', async () => {
     const user = userEvent.setup()
     const { inserted } = setup()
@@ -68,6 +91,13 @@ describe('AiProvidersPage', () => {
   it('hides the AI menu from teachers and turns them away', async () => {
     setup('teacher')
     expect(await screen.findByText(text.noAccess)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'AI' })).not.toBeInTheDocument()
+  })
+
+  it('shows no AI link to a teacher on a normal page', async () => {
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'teacher' })
+    renderAdmin('/', fake)
+    expect(await screen.findByRole('link', { name: text.navDashboard })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'AI' })).not.toBeInTheDocument()
   })
 })

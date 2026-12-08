@@ -24,6 +24,7 @@ export function AiProvidersPage() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [actionFailed, setActionFailed] = useState(false)
   const [form, setForm] = useState(EMPTY)
+  const [editingId, setEditingId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!client) return
@@ -96,6 +97,15 @@ export function AiProvidersPage() {
                   ) : (
                     <Button onClick={() => void act(() => setActiveAiProvider(client, p.id))}>{text.ai.activate}</Button>
                   )}
+                  <Button
+                    className="ml-2"
+                    onClick={() => {
+                      setEditingId(p.id)
+                      setForm({ name: p.name, base_url: p.base_url, model: p.model, key_secret: p.key_secret })
+                    }}
+                  >
+                    {text.ai.edit}
+                  </Button>
                   <Button className="ml-2" onClick={() => void act(() => deleteAiProvider(client, p.id))}>
                     {text.ai.delete}
                   </Button>
@@ -110,9 +120,14 @@ export function AiProvidersPage() {
         onSubmit={(event) => {
           event.preventDefault()
           if (!complete) return
-          void act(() => saveAiProvider(client, form)).then((ok) => ok && setForm(EMPTY))
+          void act(() => saveAiProvider(client, editingId ? { ...form, id: editingId } : form)).then((ok) => {
+            if (!ok) return
+            setForm(EMPTY)
+            setEditingId(null)
+          })
         }}
       >
+        {editingId && <p className="font-medium">{text.ai.editing}</p>}
         {field('name', text.ai.name)}
         {field('base_url', text.ai.baseUrl)}
         {field('model', text.ai.model)}
@@ -122,10 +137,20 @@ export function AiProvidersPage() {
             {text.ai.keySecretInvalid}
           </p>
         )}
-        <div>
+        <div className="flex gap-3">
           <Button type="submit" variant="primary" disabled={!complete}>
             {text.ai.save}
           </Button>
+          {editingId && (
+            <Button
+              onClick={() => {
+                setEditingId(null)
+                setForm(EMPTY)
+              }}
+            >
+              {text.ai.cancel}
+            </Button>
+          )}
         </div>
       </form>
       <p className="mt-6 text-sm text-ink-muted">

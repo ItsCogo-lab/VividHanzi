@@ -14,8 +14,8 @@ function renderButton(n: number, handlers: Array<(items: { id: string }[]) => { 
   fake.functions.invoke = (async (_n: string, o: { body: { items: { id: string }[] } }) => handlers[call++]!(o.body.items)) as typeof fake.functions.invoke
   const auth = { status: 'ready', client: fake, userId: 'me', email: 'e', role: 'teacher' } as unknown as AdminAuthValue
   const wrap = ({ children }: { children: ReactNode }) => <AdminAuthContext value={auth}>{children}</AdminAuthContext>
-  render(<AiFillButton kind="reading" blanks={blanks(n)} onResults={onResults} />, { wrapper: wrap })
-  return { calls: () => call }
+  const { unmount } = render(<AiFillButton kind="reading" blanks={blanks(n)} onResults={onResults} />, { wrapper: wrap })
+  return { calls: () => call, unmount }
 }
 const ok = (items: { id: string }[]) => ({ data: { items: items.map((i) => ({ id: i.id, vi: 'x' })) } })
 const failWith = (code: string) => () => ({ error: Object.assign(new Error('x'), { context: new Response(JSON.stringify({ error: code }), { status: 429 }) }) })
@@ -37,6 +37,25 @@ describe('AiFillButton', () => {
     expect(calls()).toBe(2)
     expect(screen.getByRole('status')).toHaveTextContent('Đã điền 200/450 ô')
     expect(screen.getByRole('button', { name: 'AI điền giúp' })).toBeEnabled()
+  })
+
+  it.each([['missing_key', 'Nhà cung cấp AI đang dùng chưa có khoá.'], ['server_error', 'AI đang lỗi, thử lại sau.']])('shows the message for %s', async (code, message) => {
+    const user = userEvent.setup()
+    renderButton(3, [failWith(code)])
+    await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  })
+
+  it('stops calling the AI once unmounted', async () => {
+    const user = userEvent.setup()
+    let release: (v: { data: unknown }) => void = () => {}
+    const pending = new Promise<{ data: unknown }>((r) => (release = r))
+    const { calls, unmount } = renderButton(450, [() => pending as never, ok])
+    await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+    unmount()
+    release({ data: { items: [] } })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(calls()).toBe(1)
   })
 
   it('says AI is not configured', async () => {

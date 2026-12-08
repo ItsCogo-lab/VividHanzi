@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../src/components/ui/Button.tsx'
 import type { AiFillItem, AiFillKind } from '../../../supabase/functions/ai-fill/request.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
@@ -25,6 +25,13 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
   const [running, setRunning] = useState(false)
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   if (auth.status !== 'ready') return null
   const client = auth.client
 
@@ -36,13 +43,16 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
     setProgress(text.ai.progress(0, total))
     try {
       for (const batch of chunkItems(blanks)) {
-        filled += onResults(await callAiFill(client, kind, batch))
+        if (!mounted.current) return
+        const results = await callAiFill(client, kind, batch)
+        if (!mounted.current) return
+        filled += onResults(results)
         setProgress(text.ai.progress(filled, total))
       }
     } catch (e) {
-      setError(message(e))
+      if (mounted.current) setError(message(e))
     } finally {
-      setRunning(false)
+      if (mounted.current) setRunning(false)
     }
   }
 
