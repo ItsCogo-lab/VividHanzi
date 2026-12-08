@@ -52,3 +52,22 @@ describe('isAllowedKeySecret', () => {
     expect(isAllowedKeySecret('XAI_KEY_A')).toBe(false)
   })
 })
+
+describe('grammar requests', () => {
+  it('accepts kind grammar and an en text up to the limit', () => {
+    expect(req([{ id: 'title', zh: '把', en: 'The 把 construction' }], 'grammar')).toEqual({
+      ok: true, kind: 'grammar', items: [{ id: 'title', zh: '把', en: 'The 把 construction' }],
+    })
+    expect(req([{ id: 'e', zh: '把', en: 'x'.repeat(LIMITS.en) }], 'grammar')).toMatchObject({ ok: true })
+  })
+
+  it('rejects an en text over the limit or of the wrong type', () => {
+    expect(req([{ id: 'e', zh: '把', en: 'x'.repeat(LIMITS.en + 1) }], 'grammar')).toEqual(bad)
+    expect(req([{ id: 'e', zh: '把', en: 3 }], 'grammar')).toEqual(bad)
+  })
+
+  it('counts en in the total size', () => {
+    const items = Array.from({ length: 41 }, (_, i) => ({ id: `e${i}`, zh: '把', en: 'x'.repeat(LIMITS.en - 1) }))
+    expect(req(items, 'grammar')).toEqual(bad)
+  })
+})

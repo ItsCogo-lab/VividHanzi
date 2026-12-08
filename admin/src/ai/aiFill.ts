@@ -1,3 +1,4 @@
+import type { GrammarContent, GrammarContentExample } from '../../../src/features/content/grammar.ts'
 import type { StudyItemId } from '../../../src/features/dictionary/studyItem.ts'
 import type { ReadingContent, ReadingContentSentence } from '../../../src/features/content/reading.ts'
 import type { TopicSetContent } from '../../../src/features/content/topicSet.ts'
@@ -124,4 +125,40 @@ export function chunkItems(items: AiFillItem[]): AiFillItem[][] {
   }
   if (batch.length > 0) batches.push(batch)
   return batches
+}
+
+type GrammarFillState = { fields: GrammarContent; examples: { key: string; example: GrammarContentExample }[] }
+
+/** Blank Vietnamese title/explanation (translated from their English) and example translations. */
+export function grammarBlanks({ fields, examples }: GrammarFillState): AiFillItem[] {
+  const items: AiFillItem[] = []
+  const word = fields.word.trim()
+  for (const id of ['title', 'explanation'] as const) {
+    const en = fields[id].en?.trim()
+    if (word && word.length <= LIMITS.zh && en && en.length <= LIMITS.en && isBlank(fields[id].vi)) items.push({ id, zh: word, en })
+  }
+  for (const { key, example } of examples) {
+    const zh = example.zh.trim()
+    if (!zh || zh.length > LIMITS.zh || !isBlank(example.translation.vi)) continue
+    const en = example.translation.en?.trim()
+    items.push({ id: `ex:${key}`, zh, ...(en && en.length <= LIMITS.en ? { en } : {}) })
+  }
+  return items
+}
+
+export function applyGrammarFill(state: GrammarFillState, results: AiFillResult[]): { state: GrammarFillState; filled: number } {
+  let { fields, examples } = state
+  const filled = applyEach(results, (id, vi) => {
+    if (id === 'title' || id === 'explanation') {
+      if (!isBlank(fields[id].vi)) return false
+      fields = { ...fields, [id]: { ...fields[id], vi } }
+      return true
+    }
+    const key = id.startsWith('ex:') ? id.slice(3) : undefined
+    const target = examples.find((e) => e.key === key)
+    if (!target || !isBlank(target.example.translation.vi)) return false
+    examples = examples.map((e) => (e === target ? { ...e, example: { ...e.example, translation: { ...e.example.translation, vi } } } : e))
+    return true
+  })
+  return { state: { fields, examples }, filled }
 }
