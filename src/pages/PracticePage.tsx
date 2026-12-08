@@ -42,7 +42,10 @@ let nextSessionId = 0
 /** Sessions that build on mount wait for published content, so they don't fix dictionary meanings for good. */
 function WaitForContent({ children }: { children: ReactNode }) {
   const { status } = usePublishedContent()
-  if (status !== 'ready') {
+  // Latches: a later re-sync (going back online) must not unmount a running session
+  const [wasReady, setWasReady] = useState(status === 'ready')
+  if (status === 'ready' && !wasReady) setWasReady(true)
+  if (status !== 'ready' && !wasReady) {
     return (
       <p role="status" className="text-ink-muted">
         {t('dictionary.loadingEntries')}

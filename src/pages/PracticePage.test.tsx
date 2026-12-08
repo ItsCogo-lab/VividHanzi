@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react'
+import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { topicDefinitions } from '../data/topics.ts'
@@ -610,6 +610,36 @@ describe('PracticePage: meaning language', () => {
     release()
     expect(await screen.findByRole('list', { name: 'Options' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Options' })).toHaveTextContent(VI_ANY)
+  })
+
+  it('a running session keeps its state when the published content re-syncs', async () => {
+    const user = userEvent.setup()
+    let hold: Promise<void> | undefined
+    let release: () => void = () => {}
+    const inner = foodContent(allVi)
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      await hold
+      return inner(input, init)
+    }) as typeof fetch
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?type=meaning-choice',
+      storage: seededStorage('vi', ['flashcard']),
+      contentConfig: config,
+      fetchFn,
+    })
+    await screen.findByRole('list', { name: 'Options' })
+    await answerCurrentExercise(user)
+    expect(screen.getByText(/^Card 2 of \d+$/)).toBeInTheDocument()
+
+    hold = new Promise<void>((resolve) => (release = resolve))
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    // Syncing again: the session stays, with the same card
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByText(/^Card 2 of \d+$/)).toBeInTheDocument()
+    await act(async () => release())
+    expect(screen.getByText(/^Card 2 of \d+$/)).toBeInTheDocument()
   })
 
   it('the Learn card shows the set meaning, then the dictionary ones', async () => {
