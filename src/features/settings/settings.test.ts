@@ -1,12 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from '../../test/memoryStorage.ts'
 import { EXERCISE_TYPES } from '../practice/exerciseDefinitions.ts'
-import { DEFAULT_SETTINGS, isSessionSize, loadSettings, saveSettings } from './settings.ts'
+import { DEFAULT_SETTINGS, defaultMeaningLanguage, isSessionSize, loadSettings, saveSettings } from './settings.ts'
 
 describe('saveSettings / loadSettings', () => {
   it('saves and loads settings', () => {
     const storage = memoryStorage()
-    const settings = { sessionSize: 20, dailyGoal: 50, toneColors: false, toneNumbers: true, exerciseTypes: ['pinyin-choice', 'writing'], theme: 'dark', hskLevel: 3 } as const
+    const settings = { sessionSize: 20, dailyGoal: 50, toneColors: false, toneNumbers: true, exerciseTypes: ['pinyin-choice', 'writing'], theme: 'dark', hskLevel: 3, meaningLanguage: 'vi' } as const
     saveSettings(settings, storage)
 
     expect(loadSettings(storage)).toEqual(settings)
@@ -18,7 +18,7 @@ describe('saveSettings / loadSettings', () => {
 
   it('settings saved before tones existed take the default values', () => {
     const storage = memoryStorage({ 'hanzivocab.settings': JSON.stringify({ version: 1, sessionSize: 5 }) })
-    expect(loadSettings(storage)).toEqual({ sessionSize: 5, dailyGoal: 20, toneColors: true, toneNumbers: false, exerciseTypes: EXERCISE_TYPES, theme: 'system', hskLevel: null })
+    expect(loadSettings(storage)).toEqual({ sessionSize: 5, dailyGoal: 20, toneColors: true, toneNumbers: false, exerciseTypes: EXERCISE_TYPES, theme: 'system', hskLevel: null, meaningLanguage: 'en' })
   })
 
   it('ignores invalid values', () => {
@@ -51,5 +51,29 @@ describe('isSessionSize', () => {
     expect(isSessionSize(5)).toBe(true)
     expect(isSessionSize(7)).toBe(false)
     expect(isSessionSize('10')).toBe(false)
+  })
+})
+
+describe('meaning language', () => {
+  it('defaults to Vietnamese only when the first browser language is Vietnamese', () => {
+    expect(defaultMeaningLanguage(['vi-VN', 'en'])).toBe('vi')
+    expect(defaultMeaningLanguage(['en-US', 'vi'])).toBe('en')
+    expect(defaultMeaningLanguage([])).toBe('en')
+  })
+
+  it('takes the browser language when nothing valid is saved', () => {
+    expect(loadSettings(memoryStorage(), ['vi']).meaningLanguage).toBe('vi')
+    const saved = (value: string) => memoryStorage({ 'hanzivocab.settings': JSON.stringify({ version: 1, meaningLanguage: value }) })
+    expect(loadSettings(saved('en'), ['vi']).meaningLanguage).toBe('en')
+    expect(loadSettings(saved('fr'), ['vi']).meaningLanguage).toBe('vi')
+  })
+
+  it('reads the browser language when navigator.languages is missing', () => {
+    vi.stubGlobal('navigator', { language: 'vi-VN' })
+    try {
+      expect(loadSettings(memoryStorage()).meaningLanguage).toBe('vi')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

@@ -1,6 +1,7 @@
 import { getMeanings } from '../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem } from '../dictionary/studyItem.ts'
-import { shuffle } from '../../lib/random.ts'
+import { shuffle, type RandomFn } from '../../lib/random.ts'
+import type { MeaningResolver } from '../meanings/resolveMeaning.ts'
 import type { ExerciseDefinition } from './exerciseDefinitions.ts'
 import type { ChoiceExercise, ChoiceExerciseType } from './types.ts'
 
@@ -129,8 +130,11 @@ export function pickDistractors(
   type: ChoiceExerciseType,
   item: StudyItem,
   pool: readonly StudyItem[],
+  /** Extra confusion check, on top of the rules of `type`. */
+  alsoConflicts: (a: StudyItem, b: StudyItem) => boolean = () => false,
 ): StudyItem[] {
-  const { isUsable, conflict } = CHOICE_RULES[type]
+  const { isUsable } = CHOICE_RULES[type]
+  const conflict = (a: StudyItem, b: StudyItem) => CHOICE_RULES[type].conflict(a, b) || alsoConflicts(a, b)
   const itemId = getStudyItemId(item)
   const length = hanziLength(item)
 
@@ -148,15 +152,90 @@ export function pickDistractors(
   return distractors
 }
 
+const displayKey = (text: string) => text.trim().toLowerCase()
+
+/**
+ * Distractors for a meaning question whose answer is a set-written meaning:
+ * only other set-written meanings in the same language (a note only matches
+ * notes), with different displayed texts, so the options are all in one language. Returns the source it ended up using
+ * ('dictionary' when there are not enough set meanings, picking as before).
+ */
+export function pickMeaningDistractors(
+  item: StudyItem,
+  pool: readonly StudyItem[],
+  meanings: MeaningResolver,
+  /** Other items that may supply set meanings (the session's own), after `pool`. */
+  extraSetCandidates: readonly StudyItem[] = [],
+): { distractors: StudyItem[]; meaningSource: 'set' | 'dictionary' } {
+  const choiceType = 'meaning-choice'
+  const answer = meanings(item)
+  if (answer.source === 'set') {
+    const text = (candidate: StudyItem) => displayKey(meanings(candidate).text)
+    const sameLanguage = (candidate: StudyItem) => {
+      const resolved = meanings(candidate)
+      return resolved.source === 'set' && resolved.lang === answer.lang
+    }
+    const distractors = pickDistractors(
+      choiceType,
+      item,
+      [...pool, ...extraSetCandidates].filter(sameLanguage),
+      (a, b) => text(a) === text(b),
+    )
+    if (distractors.length === CHOICE_OPTION_COUNT - 1) return { distractors, meaningSource: 'set' }
+  }
+  return { distractors: pickDistractors(choiceType, item, pool), meaningSource: 'dictionary' }
+}
+
+/**
+ * The session's items that are not in `pool`, shuffled, to pick set meanings
+ * from as well (a topic of non-HSK words is not in the HSK pool). Empty (and
+ * no random drawn) unless the answer has a set meaning, so dictionary
+ * questions build exactly as before.
+ */
+export function setCandidatesOutside(
+  item: StudyItem,
+  pool: readonly StudyItem[],
+  sessionPool: readonly StudyItem[],
+  meanings: MeaningResolver,
+  random: RandomFn,
+): StudyItem[] {
+  if (meanings(item).source !== 'set') return []
+  const inPool = new Set(pool.map(getStudyItemId))
+  return shuffle(
+    sessionPool.filter((candidate) => !inPool.has(getStudyItemId(candidate))),
+    random,
+  )
+}
+
 function createChoiceDefinition(type: ChoiceExerciseType): ExerciseDefinition<ChoiceExercise> {
   return {
     type,
     canBuild: (item, pool) =>
       CHOICE_RULES[type].isUsable(item) && pickDistractors(type, item, pool).length === CHOICE_OPTION_COUNT - 1,
-    build: (item, pool, random) => {
+    build: (item, pool, random, meanings, sessionPool = []) => {
       // The pool is shuffled so the distractors change from one session to another
-      const distractors = pickDistractors(type, item, shuffle(pool, random))
-      return { type, item, options: shuffle([item, ...distractors], random) }
+      const shuffled = shuffle(pool, random)
+      if (type === 'meaning-choice') {
+        const { distractors, meaningSource } = pickMeaningDistractors(
+          item,
+          shuffled,
+          meanings,
+          setCandidatesOutside(item, shuffled, sessionPool, meanings, random),
+        )
+        return { type, item, options: shuffle([item, ...distractors], random), meaningSource }
+      }
+      const answer = type === 'hanzi-choice' ? meanings(item) : null
+      // A set meaning is the question: an option with the same text would be a second correct answer.
+      const sameSetText = (candidate: StudyItem) => {
+        const resolved = meanings(candidate)
+        return resolved.source === 'set' && displayKey(resolved.text) === displayKey(answer?.text ?? '')
+      }
+      const distractors =
+        answer?.source === 'set'
+          ? pickDistractors(type, item, shuffled.filter((candidate) => !sameSetText(candidate)))
+          : pickDistractors(type, item, shuffled)
+      const meaningSource = answer ? answer.source : 'dictionary'
+      return { type, item, options: shuffle([item, ...distractors], random), meaningSource }
     },
   }
 }
@@ -168,4 +247,9 @@ export const hanziChoiceDefinition = createChoiceDefinition('hanzi-choice')
 /** Is this option the correct answer? */
 export function isCorrectOption(exercise: ChoiceExercise, option: StudyItem): boolean {
   return getStudyItemId(option) === getStudyItemId(exercise.item)
+}
+
+/** The meaning to show for an item in a question: the set's if the exercise is built from set meanings, else the dictionary's short label. */
+export function meaningText(item: StudyItem, source: 'set' | 'dictionary', meanings: MeaningResolver): string {
+  return source === 'set' ? meanings(item).text : getMeaningLabel(item)
 }

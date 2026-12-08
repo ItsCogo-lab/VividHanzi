@@ -21,7 +21,7 @@ const [one, two, three, four] = [
 
 function renderQuestion(type: MatchExercise['type'] = 'match-meaning') {
   const onAnswer = vi.fn()
-  const exercise: MatchExercise = { type, item: two, items: [one, two, three, four], answers: [four, three, two, one] }
+  const exercise: MatchExercise = { type, item: two, items: [one, two, three, four], answers: [four, three, two, one], meaningSource: 'dictionary' }
   const dictionary = createDictionary([one, two, three, four].map((item) => item.entry as Character), [])
   renderWithProviders(<MatchQuestion exercise={exercise} dictionary={dictionary} onAnswer={onAnswer} onLookUp={() => {}} />)
   return onAnswer

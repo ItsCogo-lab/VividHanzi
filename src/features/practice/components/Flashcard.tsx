@@ -8,6 +8,7 @@ import { getRelatedItems, type StudyItem } from '../../dictionary/studyItem.ts'
 import type { SkillResults } from '../../progress/skills.ts'
 import { useSessionShortcuts } from '../shortcuts.ts'
 import type { FlashcardExercise } from '../types.ts'
+import { useMeaning } from '../../meanings/meaningContext.ts'
 import { LookUpButtons } from './LookUpButtons.tsx'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
@@ -98,17 +99,35 @@ export function Flashcard({ exercise, dictionary, onAnswer, onLookUp }: Flashcar
 
 function FlashcardAnswer({ item, dictionary }: { item: StudyItem; dictionary: Dictionary }) {
   const related = getRelatedItems(dictionary, item).slice(0, MAX_RELATED_ITEMS)
+  const meaning = useMeaning()(item)
+  const dictionaryMeanings = getMeanings(item.entry.meanings)
 
   return (
     <div className="flex w-full flex-col items-center gap-4">
       <p className="text-2xl font-medium text-accent-strong">
         <PinyinText pinyin={formatPinyin(item.entry)} />
       </p>
-      <ul className="space-y-1 text-lg">
-        {getMeanings(item.entry.meanings).map((meaning) => (
-          <li key={meaning}>{meaning}</li>
-        ))}
-      </ul>
+      {meaning.source === 'set' ? (
+        <>
+          <p className="text-lg">{meaning.text}</p>
+          {dictionaryMeanings.length > 0 && (
+            <div className="text-sm text-ink-muted">
+              <p className="font-medium">{t('practice.dictionaryMeanings')}</p>
+              <ul className="space-y-0.5">
+                {dictionaryMeanings.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      ) : (
+        <ul className="space-y-1 text-lg">
+          {dictionaryMeanings.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      )}
 
       {related.length > 0 && (
         <div className="w-full border-t border-line pt-4">

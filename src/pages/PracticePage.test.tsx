@@ -1,12 +1,18 @@
-import { cleanup, screen, within } from '@testing-library/react'
+import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { topicDefinitions } from '../data/topics.ts'
+import { createMemoryCache } from '../features/dictionary/runtime/dictionaryCache.ts'
 import { loadMyStudies } from '../features/myStudies/storage.ts'
 import { createEmptyProgress, getItemStatus, introduceItem, isDue, isExcluded, recordAnswer } from '../features/progress/progress.ts'
 import { loadProgress, saveProgress } from '../features/progress/storage.ts'
 import type { ProgressData } from '../features/progress/types.ts'
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../features/settings/settings.ts'
+import { usePublishedContent } from '../features/content/contentContext.ts'
+import { hskWordItems } from '../features/dictionary/hskDictionary.ts'
+import { getStudyItemId, type StudyItemId } from '../features/dictionary/studyItem.ts'
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from '../features/settings/settings.ts'
+import { useSettings } from '../features/settings/settingsContext.ts'
+import { createFakeFetch, jsonResponse } from '../test/fakeFetch.ts'
 import { memoryStorage } from '../test/memoryStorage.ts'
 import { renderWithProviders } from '../test/renderWithProviders.tsx'
 import { PracticePage } from './PracticePage.tsx'
@@ -424,5 +430,300 @@ describe('PracticePage: Learn and Study of a set', () => {
     expect(after).toBe(before)
     expect(screen.getByText("Review vocabulary you've already learned")).toBeInTheDocument()
     expect(screen.getByText(/^Card 2 of \d+$/)).toBeInTheDocument()
+  })
+})
+
+describe('PracticePage: meaning language', () => {
+  const config = { url: 'https://x.supabase.co', publishableKey: 'k' }
+  const FOOD: StudyItemId[] = ['word:苹果', 'word:米饭', 'word:水', 'word:茶']
+  const foodContent = (meanings: Record<string, { vi: string }>) =>
+    createFakeFetch([
+      [/select=content_id,kind/, jsonResponse([{ content_id: 'c1', kind: 'topic_set', slug: 'food', version: 1 }])],
+      [
+        /select=content_id,data/,
+        jsonResponse([
+          {
+            content_id: 'c1',
+            data: {
+              name: { vi: 'Đồ ăn' },
+              description: { vi: 'Mô tả' },
+              icon: '食',
+              itemIds: FOOD,
+              meanings,
+            },
+          },
+        ]),
+      ],
+    ]).fetch
+  const allVi = {
+    'word:苹果': { vi: 'quả táo' },
+    'word:米饭': { vi: 'cơm' },
+    'word:水': { vi: 'nước' },
+    'word:茶': { vi: 'trà' },
+  }
+  const VI_TEXT = /^(quả táo|cơm|nước|trà)$/
+  const VI_ANY = /quả táo|cơm|nước|trà/
+
+  function seededStorage(language: 'vi' | 'en', exerciseTypes: Settings['exerciseTypes'], ids: readonly StudyItemId[] = FOOD) {
+    const storage = memoryStorage()
+    saveSettings({ ...DEFAULT_SETTINGS, meaningLanguage: language, exerciseTypes }, storage)
+    let progress = createEmptyProgress()
+    for (const id of ids) progress = introduceItem(progress, id, new Date())
+    saveProgress(progress, storage)
+    return storage
+  }
+
+  it('a flashcard shows the set meaning, then the dictionary under a label', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?set=topic-food',
+      storage: seededStorage('vi', ['flashcard']),
+      contentConfig: config,
+      fetchFn: foodContent(allVi),
+    })
+    await startSession(user)
+    await user.click(await screen.findByRole('button', { name: 'Show answer' }))
+
+    expect(screen.getByText(VI_TEXT)).toBeInTheDocument()
+    expect(screen.getByText('Dictionary', { selector: 'p' })).toBeInTheDocument()
+  })
+
+  it('a language the set lacks falls back to the other meaning, with the dictionary below', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?set=topic-food',
+      storage: seededStorage('en', ['flashcard']),
+      contentConfig: config,
+      fetchFn: foodContent(allVi),
+    })
+    await startSession(user)
+    await user.click(await screen.findByRole('button', { name: 'Show answer' }))
+
+    expect(screen.getByText(VI_TEXT)).toBeInTheDocument()
+    expect(screen.getByText('Dictionary', { selector: 'p' })).toBeInTheDocument()
+  })
+
+  it('without set meanings a flashcard looks as before', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?set=topic-food',
+      storage: seededStorage('vi', ['flashcard']),
+      contentConfig: config,
+      fetchFn: foodContent({}),
+    })
+    await startSession(user)
+    await user.click(await screen.findByRole('button', { name: 'Show answer' }))
+
+    expect(screen.queryByText('Dictionary', { selector: 'p' })).not.toBeInTheDocument()
+  })
+
+  it('a meaning question never mixes sources: one set meaning among four items gives English options', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?set=topic-food',
+      storage: seededStorage('vi', ['meaning-choice']),
+      contentConfig: config,
+      fetchFn: foodContent({ 'word:苹果': { vi: 'quả táo' } }),
+    })
+    await startSession(user)
+
+    for (let i = 0; i < FOOD.length; i++) {
+      const options = within(await screen.findByRole('list', { name: 'Options' })).getAllByRole('button')
+      for (const option of options) expect(option).not.toHaveTextContent('quả táo')
+      await answerCurrentExercise(user)
+    }
+  })
+
+  it('the mixed session shows the set meaning of a word', async () => {
+    const user = userEvent.setup()
+    function ContentStatus() {
+      return usePublishedContent().status === 'ready' ? <p>content ready</p> : null
+    }
+    renderWithProviders(
+      <>
+        <PracticePage />
+        <ContentStatus />
+      </>,
+      {
+        path: '/practice',
+        storage: seededStorage('vi', ['flashcard'], ['word:苹果']),
+        contentConfig: config,
+        // Whatever words the session picks, the set has a meaning for them
+        fetchFn: foodContent(Object.fromEntries(hskWordItems.map((item) => [getStudyItemId(item), { vi: `nghĩa ${item.entry.hanzi}` }]))),
+      },
+    )
+    await screen.findByText('content ready')
+    await startSession(user)
+    await user.click(await screen.findByRole('button', { name: 'Show answer' }))
+
+    expect(await screen.findByText(/^nghĩa /)).toBeInTheDocument()
+  })
+
+  it('changing the language mid-session keeps the current session; a new session uses it', async () => {
+    const user = userEvent.setup()
+    function Switch() {
+      const { updateSettings } = useSettings()
+      return <button onClick={() => updateSettings({ meaningLanguage: 'en' })}>switch to en</button>
+    }
+    const bothLanguages = Object.fromEntries(
+      Object.entries(allVi).map(([id, text]) => [id, { vi: text.vi, en: `teacher ${text.vi}` }]),
+    )
+    renderWithProviders(
+      <>
+        <PracticePage />
+        <Switch />
+      </>,
+      {
+        path: '/practice?set=topic-food&scope=all',
+        storage: seededStorage('vi', ['flashcard']),
+        contentConfig: config,
+        fetchFn: foodContent(bothLanguages),
+      },
+    )
+    await startSession(user)
+    await user.click(await screen.findByRole('button', { name: 'Show answer' }))
+    expect(screen.getByText(VI_TEXT)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'switch to en' }))
+    expect(screen.getByText(VI_TEXT)).toBeInTheDocument()
+    expect(screen.queryByText(/^teacher /)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Both' }))
+    await finishSession(user)
+    await user.click(screen.getByRole('button', { name: 'Practice again' }))
+    await user.click(await screen.findByRole('button', { name: 'Show answer' }))
+    expect(screen.getByText(/^teacher /)).toBeInTheDocument()
+  })
+
+  it('a session that builds on mount waits for the published content', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const inner = foodContent(allVi)
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      await gate
+      return inner(input, init)
+    }) as typeof fetch
+    const storage = seededStorage('vi', ['flashcard'])
+    renderWithProviders(<PracticePage />, { path: '/practice?type=meaning-choice', storage, contentConfig: config, fetchFn })
+
+    expect(await screen.findByRole('status')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Options' })).not.toBeInTheDocument()
+    release()
+    expect(await screen.findByRole('list', { name: 'Options' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Options' })).toHaveTextContent(VI_ANY)
+  })
+
+  it('starts from the cached content without waiting for a slow sync', async () => {
+    const cache = createMemoryCache()
+    await cache.set({
+      key: 'content:manifest',
+      data: [
+        {
+          contentId: 'c1',
+          kind: 'topic_set',
+          slug: 'food',
+          version: 1,
+          data: { name: { vi: 'Đồ ăn' }, description: { vi: 'Mô tả' }, icon: '食', itemIds: FOOD, meanings: allVi },
+          retired: false,
+        },
+      ],
+      fetchedAt: 1,
+      source: 'vividhanzi-content-v1',
+    })
+    // The sync never finishes
+    const fetchFn = (() => new Promise<Response>(() => {})) as typeof fetch
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?type=meaning-choice',
+      storage: seededStorage('vi', ['flashcard']),
+      contentConfig: config,
+      cache,
+      fetchFn,
+    })
+
+    const options = await screen.findByRole('list', { name: 'Options' })
+    expect(options).toHaveTextContent(VI_ANY)
+  })
+
+  it('starts after 3 seconds when nothing is cached and the sync is still pending', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const fetchFn = (() => new Promise<Response>(() => {})) as typeof fetch
+      renderWithProviders(<PracticePage />, {
+        path: '/practice?type=meaning-choice',
+        storage: seededStorage('vi', ['flashcard']),
+        contentConfig: config,
+        fetchFn,
+      })
+      expect(await screen.findByRole('status')).toBeInTheDocument()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2900)
+      })
+      expect(screen.queryByRole('list', { name: 'Options' })).not.toBeInTheDocument()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200)
+      })
+      expect(screen.getByRole('list', { name: 'Options' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a running session keeps its state when the published content re-syncs', async () => {
+    const user = userEvent.setup()
+    let hold: Promise<void> | undefined
+    let release: () => void = () => {}
+    const inner = foodContent(allVi)
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      await hold
+      return inner(input, init)
+    }) as typeof fetch
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?type=meaning-choice',
+      storage: seededStorage('vi', ['flashcard']),
+      contentConfig: config,
+      fetchFn,
+    })
+    await screen.findByRole('list', { name: 'Options' })
+    await answerCurrentExercise(user)
+    expect(screen.getByText(/^Card 2 of \d+$/)).toBeInTheDocument()
+
+    hold = new Promise<void>((resolve) => (release = resolve))
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    // Syncing again: the session stays, with the same card
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByText(/^Card 2 of \d+$/)).toBeInTheDocument()
+    await act(async () => release())
+    expect(screen.getByText(/^Card 2 of \d+$/)).toBeInTheDocument()
+  })
+
+  it('the Learn card shows the set meaning, then the dictionary ones', async () => {
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?set=topic-food&mode=learn',
+      storage: (() => {
+        const storage = memoryStorage()
+        saveSettings({ ...DEFAULT_SETTINGS, meaningLanguage: 'vi' }, storage)
+        return storage
+      })(),
+      contentConfig: config,
+      fetchFn: foodContent(allVi),
+    })
+
+    expect(await screen.findByText(VI_TEXT)).toBeInTheDocument()
+    expect(screen.getByText('Dictionary', { selector: 'p' })).toBeInTheDocument()
+  })
+
+  it('a session without Supabase shows the English meaning as before', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?set=topic-food',
+      storage: seededStorage('vi', ['flashcard']),
+    })
+    await startSession(user)
+    await user.click(await screen.findByRole('button', { name: 'Show answer' }))
+
+    expect(screen.queryByText('Dictionary', { selector: 'p' })).not.toBeInTheDocument()
+    expect(screen.queryByText(VI_TEXT)).not.toBeInTheDocument()
   })
 })

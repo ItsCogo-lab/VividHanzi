@@ -10,6 +10,8 @@ import { EntryDetails } from '../../dictionary/components/EntryDetails.tsx'
 import { EntryLabel } from '../../dictionary/components/EntryLabel.tsx'
 import type { Dictionary } from '../../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem } from '../../dictionary/studyItem.ts'
+import { useMeaning } from '../../meanings/meaningContext.ts'
+import { setMeaningOf } from '../../meanings/resolveMeaning.ts'
 import { BackButton } from './BackButton.tsx'
 import { SessionFrame } from './SessionFrame.tsx'
 import { useSessionShortcuts } from '../shortcuts.ts'
@@ -28,6 +30,8 @@ type LearnSessionProps = {
   summaryActions: ReactNode
   /** Extra content below the entry, e.g. the user's notes in a custom set. */
   renderExtra?: (item: StudyItem) => ReactNode
+  /** `renderExtra` already shows the learner's notes: a note is not repeated as the set meaning. */
+  extraShowsNotes?: boolean
 }
 
 /**
@@ -46,8 +50,10 @@ export function LearnSession({
   onExcluded,
   summaryActions,
   renderExtra,
+  extraShowsNotes = false,
 }: LearnSessionProps) {
   const { progress, restoreProgress } = useProgress()
+  const meanings = useMeaning()
   // What the user chose for each item so far, in order, with the progress from before choosing
   const [choices, setChoices] = useState<readonly { item: StudyItem; choice: LearnChoice; progress: ProgressData }[]>([])
   const currentIndex = choices.length
@@ -76,13 +82,13 @@ export function LearnSession({
           <ul className="divide-y divide-line">
             {learned.map(({ item: learnedItem, choice }) => (
               <li key={getStudyItemId(learnedItem)} className="flex items-center justify-between gap-3 py-2">
-                <EntryLabel entry={learnedItem.entry} withMeaning />
+                <EntryLabel entry={learnedItem.entry} withMeaning meaning={setMeaningOf(learnedItem, meanings)} />
                 {choice === 'known' && <StatusBadge status="mastered" />}
               </li>
             ))}
             {excluded.map(({ item: excludedItem }) => (
               <li key={getStudyItemId(excludedItem)} className="flex items-center justify-between gap-3 py-2">
-                <EntryLabel entry={excludedItem.entry} withMeaning />
+                <EntryLabel entry={excludedItem.entry} withMeaning meaning={setMeaningOf(excludedItem, meanings)} />
                 <StatusBadge status="excluded" />
               </li>
             ))}
@@ -117,7 +123,13 @@ export function LearnSession({
             {t(item.kind === 'word' ? 'learn.newWord' : 'learn.newCharacter')}
           </p>
           {/* key: each item starts with its entry scrolled to the top */}
-          <EntryDetails key={getStudyItemId(item)} item={item} dictionary={dictionary} opener={{ onOpen: lookUp }} />
+          <EntryDetails
+            key={getStudyItemId(item)}
+            item={item}
+            dictionary={dictionary}
+            opener={{ onOpen: lookUp }}
+            setMeaning={extraShowsNotes && meanings(item).lang === 'note' ? undefined : setMeaningOf(item, meanings)}
+          />
           {renderExtra?.(item)}
           <LearnActions onChoice={next} />
         </>

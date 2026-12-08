@@ -27,7 +27,7 @@ describe('listPublishedReadings', () => {
       { contentId: 'g', kind: 'grammar', slug: 'g', version: 1, retired: false, data: {} },
       { contentId: 'x', kind: 'reading', slug: 'x', version: 1, retired: false, data: { nope: true } },
     ]
-    const list = listPublishedReadings(items)
+    const list = listPublishedReadings(items, 'vi')
     expect(list.map((entry) => [entry.slug, entry.retired])).toEqual([
       ['a', false],
       ['b', true],
@@ -43,7 +43,7 @@ describe('sortReadings', () => {
       reading('three', '三', 3),
       reading('one-b', '好', 1),
       reading('one-a', '爱', 1),
-    ])
+    ], 'vi')
     expect(sortReadings(list).map((entry) => entry.slug)).toEqual(['one-a', 'one-b', 'three', 'none'])
   })
 })

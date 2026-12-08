@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button } from '../components/ui/Button.tsx'
 import { ButtonLink } from '../components/ui/ButtonLink.tsx'
@@ -16,6 +16,9 @@ import { PracticeSession } from '../features/practice/components/PracticeSession
 import { SessionStart } from '../features/practice/components/SessionStart.tsx'
 import { EXERCISE_DEFINITIONS, getDefinitions, type ExerciseDefinition } from '../features/practice/exerciseDefinitions.ts'
 import { EXERCISE_TYPE_LABELS } from '../features/practice/exerciseLabels.ts'
+import { MeaningResolverContext } from '../features/meanings/meaningContext.ts'
+import type { MeaningResolver } from '../features/meanings/resolveMeaning.ts'
+import { useMeaningResolverFactory } from '../features/meanings/useMeaningResolver.ts'
 import { createSessionExercises } from '../features/practice/session.ts'
 import type { Exercise } from '../features/practice/types.ts'
 import { selectWritingItems, WRITING_MIN_LEVEL } from '../features/practice/writing.ts'
@@ -36,12 +39,42 @@ import { NotFoundPage } from './NotFoundPage.tsx'
 
 let nextSessionId = 0
 
+/** The longest a session waits for published content on a slow connection. */
+export const CONTENT_WAIT_MS = 3000
+
+/**
+ * Sessions that build on mount wait for published content, so they don't fix
+ * dictionary meanings for good. They start as soon as the sync is done or the
+ * cached content has been read and has something in it, and in any case after
+ * CONTENT_WAIT_MS, so a slow connection never blocks them.
+ */
+function WaitForContent({ children }: { children: ReactNode }) {
+  const { status, cacheRead, items } = usePublishedContent()
+  const available = status === 'ready' || (cacheRead && items.length > 0)
+  // Latches: a later re-sync (going back online) must not unmount a running session
+  const [released, setReleased] = useState(available)
+  if (available && !released) setReleased(true)
+  useEffect(() => {
+    if (released) return
+    const timer = window.setTimeout(() => setReleased(true), CONTENT_WAIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [released])
+  if (!released) {
+    return (
+      <p role="status" className="text-ink-muted">
+        {t('dictionary.loadingEntries')}
+      </p>
+    )
+  }
+  return children
+}
+
 /**
  * A session with the Settings exercise types. With writing alone, the items
  * of the pool that can be written (none if nothing is known well enough to
  * read yet). `poolSize` tells an empty pool apart from nothing to write.
  */
-function createPracticeSession(pool: readonly StudyItem[], progress: ProgressData, settings: Settings) {
+function createPracticeSession(pool: readonly StudyItem[], progress: ProgressData, settings: Settings, meanings: MeaningResolver) {
   nextSessionId += 1
   const exercises: Exercise[] = isWritingOnly(settings.exerciseTypes)
     ? selectWritingItems(pool, progress, new Date(), settings.sessionSize).map((item) => ({ type: 'writing', item }))
@@ -52,8 +85,9 @@ function createPracticeSession(pool: readonly StudyItem[], progress: ProgressDat
         distractorPool: hskStudyItems,
         definitions: getDefinitions(settings.exerciseTypes),
         writing: settings.exerciseTypes.includes('writing'),
+        meanings,
       })
-  return { id: nextSessionId, exercises, poolSize: pool.length }
+  return { id: nextSessionId, exercises, poolSize: pool.length, meanings }
 }
 
 /**
@@ -102,7 +136,9 @@ export function PracticePage() {
       {/* A custom set can have non-HSK words: the session starts once they are loaded */}
       <LoadEntries itemIds={set.itemIds}>
         {mode === 'learn' ? (
-          <LearnPractice key={`${set.id}:learn`} set={set} />
+          <WaitForContent>
+            <LearnPractice key={`${set.id}:learn`} set={set} />
+          </WaitForContent>
         ) : (
           <StudyPractice key={`${set.id}:study:${reviewAll}`} set={set} reviewAll={reviewAll} />
         )}
@@ -116,9 +152,12 @@ function Practice() {
   const dictionary = useDictionary()
   const { progress, recordResult } = useProgress()
   const { settings } = useSettings()
+  // Each session fixes the meaning language when it is created (see useMeaningResolverFactory)
+  const newMeanings = useMeaningResolverFactory(null)
+  const createSession = () => createPracticeSession(hskWordItems, progress, settings, newMeanings())
   // useState with a function: the session is created once on entering, not on every render.
   // It uses the progress at that moment; answers do not change the ongoing session.
-  const [session, setSession] = useState(() => createPracticeSession(hskWordItems, progress, settings))
+  const [session, setSession] = useState(createSession)
   const [started, setStarted] = useState(false)
 
   return (
@@ -128,18 +167,20 @@ function Practice() {
         <NothingToWrite onChooseTypes={() => setStarted(false)} />
       ) : started ? (
         // key: a new session mounts a new PracticeSession, with its state from scratch
-        <PracticeSession
-          key={session.id}
-          exercises={session.exercises}
-          dictionary={dictionary}
-          onResult={recordResult}
-          onRestart={() => setSession(createPracticeSession(hskWordItems, progress, settings))}
-        />
+        <MeaningResolverContext value={session.meanings}>
+          <PracticeSession
+            key={session.id}
+            exercises={session.exercises}
+            dictionary={dictionary}
+            onResult={recordResult}
+            onRestart={() => setSession(createSession())}
+          />
+        </MeaningResolverContext>
       ) : (
         // The session is rebuilt with the exercise types just chosen
         <SessionStart
           onStart={() => {
-            setSession(createPracticeSession(hskWordItems, progress, settings))
+            setSession(createSession())
             setStarted(true)
           }}
         />
@@ -168,9 +209,11 @@ function TypePractice({ definition }: { definition: ExerciseDefinition }) {
     <>
       <PageHeader title={t('practice.typeTitle', { type: name })} description={t('practice.typeDescription')} />
       {/* A custom set item can be non-HSK: its entry is loaded first */}
-      <LoadEntries itemIds={itemIds}>
-        <TypeSession itemIds={itemIds} definition={definition} />
-      </LoadEntries>
+      <WaitForContent>
+        <LoadEntries itemIds={itemIds}>
+          <TypeSession itemIds={itemIds} definition={definition} />
+        </LoadEntries>
+      </WaitForContent>
     </>
   )
 }
@@ -179,8 +222,10 @@ function TypeSession({ itemIds, definition }: { itemIds: readonly StudyItemId[];
   const dictionary = useDictionary()
   const { progress, recordResult } = useProgress()
   const { sessionSize } = useSettings().settings
+  const newMeanings = useMeaningResolverFactory(null)
   const createSession = (current: ProgressData) => {
     nextSessionId += 1
+    const meanings = newMeanings()
     const pool = itemIds
       .flatMap((itemId) => getStudyItem(dictionary, itemId) ?? [])
       .filter((item) => definition.canBuild(item, hskStudyItems))
@@ -189,8 +234,9 @@ function TypeSession({ itemIds, definition }: { itemIds: readonly StudyItemId[];
       size: sessionSize,
       distractorPool: hskStudyItems,
       definitions: [definition],
+      meanings,
     })
-    return { id: nextSessionId, exercises }
+    return { id: nextSessionId, exercises, meanings }
   }
   const [session, setSession] = useState(() => createSession(progress))
 
@@ -206,13 +252,15 @@ function TypeSession({ itemIds, definition }: { itemIds: readonly StudyItemId[];
   }
 
   return (
-    <PracticeSession
-      key={session.id}
-      exercises={session.exercises}
-      dictionary={dictionary}
-      onResult={recordResult}
-      onRestart={() => setSession(createSession(progress))}
-    />
+    <MeaningResolverContext value={session.meanings}>
+      <PracticeSession
+        key={session.id}
+        exercises={session.exercises}
+        dictionary={dictionary}
+        onResult={recordResult}
+        onRestart={() => setSession(createSession(progress))}
+      />
+    </MeaningResolverContext>
   )
 }
 
@@ -239,9 +287,10 @@ function DifficultSession({ itemIds }: { itemIds: readonly StudyItemId[] }) {
   const dictionary = useDictionary()
   const { progress, recordResult } = useProgress()
   const { settings } = useSettings()
+  const newMeanings = useMeaningResolverFactory(null)
   const createSession = (current: ProgressData) => {
     const pool = itemIds.flatMap((itemId) => getStudyItem(dictionary, itemId) ?? [])
-    return createPracticeSession(pool, current, settings)
+    return createPracticeSession(pool, current, settings, newMeanings())
   }
   const [session, setSession] = useState(() => createSession(progress))
   const [started, setStarted] = useState(false)
@@ -267,13 +316,15 @@ function DifficultSession({ itemIds }: { itemIds: readonly StudyItemId[] }) {
   if (session.exercises.length === 0) return <NothingToWrite onChooseTypes={() => setStarted(false)} />
 
   return (
-    <PracticeSession
-      key={session.id}
-      exercises={session.exercises}
-      dictionary={dictionary}
-      onResult={recordResult}
-      onRestart={() => setSession(createSession(progress))}
-    />
+    <MeaningResolverContext value={session.meanings}>
+      <PracticeSession
+        key={session.id}
+        exercises={session.exercises}
+        dictionary={dictionary}
+        onResult={recordResult}
+        onRestart={() => setSession(createSession(progress))}
+      />
+    </MeaningResolverContext>
   )
 }
 
@@ -294,9 +345,11 @@ function WritingPractice() {
   return (
     <>
       <PageHeader title={t('practice.writingTitle')} description={t('practice.writingDescription')} />
-      <LoadEntries itemIds={itemIds}>
-        <WritingSession itemIds={itemIds} />
-      </LoadEntries>
+      <WaitForContent>
+        <LoadEntries itemIds={itemIds}>
+          <WritingSession itemIds={itemIds} />
+        </LoadEntries>
+      </WaitForContent>
     </>
   )
 }
@@ -305,11 +358,12 @@ function WritingSession({ itemIds }: { itemIds: readonly StudyItemId[] }) {
   const dictionary = useDictionary()
   const { progress, recordResult } = useProgress()
   const { sessionSize } = useSettings().settings
+  const newMeanings = useMeaningResolverFactory(null)
   const createSession = (current: ProgressData) => {
     nextSessionId += 1
     const pool = itemIds.flatMap((itemId) => getStudyItem(dictionary, itemId) ?? [])
     const items = selectWritingItems(pool, current, new Date(), sessionSize)
-    return { id: nextSessionId, exercises: items.map((item) => ({ type: 'writing' as const, item })) }
+    return { id: nextSessionId, exercises: items.map((item) => ({ type: 'writing' as const, item })), meanings: newMeanings() }
   }
   const [session, setSession] = useState(() => createSession(progress))
 
@@ -325,13 +379,15 @@ function WritingSession({ itemIds }: { itemIds: readonly StudyItemId[] }) {
   }
 
   return (
-    <PracticeSession
-      key={session.id}
-      exercises={session.exercises}
-      dictionary={dictionary}
-      onResult={recordResult}
-      onRestart={() => setSession(createSession(progress))}
-    />
+    <MeaningResolverContext value={session.meanings}>
+      <PracticeSession
+        key={session.id}
+        exercises={session.exercises}
+        dictionary={dictionary}
+        onResult={recordResult}
+        onRestart={() => setSession(createSession(progress))}
+      />
+    </MeaningResolverContext>
   )
 }
 
@@ -356,11 +412,12 @@ function StudyPractice({ set, reviewAll }: { set: StudySet; reviewAll: boolean }
   const { progress, recordResult } = useProgress()
   const { settings } = useSettings()
   const markStudied = useMarkSetStudied(set)
+  const newMeanings = useMeaningResolverFactory(set.id)
 
   const createSession = (current: ProgressData) => {
     const { due, upToDate } = getReviewItems(set, dictionary, current, new Date())
     const pool = reviewAll ? [...due, ...upToDate] : due
-    return { ...createPracticeSession(pool, current, settings), learnedCount: due.length + upToDate.length }
+    return { ...createPracticeSession(pool, current, settings, newMeanings()), learnedCount: due.length + upToDate.length }
   }
   const [session, setSession] = useState(() => createSession(progress))
   const [started, setStarted] = useState(false)
@@ -388,16 +445,18 @@ function StudyPractice({ set, reviewAll }: { set: StudySet; reviewAll: boolean }
   return (
     <>
       {reviewAll && <p className="mb-4 text-sm text-ink-muted">{t('session.reviewingAll')}</p>}
-      <PracticeSession
-        key={session.id}
-        exercises={session.exercises}
-        dictionary={dictionary}
-        onResult={(result) => {
-          recordResult(result)
-          markStudied(session.id)
-        }}
-        onRestart={() => setSession(createSession(progress))}
-      />
+      <MeaningResolverContext value={session.meanings}>
+        <PracticeSession
+          key={session.id}
+          exercises={session.exercises}
+          dictionary={dictionary}
+          onResult={(result) => {
+            recordResult(result)
+            markStudied(session.id)
+          }}
+          onRestart={() => setSession(createSession(progress))}
+        />
+      </MeaningResolverContext>
     </>
   )
 }
@@ -410,10 +469,11 @@ function LearnPractice({ set }: { set: StudySet }) {
   const customSet = useCustomSet(set.type === 'custom' ? set.id : undefined)
   const { sessionSize } = useSettings().settings
   const markStudied = useMarkSetStudied(set)
+  const newMeanings = useMeaningResolverFactory(set.id)
 
   const createSession = (current: ProgressData) => {
     nextSessionId += 1
-    return { id: nextSessionId, items: getLearnableItems(set, dictionary, current).slice(0, sessionSize) }
+    return { id: nextSessionId, items: getLearnableItems(set, dictionary, current).slice(0, sessionSize), meanings: newMeanings() }
   }
   const [session, setSession] = useState(() => createSession(progress))
 
@@ -426,29 +486,32 @@ function LearnPractice({ set }: { set: StudySet }) {
   }
 
   return (
-    <LearnSession
-      key={session.id}
-      items={session.items}
-      dictionary={dictionary}
-      onLearned={(item) => {
-        introduceItem(getStudyItemId(item))
-        markStudied(session.id)
-      }}
-      onKnown={(item) => {
-        markItemKnown(getStudyItemId(item))
-        markStudied(session.id)
-      }}
-      onExcluded={(item) => setItemExcluded(getStudyItemId(item), true)}
-      renderExtra={customSet && ((item) => <CustomNotesView set={customSet} item={item} />)}
-      summaryActions={
-        <>
-          <ButtonLink to={getSetSessionPath(set, 'study')} variant="secondary">
-            {t('learn.reviewNow')}
-          </ButtonLink>
-          <Button onClick={() => setSession(createSession(progress))}>{t('learn.more')}</Button>
-        </>
-      }
-    />
+    <MeaningResolverContext value={session.meanings}>
+      <LearnSession
+        key={session.id}
+        items={session.items}
+        dictionary={dictionary}
+        onLearned={(item) => {
+          introduceItem(getStudyItemId(item))
+          markStudied(session.id)
+        }}
+        onKnown={(item) => {
+          markItemKnown(getStudyItemId(item))
+          markStudied(session.id)
+        }}
+        onExcluded={(item) => setItemExcluded(getStudyItemId(item), true)}
+        renderExtra={customSet && ((item) => <CustomNotesView set={customSet} item={item} />)}
+        extraShowsNotes={customSet !== undefined}
+        summaryActions={
+          <>
+            <ButtonLink to={getSetSessionPath(set, 'study')} variant="secondary">
+              {t('learn.reviewNow')}
+            </ButtonLink>
+            <Button onClick={() => setSession(createSession(progress))}>{t('learn.more')}</Button>
+          </>
+        }
+      />
+    </MeaningResolverContext>
   )
 }
 

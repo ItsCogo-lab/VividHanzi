@@ -3,6 +3,7 @@ import { createEmptyProgress, isDue } from '../progress/progress.ts'
 import { EXERCISE_SKILLS, getSkillStreak, type SkillResults } from '../progress/skills.ts'
 import type { ProgressData } from '../progress/types.ts'
 import { shuffle, type RandomFn } from '../../lib/random.ts'
+import type { MeaningResolver } from '../meanings/resolveMeaning.ts'
 import { EXERCISE_DEFINITIONS, type ExerciseDefinition } from './exerciseDefinitions.ts'
 import type { Exercise, ExerciseResult, ExerciseType } from './types.ts'
 import { isWritingDue } from './writing.ts'
@@ -26,6 +27,8 @@ interface CreateSessionOptions {
   distractorPool?: readonly StudyItem[]
   /** Include writing exercises (the Settings switch). */
   writing?: boolean
+  /** The meaning shown for each item. */
+  meanings: MeaningResolver
 }
 
 /**
@@ -48,7 +51,8 @@ export function createSessionExercises(
     now = new Date(),
     distractorPool = pool,
     writing = false,
-  }: CreateSessionOptions = {},
+    meanings,
+  }: CreateSessionOptions,
 ): Exercise[] {
   const exercises: Exercise[] = []
   // A matching exercise shows its three extra words in full, so they come
@@ -65,7 +69,7 @@ export function createSessionExercises(
     const definition = pickDefinition(candidates, item, progress, random)
     if (!definition) continue
     const prefersLearned = MATCH_TYPES.has(definition.type) && definition.canBuild(item, learnedPool)
-    exercises.push(definition.build(item, prefersLearned ? learnedPool : distractorPool, random))
+    exercises.push(definition.build(item, prefersLearned ? learnedPool : distractorPool, random, meanings, pool))
   }
   return exercises
 }

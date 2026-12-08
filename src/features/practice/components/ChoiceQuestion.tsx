@@ -3,9 +3,10 @@ import { Card } from '../../../components/ui/Card.tsx'
 import { t, type MessageKey } from '../../../i18n/index.ts'
 import type { Dictionary } from '../../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem } from '../../dictionary/studyItem.ts'
-import { getMeaningLabel, getPinyinLabel, isCorrectOption } from '../choiceExercises.ts'
+import { getPinyinLabel, isCorrectOption, meaningText } from '../choiceExercises.ts'
 import type { ChoiceExercise, ChoiceExerciseType } from '../types.ts'
 import { getOptionState, useChoiceShortcuts } from '../choiceState.ts'
+import { useMeaning } from '../../meanings/meaningContext.ts'
 import { AnswerFeedback, OptionButton } from './ChoiceParts.tsx'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
@@ -30,7 +31,8 @@ type ChoiceQuestionProps = {
  */
 export function ChoiceQuestion({ exercise, dictionary, onAnswer, onLookUp }: ChoiceQuestionProps) {
   const [selected, setSelected] = useState<StudyItem>()
-  const { type, item, options } = exercise
+  const { type, item, options, meaningSource } = exercise
+  const meanings = useMeaning()
   const isAnswered = selected !== undefined
   const isCorrect = isAnswered && isCorrectOption(exercise, selected)
   const next = () => onAnswer(isCorrect)
@@ -43,7 +45,7 @@ export function ChoiceQuestion({ exercise, dictionary, onAnswer, onLookUp }: Cho
           {t(item.kind === 'character' ? 'practice.kind.character' : 'practice.kind.word')}
         </p>
         {type === 'hanzi-choice' ? (
-          <p className="text-2xl font-medium">{getMeaningLabel(item)}</p>
+          <p className="text-2xl font-medium">{meaningText(item, meaningSource, meanings)}</p>
         ) : (
           // If the question is about pronunciation, tone colors do not appear until answered
           <ToneHanzi
@@ -68,7 +70,7 @@ export function ChoiceQuestion({ exercise, dictionary, onAnswer, onLookUp }: Cho
                 <ToneHanzi entry={option.entry} className="text-3xl" />
               ) : (
                 <span className="text-lg">
-                  {type === 'pinyin-choice' ? <PinyinText pinyin={getPinyinLabel(option)} /> : getMeaningLabel(option)}
+                  {type === 'pinyin-choice' ? <PinyinText pinyin={getPinyinLabel(option)} /> : meaningText(option, meaningSource, meanings)}
                 </span>
               )}
             </OptionButton>
@@ -77,7 +79,7 @@ export function ChoiceQuestion({ exercise, dictionary, onAnswer, onLookUp }: Cho
       </ul>
 
       {isAnswered && (
-        <AnswerFeedback item={item} isCorrect={isCorrect} dictionary={dictionary} onLookUp={onLookUp} onContinue={next} />
+        <AnswerFeedback item={item} meaningSource={meaningSource} isCorrect={isCorrect} dictionary={dictionary} onLookUp={onLookUp} onContinue={next} />
       )}
     </Card>
   )

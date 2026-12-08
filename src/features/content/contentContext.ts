@@ -4,6 +4,8 @@ import type { PublishedContent } from './types.ts'
 export interface PublishedContentState {
   items: readonly PublishedContent[]
   status: 'idle' | 'syncing' | 'ready'
+  /** The cached content has been read (or reading failed); always true without Supabase. */
+  cacheRead: boolean
 }
 
 export const ContentContext = createContext<PublishedContentState | null>(null)

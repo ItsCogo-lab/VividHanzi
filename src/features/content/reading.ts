@@ -2,7 +2,7 @@ import { isRecord } from '../../lib/guards.ts'
 import { splitSyllables } from '../../lib/tones.ts'
 import type { Reading, ReadingParagraph, ReadingSentence, ReadingWord } from '../readings/types.ts'
 import { parseLocalizedText, pickLocalized } from './localized.ts'
-import type { LocalizedText } from './types.ts'
+import type { ContentLanguage, LocalizedText } from './types.ts'
 
 const HAN = /\p{Script=Han}/u
 
@@ -166,8 +166,8 @@ export function validateReading(content: ReadingContent): { errors: string[]; wa
   return { errors, warnings }
 }
 
-function toWord(word: ReadingContentWord): ReadingWord {
-  const meaning = pickLocalized(word.meaning, 'vi')
+function toWord(word: ReadingContentWord, language: ContentLanguage): ReadingWord {
+  const meaning = pickLocalized(word.meaning, language)
   return {
     text: word.text,
     ...(word.pinyin !== undefined && { pinyin: word.pinyin }),
@@ -175,26 +175,29 @@ function toWord(word: ReadingContentWord): ReadingWord {
   }
 }
 
-function toSentence(sentence: ReadingContentSentence): ReadingSentence {
-  return { words: sentence.words.map(toWord), translation: pickLocalized(sentence.translation, 'vi') }
+function toSentence(sentence: ReadingContentSentence, language: ContentLanguage): ReadingSentence {
+  return {
+    words: sentence.words.map((word) => toWord(word, language)),
+    translation: pickLocalized(sentence.translation, language),
+  }
 }
 
-export function toReading(content: ReadingContent): Reading {
+export function toReading(content: ReadingContent, language: ContentLanguage): Reading {
   return {
     ...(content.book !== undefined && { book: content.book }),
     ...(content.level !== null && { level: content.level }),
     ...(content.unit !== undefined && { unit: content.unit }),
     ...(content.position !== undefined && { position: content.position }),
     ...(content.tags.length > 0 && { tags: content.tags }),
-    title: toSentence(content.title),
+    title: toSentence(content.title, language),
     paragraphs: content.paragraphs.map(
       (paragraph): ReadingParagraph => ({
-        ...(paragraph.speaker && { speaker: toSentence(paragraph.speaker) }),
-        sentences: paragraph.sentences.map(toSentence),
+        ...(paragraph.speaker && { speaker: toSentence(paragraph.speaker, language) }),
+        sentences: paragraph.sentences.map((sentence) => toSentence(sentence, language)),
       }),
     ),
-    ...(content.questions.length > 0 && { questions: content.questions.map(toSentence) }),
-    ...(content.vocabulary.length > 0 && { vocabulary: content.vocabulary.map(toWord) }),
+    ...(content.questions.length > 0 && { questions: content.questions.map((question) => toSentence(question, language)) }),
+    ...(content.vocabulary.length > 0 && { vocabulary: content.vocabulary.map((word) => toWord(word, language)) }),
   }
 }
 

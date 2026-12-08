@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -58,8 +58,7 @@ describe('Custom sets', () => {
     await addWord(user, '学习', '学习')
 
     expect(within(getVocabulary()).getAllByRole('listitem')).toHaveLength(3)
-    const [saved] = loadCustomSets(storage)
-    expect(saved).toMatchObject({ name: 'My Chinese', itemIds: ['word:苹果', 'word:机场', 'word:学习'] })
+    await waitFor(() => expect(loadCustomSets(storage)[0]).toMatchObject({ name: 'My Chinese', itemIds: ['word:苹果', 'word:机场', 'word:学习'] }))
     // The set only stores ids: the dictionary word stays the same
     expect(getStudyItem(hskDictionary, 'word:苹果')?.entry.meanings.en[0]).toBe('apple')
   })
@@ -73,7 +72,7 @@ describe('Custom sets', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'penguin')
     await user.click(await screen.findByRole('button', { name: 'Add 企鹅 (qǐ é) to this set' }))
 
-    expect(loadCustomSets(storage)[0]?.itemIds).toEqual(['word:企鹅'])
+    await waitFor(() => expect(loadCustomSets(storage)[0]?.itemIds).toEqual(['word:企鹅']))
     const vocabulary = getVocabulary()
     expect(within(vocabulary).getByText('penguin')).toBeInTheDocument()
 
@@ -118,7 +117,7 @@ describe('Custom sets', () => {
 
     await user.click(within(getVocabulary()).getByRole('button', { name: 'Remove 苹果 from this set' }))
 
-    expect(loadCustomSets(storage)[0]?.itemIds).toEqual([])
+    await waitFor(() => expect(loadCustomSets(storage)[0]?.itemIds).toEqual([]))
     expect(getStudyItem(hskDictionary, 'word:苹果')).toBeDefined()
   })
 
@@ -150,7 +149,7 @@ describe('Custom sets', () => {
     await user.click(screen.getByRole('button', { name: 'Yes, delete set' }))
 
     expect(screen.getByText("You haven't created any sets yet.")).toBeInTheDocument()
-    expect(loadCustomSets(storage)).toEqual([])
+    await waitFor(() => expect(loadCustomSets(storage)).toEqual([]))
   })
 
   it('adds, edits and deletes a custom meaning without changing the dictionary one', async () => {
@@ -171,11 +170,11 @@ describe('Custom sets', () => {
     await user.clear(screen.getByLabelText('My meaning for 机场'))
     await user.type(screen.getByLabelText('My meaning for 机场'), 'airport')
     await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(loadCustomSets(storage)[0]?.meanings).toEqual({ 'word:机场': 'airport' })
+    await waitFor(() => expect(loadCustomSets(storage)[0]?.meanings).toEqual({ 'word:机场': 'airport' }))
     expect(getStudyItem(hskDictionary, 'word:机场')?.entry.meanings.en).not.toContain('airport when travelling')
 
     await user.click(within(getVocabulary()).getByRole('button', { name: 'Delete my meaning' }))
-    expect(loadCustomSets(storage)[0]?.meanings).toEqual({})
+    await waitFor(() => expect(loadCustomSets(storage)[0]?.meanings).toEqual({}))
   })
 
   it('from the set, the dictionary entry is the usual one and also shows the set notes', async () => {
@@ -216,7 +215,7 @@ describe('Custom sets', () => {
     await user.type(screen.getByLabelText('Sentence in Chinese'), '我在机场等你。')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(await within(getVocabulary()).findByRole('button', { name: 'Edit sentence 我在机场等你。' })).toBeInTheDocument()
-    expect(loadCustomSets(storage)[0]?.sentences).toMatchObject([{ chinese: '我在机场等你。', itemId: 'word:机场' }])
+    await waitFor(() => expect(loadCustomSets(storage)[0]?.sentences).toMatchObject([{ chinese: '我在机场等你。', itemId: 'word:机场' }]))
 
     await user.click(within(getVocabulary()).getByRole('button', { name: 'Edit sentence 我在机场等你。' }))
     await user.clear(screen.getByLabelText('Sentence in Chinese'))
@@ -225,7 +224,7 @@ describe('Custom sets', () => {
     expect(await within(getVocabulary()).findByRole('button', { name: 'Delete sentence 机场很大。' })).toBeInTheDocument()
 
     await user.click(within(getVocabulary()).getByRole('button', { name: 'Delete sentence 机场很大。' }))
-    expect(loadCustomSets(storage)[0]?.sentences).toEqual([])
+    await waitFor(() => expect(loadCustomSets(storage)[0]?.sentences).toEqual([]))
   })
 
   it('generates the sentence pinyin on save and lets you pick the reading of an uncertain character', async () => {
@@ -239,6 +238,7 @@ describe('Custom sets', () => {
     await user.type(screen.getByLabelText('Sentence in Chinese'), '我每天学习中文。')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(await within(getVocabulary()).findByText(paragraphWithText('wǒ měi tiān xué xí zhōng wén。'))).toBeInTheDocument()
+    await waitFor(() => expect(loadCustomSets(storage)[0]?.sentences).toHaveLength(1))
     const [sentence] = loadCustomSets(storage)[0]!.sentences
     expect(sentence?.tokens.map((token) => token.tone ?? '-').join('')).toBe('3312212-')
 
@@ -250,6 +250,7 @@ describe('Custom sets', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     await user.selectOptions(await screen.findByLabelText('Pronunciation of 长'), 'zhǎng')
+    await waitFor(() => expect(loadCustomSets(storage)[0]?.sentences[2]?.tokens[1]).toEqual({ text: '长', pinyin: 'zhǎng', tone: 3 }))
     const saved = loadCustomSets(storage)[0]!.sentences[2]!
     expect(saved.tokens[1]).toEqual({ text: '长', pinyin: 'zhǎng', tone: 3 })
     // The dictionary does not change: 长 still has its two readings
@@ -274,7 +275,7 @@ describe('Custom sets', () => {
 
     await user.click(screen.getByRole('button', { name: 'Create set with 2 words' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Zoo and fruit' })).toBeInTheDocument()
-    expect(loadCustomSets(storage)[0]).toMatchObject({ description: 'From an AI', itemIds: ['word:苹果', 'word:企鹅'] })
+    await waitFor(() => expect(loadCustomSets(storage)[0]).toMatchObject({ description: 'From an AI', itemIds: ['word:苹果', 'word:企鹅'] }))
   })
 
   it('imports a plain list, asking for the name', async () => {
@@ -285,6 +286,6 @@ describe('Custom sets', () => {
     await user.click(screen.getByRole('button', { name: 'Check words' }))
     await user.type(await screen.findByLabelText('Name'), 'Travel')
     await user.click(screen.getByRole('button', { name: 'Create set with 2 words' }))
-    expect(loadCustomSets(storage)[0]).toMatchObject({ name: 'Travel', itemIds: ['word:机场', 'word:学习'] })
+    await waitFor(() => expect(loadCustomSets(storage)[0]).toMatchObject({ name: 'Travel', itemIds: ['word:机场', 'word:学习'] }))
   })
 })

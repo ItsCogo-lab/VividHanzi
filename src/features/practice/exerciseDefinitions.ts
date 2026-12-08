@@ -1,5 +1,6 @@
 import type { StudyItem } from '../dictionary/studyItem.ts'
 import type { RandomFn } from '../../lib/random.ts'
+import type { MeaningResolver } from '../meanings/resolveMeaning.ts'
 import { hanziChoiceDefinition, meaningChoiceDefinition, pinyinChoiceDefinition } from './choiceExercises.ts'
 import { matchMeaningDefinition, matchPinyinDefinition } from './matchExercises.ts'
 import { toneChoiceDefinition } from './toneExercises.ts'
@@ -16,7 +17,11 @@ import type { Exercise, ExerciseType, FlashcardExercise } from './types.ts'
 export interface ExerciseDefinition<E extends Exercise = Exercise> {
   type: E['type']
   canBuild(item: StudyItem, pool: readonly StudyItem[]): boolean
-  build(item: StudyItem, pool: readonly StudyItem[], random: RandomFn): E
+  /**
+   * `sessionPool` is the items of the session itself (wrong answers may come
+   * from a wider `pool`): set-written meanings are also picked from them.
+   */
+  build(item: StudyItem, pool: readonly StudyItem[], random: RandomFn, meanings: MeaningResolver, sessionPool?: readonly StudyItem[]): E
 }
 
 export const flashcardDefinition: ExerciseDefinition<FlashcardExercise> = {

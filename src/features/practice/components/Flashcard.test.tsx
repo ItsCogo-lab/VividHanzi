@@ -6,6 +6,8 @@ import { testCharacters, testWords } from '../../dictionary/testData.ts'
 import type { FlashcardExercise } from '../types.ts'
 import { hanzi } from '../../../test/hanzi.ts'
 import { renderWithProviders } from '../../../test/renderWithProviders.tsx'
+import { MeaningResolverContext } from '../../meanings/meaningContext.ts'
+import type { MeaningResolver } from '../../meanings/resolveMeaning.ts'
 import { Flashcard } from './Flashcard.tsx'
 
 const dictionary = createDictionary(testCharacters, testWords)
@@ -81,5 +83,20 @@ describe('Flashcard', () => {
 
     await user.keyboard('2')
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith(false, { pinyin: true, meaning: false })
+  })
+
+  it('shows a set meaning first and the dictionary meanings below under a label', async () => {
+    const user = userEvent.setup()
+    const meanings: MeaningResolver = () => ({ text: 'xin chào', source: 'set', lang: 'vi' })
+    renderWithProviders(
+      <MeaningResolverContext value={meanings}>
+        <Flashcard exercise={wordExercise} dictionary={dictionary} onAnswer={() => {}} onLookUp={() => {}} />
+      </MeaningResolverContext>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Show answer' }))
+
+    expect(screen.getByText('xin chào')).toBeInTheDocument()
+    expect(screen.getByText('Dictionary', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByText('hello')).toBeInTheDocument()
   })
 })

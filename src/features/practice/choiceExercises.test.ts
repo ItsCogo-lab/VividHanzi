@@ -13,6 +13,8 @@ import {
   pickDistractors,
   pinyinChoiceDefinition,
 } from './choiceExercises.ts'
+import { dictionaryMeanings, type MeaningResolver } from '../meanings/resolveMeaning.ts'
+import { shuffle } from '../../lib/random.ts'
 
 function character(hanzi: string, pinyin: string[], meanings: string[]): StudyItem {
   return { kind: 'character', entry: { id: hanzi, hanzi, pinyin, meanings: { en: meanings }, hskLevel: 1 } }
@@ -132,7 +134,7 @@ describe('multiple-choice definitions', () => {
       const item = pool[0]!
       expect(definition.canBuild(item, pool)).toBe(true)
 
-      const exercise = definition.build(item, pool, seededRandom(1))
+      const exercise = definition.build(item, pool, seededRandom(1), dictionaryMeanings)
 
       expect(exercise.type).toBe(definition.type)
       expect(exercise.options).toHaveLength(CHOICE_OPTION_COUNT)
@@ -142,7 +144,7 @@ describe('multiple-choice definitions', () => {
   )
 
   it('creates the same options with the same seed, and they change with other seeds', () => {
-    const build = (seed: number) => hanziOf(meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(seed)).options)
+    const build = (seed: number) => hanziOf(meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(seed), dictionaryMeanings).options)
 
     expect(build(1)).toEqual(build(1))
     expect(new Set([1, 2, 3, 4, 5].map((seed) => build(seed).join(''))).size).toBeGreaterThan(1)
@@ -170,5 +172,108 @@ describe('with the HSK 1 dataset', () => {
     const withoutChoice = pool.filter((item) => !definitions.some((definition) => definition.canBuild(item, pool)))
 
     expect(withoutChoice).toEqual([])
+  })
+})
+
+describe('meaning source', () => {
+  const pool = ['一', '二', '三', '四', '五', '六'].map((hanzi, index) =>
+    character(hanzi, [`p${index}`], [`number ${index + 1}`]),
+  )
+  /** A resolver that has a set meaning (text by hanzi) for some items only. */
+  const resolverOf = (texts: Record<string, string>): MeaningResolver => (item) => {
+    const text = texts[item.entry.hanzi]
+    return text === undefined ? dictionaryMeanings(item) : { text, source: 'set', lang: 'vi' }
+  }
+  const allSet = resolverOf({ 一: 'một', 二: 'hai', 三: 'ba', 四: 'bốn', 五: 'năm' })
+
+  it('uses only set items as options when the answer has a set meaning', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const exercise = meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(seed), allSet)
+
+      expect(exercise.meaningSource).toBe('set')
+      expect(exercise.options.every((option) => allSet(option).source === 'set')).toBe(true)
+      expect(exercise.options).toHaveLength(CHOICE_OPTION_COUNT)
+    }
+  })
+
+  it('falls back to dictionary meanings when there are too few set items', () => {
+    const fewSet = resolverOf({ 一: 'một', 二: 'hai' })
+    const exercise = meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(1), fewSet)
+
+    expect(exercise.meaningSource).toBe('dictionary')
+    expect(exercise.options).toHaveLength(CHOICE_OPTION_COUNT)
+  })
+
+  it('never shows two set options with the same displayed text', () => {
+    const duplicates = resolverOf({ 一: 'một', 二: 'Hai', 三: ' hai ', 四: 'bốn', 五: 'năm', 六: 'sáu' })
+    for (let seed = 0; seed < 20; seed++) {
+      const exercise = meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(seed), duplicates)
+      const texts = exercise.options.map((option) => duplicates(option).text.trim().toLowerCase())
+      expect(new Set(texts).size).toBe(CHOICE_OPTION_COUNT)
+    }
+  })
+
+  it('reports the answer source for hanzi-choice and dictionary for pinyin-choice', () => {
+    expect(hanziChoiceDefinition.build(pool[0]!, pool, seededRandom(1), allSet).meaningSource).toBe('set')
+    expect(hanziChoiceDefinition.build(pool[5]!, pool, seededRandom(1), allSet).meaningSource).toBe('dictionary')
+    expect(pinyinChoiceDefinition.build(pool[0]!, pool, seededRandom(1), allSet).meaningSource).toBe('dictionary')
+  })
+
+  it('builds exactly what it builds today with dictionary meanings', () => {
+    for (const seed of [1, 2, 3]) {
+      const exercise = meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(seed), dictionaryMeanings)
+      const random = seededRandom(seed)
+      const distractors = pickDistractors('meaning-choice', pool[0]!, shuffle(pool, random))
+      const expected = shuffle([pool[0]!, ...distractors], random)
+      expect(exercise.meaningSource).toBe('dictionary')
+      expect(hanziOf(exercise.options)).toEqual(hanziOf(expected))
+    }
+  })
+
+  describe('language of set meanings', () => {
+    const mixed = (texts: Record<string, [string, 'vi' | 'en' | 'note']>): MeaningResolver => (item) => {
+      const found = texts[item.entry.hanzi]
+      return found ? { text: found[0], source: 'set', lang: found[1] } : dictionaryMeanings(item)
+    }
+    /** The languages of the texts the learner would see for the options. */
+    const shownLanguages = (exercise: ReturnType<typeof meaningChoiceDefinition.build>, resolver: MeaningResolver) =>
+      new Set(exercise.options.map((option) => (exercise.meaningSource === 'set' ? resolver(option).lang : 'dictionary')))
+
+    it('never mixes languages when some set meanings fell back to the other language', () => {
+      // setting en: four items have en, one only vi (picked as a fallback)
+      const resolver = mixed({ 一: ['one', 'en'], 二: ['two', 'en'], 三: ['three', 'en'], 四: ['four', 'en'], 五: ['năm', 'vi'] })
+      for (let seed = 0; seed < 40; seed++) {
+        for (const answer of [pool[0]!, pool[4]!]) {
+          const exercise = meaningChoiceDefinition.build(answer, pool, seededRandom(seed), resolver)
+          expect(shownLanguages(exercise, resolver).size).toBe(1)
+        }
+      }
+    })
+
+    it('does not put a learner note next to teacher meanings', () => {
+      const resolver = mixed({ 一: ['một', 'vi'], 二: ['hai', 'vi'], 三: ['ba', 'vi'], 四: ['bốn', 'vi'], 五: ['Book words', 'note'] })
+      for (let seed = 0; seed < 40; seed++) {
+        for (const answer of [pool[0]!, pool[4]!]) {
+          const exercise = meaningChoiceDefinition.build(answer, pool, seededRandom(seed), resolver)
+          expect(shownLanguages(exercise, resolver).size).toBe(1)
+        }
+      }
+    })
+
+    it('still uses set meanings when four share a language', () => {
+      const resolver = mixed({ 一: ['one', 'en'], 二: ['two', 'en'], 三: ['three', 'en'], 四: ['four', 'en'], 五: ['năm', 'vi'] })
+      const exercise = meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(1), resolver)
+      expect(exercise.meaningSource).toBe('set')
+      expect(exercise.options.map((option) => option.entry.hanzi)).not.toContain('五')
+    })
+  })
+
+  it('hanzi-choice with a set meaning never offers another item with the same set meaning', () => {
+    const dup = resolverOf({ 一: 'một', 二: ' Một ', 三: 'ba', 四: 'bốn', 五: 'năm' })
+    for (let seed = 0; seed < 30; seed++) {
+      const exercise = hanziChoiceDefinition.build(pool[0]!, pool, seededRandom(seed), dup)
+      expect(exercise.options.map((option) => option.entry.hanzi)).not.toContain('二')
+      expect(exercise.options).toHaveLength(CHOICE_OPTION_COUNT)
+    }
   })
 })

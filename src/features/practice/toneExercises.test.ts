@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StudyItem } from '../dictionary/studyItem.ts'
 import { seededRandom } from '../../test/random.ts'
 import { getToneDistractors, getToneReading, getTonelessReading, toneChoiceDefinition } from './toneExercises.ts'
+import { dictionaryMeanings } from '../meanings/resolveMeaning.ts'
 
 function character(hanzi: string, pinyin: string[]): StudyItem {
   return { kind: 'character', entry: { id: hanzi, hanzi, pinyin, meanings: { en: ['x'] }, hskLevel: 1 } }
@@ -49,7 +50,7 @@ describe('getToneDistractors', () => {
 
 describe('toneChoiceDefinition', () => {
   it('builds four different options with the answer among them', () => {
-    const exercise = toneChoiceDefinition.build(word('你好', 'nǐ hǎo'), [], seededRandom(1))
+    const exercise = toneChoiceDefinition.build(word('你好', 'nǐ hǎo'), [], seededRandom(1), dictionaryMeanings)
     expect(exercise.answer).toBe('nǐ hǎo')
     expect(exercise.options).toHaveLength(4)
     expect(new Set(exercise.options).size).toBe(4)
@@ -58,7 +59,7 @@ describe('toneChoiceDefinition', () => {
   })
 
   it('works for a neutral-tone character', () => {
-    const exercise = toneChoiceDefinition.build(character('吗', ['ma']), [], seededRandom(2))
+    const exercise = toneChoiceDefinition.build(character('吗', ['ma']), [], seededRandom(2), dictionaryMeanings)
     expect(exercise.options).toContain('ma')
     expect(exercise.options).toHaveLength(4)
   })

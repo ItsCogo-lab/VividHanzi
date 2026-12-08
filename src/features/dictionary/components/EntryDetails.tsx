@@ -18,6 +18,8 @@ import { StrokeOrder } from './StrokeOrder.tsx'
 const RELATED_PAGE_SIZE = 20
 
 type EntryDetailsProps = {
+  /** A meaning written for a set (inside a session): shown first, with the dictionary ones below. */
+  setMeaning?: string
   item: StudyItem
   dictionary: Dictionary
   /** What to do when a related item is pressed: go to its page or open it right here. */
@@ -28,7 +30,7 @@ type EntryDetailsProps = {
  * Entry page for a character or a word. Only shows sections that have
  * data: if a source lacks some data, the section doesn't appear.
  */
-export function EntryDetails({ item, dictionary, opener }: EntryDetailsProps) {
+export function EntryDetails({ item, dictionary, opener, setMeaning }: EntryDetailsProps) {
   const related = getRelatedItems(dictionary, item)
   // With the full dictionary, a character like 一 appears in thousands of words: they're shown in batches
   const itemId = getStudyItemId(item)
@@ -56,7 +58,9 @@ export function EntryDetails({ item, dictionary, opener }: EntryDetailsProps) {
 
       <section>
         <h2 className="mb-2 text-lg font-semibold">{t('dictionary.meanings')}</h2>
-        <ul className="list-disc space-y-1 pl-5">
+        {setMeaning !== undefined && <p className="mb-2 text-lg">{setMeaning}</p>}
+        {setMeaning !== undefined && <p className="mb-1 text-sm font-medium text-ink-muted">{t('practice.dictionaryMeanings')}</p>}
+        <ul className={`list-disc space-y-1 pl-5 ${setMeaning === undefined ? '' : 'text-sm text-ink-muted'}`}>
           {getMeanings(item.entry.meanings).map((meaning) => (
             <li key={meaning}>{meaning}</li>
           ))}

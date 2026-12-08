@@ -1,8 +1,8 @@
 import type { StudyItemId } from '../dictionary/studyItem.ts'
 import { isRecord } from '../../lib/guards.ts'
-import type { StudySet } from '../studySets/types.ts'
+import type { SetMeaning, StudySet } from '../studySets/types.ts'
 import { parseLocalizedText, pickLocalized } from './localized.ts'
-import type { LocalizedText } from './types.ts'
+import type { ContentLanguage, LocalizedText } from './types.ts'
 
 export interface TopicSetContent {
   name: LocalizedText
@@ -37,14 +37,19 @@ export function parseTopicSetContent(data: unknown): TopicSetContent | null {
   return { name, description, icon: typeof data.icon === 'string' ? data.icon : '', itemIds, meanings }
 }
 
-export function toTopicStudySet(slug: string, content: TopicSetContent, options: { retired: boolean }): StudySet {
+export function toTopicStudySet(slug: string, content: TopicSetContent, options: { retired: boolean; language: ContentLanguage }): StudySet {
+  const meanings: Partial<Record<StudyItemId, SetMeaning>> = {}
+  for (const [id, text] of Object.entries(content.meanings)) {
+    if (text) meanings[id as StudyItemId] = { kind: 'localized', text }
+  }
   return {
     id: `topic-${slug}`,
     type: 'topic',
-    name: pickLocalized(content.name, 'vi'),
-    description: pickLocalized(content.description, 'vi'),
+    name: pickLocalized(content.name, options.language),
+    description: pickLocalized(content.description, options.language),
     icon: content.icon === '' ? '·' : content.icon,
     itemIds: content.itemIds,
+    meanings,
     ...(options.retired ? { retired: true } : {}),
   }
 }

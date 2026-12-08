@@ -143,7 +143,7 @@ describe('getGrammarPoints with a published note', () => {
       pattern: '虽然 + A',
       explanation: { vi: 'E' },
       examples: [{ zh: '虽然冷。', translation: { vi: 'x' } }],
-    })
+    }, 'vi')
     expect(ids(getPoints({ kind: 'word', entry: word('虽然', 'suī rán') }, [note]))).toEqual(['suiran-published'])
   })
 })

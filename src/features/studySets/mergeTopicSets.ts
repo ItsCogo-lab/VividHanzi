@@ -1,14 +1,14 @@
 import { parseTopicSetContent, toTopicStudySet } from '../content/topicSet.ts'
-import type { PublishedContent } from '../content/types.ts'
+import type { ContentLanguage, PublishedContent } from '../content/types.ts'
 import type { StudySet } from './types.ts'
 
 /** Published topic sets as study sets; kinds other than topic_set and malformed data are skipped. */
-export function publishedTopicSets(items: readonly PublishedContent[]): StudySet[] {
+export function publishedTopicSets(items: readonly PublishedContent[], language: ContentLanguage): StudySet[] {
   const sets: StudySet[] = []
   for (const item of items) {
     if (item.kind !== 'topic_set') continue
     const content = parseTopicSetContent(item.data)
-    if (content) sets.push(toTopicStudySet(item.slug, content, { retired: item.retired }))
+    if (content) sets.push(toTopicStudySet(item.slug, content, { retired: item.retired, language }))
   }
   return sets
 }

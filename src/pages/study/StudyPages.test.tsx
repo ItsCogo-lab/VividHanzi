@@ -8,6 +8,7 @@ import { topicDefinitions } from '../../data/topics.ts'
 import { loadMyStudies } from '../../features/myStudies/storage.ts'
 import { createEmptyProgress, introduceItem, recordAnswer } from '../../features/progress/progress.ts'
 import { saveProgress } from '../../features/progress/storage.ts'
+import { DEFAULT_SETTINGS, saveSettings } from '../../features/settings/settings.ts'
 import type { KeyValueStorage } from '../../lib/storage.ts'
 import { createMemoryCache } from '../../features/dictionary/runtime/dictionaryCache.ts'
 import { qieWord, eCharacter, qiCharacter, createChunkLoader } from '../../test/dictionaryChunks.ts'
@@ -276,5 +277,52 @@ describe('Published topic sets', () => {
     await waitFor(() => expect(screen.getByRole('status')).toBeInTheDocument())
     release()
     expect(await screen.findByText('penguin')).toBeInTheDocument()
+  })
+})
+
+describe('Set word list meanings', () => {
+  const config = { url: 'https://x.supabase.co', publishableKey: 'k' }
+  const fetchFn = createFakeFetch([
+    [/select=content_id,kind/, jsonResponse([{ content_id: 'c1', kind: 'topic_set', slug: 'food', version: 1 }])],
+    [
+      /select=content_id,data/,
+      jsonResponse([
+        {
+          content_id: 'c1',
+          data: {
+            name: { vi: 'Đồ ăn' },
+            description: { vi: 'Mô tả' },
+            icon: '食',
+            itemIds: ['word:苹果', 'word:米饭'],
+            meanings: { 'word:苹果': { vi: 'quả táo' } },
+          },
+        },
+      ]),
+    ],
+  ]).fetch
+
+  function viSettings() {
+    const storage = memoryStorage()
+    saveSettings({ ...DEFAULT_SETTINGS, meaningLanguage: 'vi' }, storage)
+    return storage
+  }
+
+  it('lists the set meaning where there is one and the dictionary meaning elsewhere', async () => {
+    renderWithProviders(<AppRoutes />, { path: '/study/sets/topic-food', storage: viSettings(), contentConfig: config, fetchFn })
+    const vocabulary = await screen.findByRole('region', { name: 'Vocabulary' })
+    expect(await within(vocabulary).findByText('quả táo')).toBeInTheDocument()
+    expect(within(vocabulary).getByRole('link', { name: /米饭/ })).toHaveTextContent(/rice/i)
+  })
+
+  it('an HSK set borrows a topic set meaning for a word and shows English for the rest', async () => {
+    renderWithProviders(<AppRoutes />, { path: '/study/sets/hsk-1', storage: viSettings(), contentConfig: config, fetchFn })
+    const vocabulary = await screen.findByRole('region', { name: 'Vocabulary' })
+    expect(await within(vocabulary).findByRole('link', { name: /苹果.*quả táo/ })).toBeInTheDocument()
+    expect(within(vocabulary).getByRole('link', { name: /爱.*love/ })).toBeInTheDocument()
+  })
+
+  it('without Supabase the list shows the dictionary meaning', () => {
+    renderWithProviders(<AppRoutes />, { path: '/study/sets/topic-food', storage: viSettings() })
+    expect(screen.queryByText('quả táo')).not.toBeInTheDocument()
   })
 })

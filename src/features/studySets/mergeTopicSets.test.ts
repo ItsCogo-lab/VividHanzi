@@ -54,11 +54,18 @@ describe('publishedTopicSets', () => {
   const good = { name: { vi: 'Món' }, description: { vi: 'Mô tả' }, icon: '食', itemIds: ['word:吃'], meanings: {} }
 
   it('keeps only valid topic sets', () => {
-    const result = publishedTopicSets([item('topic_set', 'food', good), item('grammar', 'g', good), item('topic_set', 'bad', 42)])
+    const result = publishedTopicSets([item('topic_set', 'food', good), item('grammar', 'g', good), item('topic_set', 'bad', 42)], 'vi')
     expect(result.map((s) => s.id)).toEqual(['topic-food'])
   })
 
   it('marks retired sets', () => {
-    expect(publishedTopicSets([item('topic_set', 'food', good, true)])[0]?.retired).toBe(true)
+    expect(publishedTopicSets([item('topic_set', 'food', good, true)], 'vi')[0]?.retired).toBe(true)
+  })
+
+  it('names the set in the chosen language and carries its meanings', () => {
+    const data = { ...good, name: { vi: 'Món', en: 'Dish' }, meanings: { 'word:吃': { vi: 'ăn', en: 'eat' } } }
+    const [set] = publishedTopicSets([item('topic_set', 'food', data)], 'en')
+    expect(set?.name).toBe('Dish')
+    expect(set?.meanings).toEqual({ 'word:吃': { kind: 'localized', text: { vi: 'ăn', en: 'eat' } } })
   })
 })

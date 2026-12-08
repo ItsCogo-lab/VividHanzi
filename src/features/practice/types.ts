@@ -24,6 +24,8 @@ export interface ChoiceExercise {
   item: StudyItem
   /** Options in the order they are shown. */
   options: readonly StudyItem[]
+  /** Where the meanings shown come from; always 'dictionary' for pinyin-choice. */
+  meaningSource: 'set' | 'dictionary'
 }
 
 /**
@@ -53,6 +55,8 @@ export interface MatchExercise {
   items: readonly StudyItem[]
   /** Pinyin or meaning side: the same items in another order. */
   answers: readonly StudyItem[]
+  /** Where the meanings shown come from; always 'dictionary' for match-pinyin. */
+  meaningSource: 'set' | 'dictionary'
 }
 
 /**

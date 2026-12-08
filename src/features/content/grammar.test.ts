@@ -144,12 +144,19 @@ describe('validateGrammar', () => {
 })
 
 describe('toGrammarNote', () => {
+  it('uses the chosen language, falling back to vi when it is missing', () => {
+    const content: GrammarContent = { ...full, title: { vi: 'Hoàn thành', en: 'Completion' }, explanation: { vi: 'Giải thích' } }
+    const note = toGrammarNote('x', content, 'en')
+    expect(note.title).toBe('Completion')
+    expect(note.explanation).toBe('Giải thích')
+  })
+
   it('maps to the display shape, falling back to en', () => {
     const content: GrammarContent = {
       ...full,
       title: { vi: '', en: 'Completion' },
     }
-    const note = toGrammarNote('le-completion', content)
+    const note = toGrammarNote('le-completion', content, 'vi')
     expect(note.id).toBe('le-completion')
     expect(note.title).toBe('Completion')
     expect(note.explanation).toBe('Giải thích')
@@ -162,18 +169,18 @@ describe('toGrammarNote', () => {
   })
 
   it('normalises the pinyin and trims the words', () => {
-    const note = toGrammarNote('x', { ...valid(), word: ' 虽然 ', pinyin: 'Suī  Rán ', alsoShownOn: [' 但是 '] })
+    const note = toGrammarNote('x', { ...valid(), word: ' 虽然 ', pinyin: 'Suī  Rán ', alsoShownOn: [' 但是 '] }, 'vi')
     expect(note.pinyin).toBe('sui ran')
     expect(note.word).toBe('虽然')
     expect(note.alsoShownOn).toEqual(['但是'])
   })
 
   it('omits an empty alsoShownOn', () => {
-    expect('alsoShownOn' in toGrammarNote('x', valid())).toBe(false)
+    expect('alsoShownOn' in toGrammarNote('x', valid(), 'vi')).toBe(false)
   })
 
   it('drops a reference that is not an http(s) link with a title', () => {
-    const note = (reference: GrammarContent['reference']) => toGrammarNote('x', { ...valid(), reference }).reference
+    const note = (reference: GrammarContent['reference']) => toGrammarNote('x', { ...valid(), reference }, 'vi').reference
     expect(note({ title: 'Wiki', url: 'javascript:alert(1)' })).toBeNull()
     expect(note({ title: 'Wiki', url: ' JavaScript:alert(1)' })).toBeNull()
     expect(note({ title: 'Wiki', url: 'example.com' })).toBeNull()

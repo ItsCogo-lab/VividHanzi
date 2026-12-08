@@ -97,6 +97,19 @@ describe('Learn and Study with a custom set', () => {
     expect(Object.keys(loadProgress(storage).items)).toHaveLength(3)
   })
 
+  it("Learn shows the learner's own note once, in the notes card", async () => {
+    const user = userEvent.setup()
+    renderAt('/study/practice?set=custom-mine&mode=learn', savedMyChinese())
+
+    for (let i = 1; i <= 3; i++) {
+      if (document.querySelector('.text-7xl')!.textContent === '机场') {
+        expect(screen.getAllByText('airport when travelling')).toHaveLength(1)
+        expect(screen.getByRole('heading', { name: 'My notes in My Chinese' })).toBeInTheDocument()
+      }
+      await user.click(screen.getByRole('button', { name: "I've learned it" }))
+    }
+  })
+
   it('the dictionary works inside the custom set session', async () => {
     const user = userEvent.setup()
     renderAt('/study/practice?set=custom-mine&mode=learn', savedMyChinese())

@@ -6,9 +6,10 @@ import type { Dictionary } from '../../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem, type StudyItemId } from '../../dictionary/studyItem.ts'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
-import { getMeaningLabel, getPinyinLabel } from '../choiceExercises.ts'
+import { getPinyinLabel, meaningText } from '../choiceExercises.ts'
 import { useSessionShortcuts, type Shortcuts } from '../shortcuts.ts'
 import type { MatchExercise } from '../types.ts'
+import { useMeaning } from '../../meanings/meaningContext.ts'
 import { AnswerFeedback } from './ChoiceParts.tsx'
 
 /** How long a wrong pair stays red before both sides can be picked again. */
@@ -30,7 +31,8 @@ type MatchQuestionProps = {
  * Keys 1-4 pick on the hanzi side and 5-8 on the other.
  */
 export function MatchQuestion({ exercise, dictionary, onAnswer, onLookUp }: MatchQuestionProps) {
-  const { type, item, items, answers } = exercise
+  const { type, item, items, answers, meaningSource } = exercise
+  const meanings = useMeaning()
   const itemId = getStudyItemId(item)
   const [matched, setMatched] = useState<ReadonlySet<StudyItemId>>(new Set())
   const [selected, setSelected] = useState<Partial<Record<Side, StudyItemId>>>({})
@@ -109,7 +111,7 @@ export function MatchQuestion({ exercise, dictionary, onAnswer, onLookUp }: Matc
                 {type === 'match-pinyin' ? (
                   <PinyinText pinyin={getPinyinLabel(option)} className="text-lg" />
                 ) : (
-                  <span className="text-sm sm:text-base">{getMeaningLabel(option)}</span>
+                  <span className="text-sm sm:text-base">{meaningText(option, meaningSource, meanings)}</span>
                 )}
               </PairButton>
             </li>
@@ -120,6 +122,7 @@ export function MatchQuestion({ exercise, dictionary, onAnswer, onLookUp }: Matc
       {isFinished && (
         <AnswerFeedback
           item={item}
+          meaningSource={meaningSource}
           isCorrect={isCorrect}
           dictionary={dictionary}
           onLookUp={onLookUp}

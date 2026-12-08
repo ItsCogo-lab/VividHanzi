@@ -1,4 +1,5 @@
 import type { StudyItemId } from '../dictionary/studyItem.ts'
+import type { LocalizedText } from '../content/types.ts'
 import type { HskLevel } from '../dictionary/types.ts'
 
 /**
@@ -8,6 +9,12 @@ import type { HskLevel } from '../dictionary/types.ts'
  * - `custom`: created by the user (features/customSets).
  */
 export type StudySetType = 'hsk' | 'topic' | 'custom'
+
+/**
+ * A per-item meaning a set carries: teacher-written (both languages) or the
+ * learner's own note.
+ */
+export type SetMeaning = { kind: 'localized'; text: LocalizedText } | { kind: 'note'; text: string }
 
 /**
  * A collection of items to study. All set types share this model, so the UI,
@@ -30,4 +37,6 @@ export interface StudySet {
   itemIds: readonly StudyItemId[]
   /** Unpublished set: not listed any more, but it can still be opened. */
   retired?: boolean
+  /** Meanings written for this set's items (topic sets from the teacher, custom sets from the learner). */
+  meanings?: Partial<Record<StudyItemId, SetMeaning>>
 }

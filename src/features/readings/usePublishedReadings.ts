@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
+import { useSettings } from '../settings/settingsContext.ts'
 import { usePublishedContent, type PublishedContentState } from '../content/contentContext.ts'
 import { parseReadingContent, toReading } from '../content/reading.ts'
-import type { PublishedContent } from '../content/types.ts'
+import type { ContentLanguage, PublishedContent } from '../content/types.ts'
 import { sentenceText } from './reading.ts'
 import type { Reading } from './types.ts'
 
@@ -13,11 +14,11 @@ export interface PublishedReading {
 }
 
 /** The readings among the published content; broken data is skipped. */
-export function listPublishedReadings(items: readonly PublishedContent[]): PublishedReading[] {
+export function listPublishedReadings(items: readonly PublishedContent[], language: ContentLanguage): PublishedReading[] {
   return items.flatMap((item) => {
     if (item.kind !== 'reading') return []
     const content = parseReadingContent(item.data)
-    return content ? [{ slug: item.slug, reading: toReading(content), retired: item.retired }] : []
+    return content ? [{ slug: item.slug, reading: toReading(content, language), retired: item.retired }] : []
   })
 }
 
@@ -34,6 +35,8 @@ export function sortReadings(readings: readonly PublishedReading[]): PublishedRe
 
 export function usePublishedReadings(): { readings: PublishedReading[]; status: PublishedContentState['status'] } {
   const { items, status } = usePublishedContent()
-  const readings = useMemo(() => listPublishedReadings(items), [items])
+  const { settings } = useSettings()
+  const language = settings.meaningLanguage
+  const readings = useMemo(() => listPublishedReadings(items, language), [items, language])
   return { readings, status }
 }

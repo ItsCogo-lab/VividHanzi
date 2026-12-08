@@ -91,7 +91,7 @@ describe('PracticeSession', () => {
   it('works the same with multiple-choice exercises', async () => {
     const user = userEvent.setup()
     const characters = testCharacters.map((entry) => ({ kind: 'character' as const, entry }))
-    renderSession({ sessionExercises: [{ type: 'pinyin-choice', item: characters[0]!, options: characters }] }) // 你
+    renderSession({ sessionExercises: [{ type: 'pinyin-choice', item: characters[0]!, options: characters, meaningSource: 'dictionary' }] }) // 你
 
     await user.click(screen.getByRole('button', { name: 'hǎo' }))
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -159,7 +159,7 @@ describe('PracticeSession: dictionary without leaving the session', () => {
     const user = userEvent.setup()
     const onResult = vi.fn()
     const characters = testCharacters.map((entry) => ({ kind: 'character' as const, entry }))
-    renderSession({ onResult, sessionExercises: [{ type: 'meaning-choice', item: characters[2]!, options: characters }] }) // 谢
+    renderSession({ onResult, sessionExercises: [{ type: 'meaning-choice', item: characters[2]!, options: characters, meaningSource: 'dictionary' }] }) // 谢
 
     await user.click(screen.getByRole('button', { name: 'good; well' })) // wrong answer
     expect(screen.getByText('Not quite')).toBeInTheDocument()

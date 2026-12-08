@@ -2,7 +2,7 @@ import { isRecord } from '../../lib/guards.ts'
 import { removeToneMarks } from '../../lib/pinyin.ts'
 import type { GrammarNote } from '../grammar/types.ts'
 import { parseLocalizedText, pickLocalized } from './localized.ts'
-import type { LocalizedText } from './types.ts'
+import type { ContentLanguage, LocalizedText } from './types.ts'
 
 /** A Tatoeba sentence is recognised by the presence of the `tatoebaId` key (as in SQL content_missing_vi). */
 export type GrammarContentExample =
@@ -116,18 +116,18 @@ export function linkableReference(reference: GrammarContent['reference']): Gramm
   return reference
 }
 
-export function toGrammarNote(slug: string, content: GrammarContent): GrammarNote {
+export function toGrammarNote(slug: string, content: GrammarContent, language: ContentLanguage): GrammarNote {
   return {
     id: slug,
     word: content.word.trim(),
     pinyin: normalizePinyin(content.pinyin),
     ...(content.alsoShownOn.length > 0 ? { alsoShownOn: content.alsoShownOn.map((word) => word.trim()) } : {}),
-    title: pickLocalized(content.title, 'vi'),
+    title: pickLocalized(content.title, language),
     pattern: content.pattern,
-    explanation: pickLocalized(content.explanation, 'vi'),
+    explanation: pickLocalized(content.explanation, language),
     examples: content.examples.map((example) => ({
       zh: example.zh,
-      translation: pickLocalized(example.translation, 'vi'),
+      translation: pickLocalized(example.translation, language),
       tatoeba: 'tatoebaId' in example ? { id: example.tatoebaId, author: example.author } : null,
     })),
     reference: linkableReference(content.reference),
