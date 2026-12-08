@@ -19,10 +19,10 @@ describe('ProfilePage', () => {
     expect(screen.getByText('No study sessions with a set yet.')).toBeInTheDocument()
   })
 
-  it('links to the Support page', () => {
+  it('has no donation link', () => {
     renderWithProviders(<ProfilePage />)
 
-    expect(screen.getByRole('link', { name: /Support me on Ko-fi/ })).toHaveAttribute('href', '/support')
+    expect(screen.queryByRole('link', { name: /Ko-fi|Support/ })).not.toBeInTheDocument()
   })
 
   it('summarizes saved progress, the sets being studied and the recent ones', () => {

@@ -9,12 +9,11 @@ import { ToneLegend } from '../features/dictionary/components/ToneLegend.tsx'
 import { useProgress } from '../features/progress/progressContext.ts'
 import { DAILY_GOAL_OPTIONS, SESSION_SIZE_OPTIONS } from '../features/settings/settings.ts'
 import { ExerciseTypesChoice } from '../features/settings/components/ExerciseTypesChoice.tsx'
-import { SupportCard } from '../features/support/SupportCard.tsx'
 import { useSettings } from '../features/settings/settingsContext.ts'
 import { THEME_OPTIONS } from '../features/settings/theme.ts'
 import { t } from '../i18n/index.ts'
 
-const SOURCE_CODE_URL = 'https://github.com/ItsCogo-lab/VividHanzi'
+const SOURCE_CODE_URL = 'https://github.com/npv34/VividHanzi'
 
 const DATA_SOURCES = [
   {
@@ -86,7 +85,6 @@ export function SettingsPage() {
         <SettingsSection title={t('settings.data')}>
           <ResetProgress />
         </SettingsSection>
-        <SupportCard />
         <SettingsSection title={t('settings.about')}>
           <ul className="flex flex-col gap-2">
             {DATA_SOURCES.map((source) => (

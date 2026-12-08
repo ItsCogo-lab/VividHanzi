@@ -1,5 +1,4 @@
 import { Link, NavLink } from 'react-router'
-import { KOFI_BUTTON_CLASSES } from '../../features/support/SupportCard.tsx'
 import { t } from '../../i18n/index.ts'
 import { NAVIGATION_ITEMS } from '../navigation.ts'
 
@@ -46,12 +45,6 @@ export function MainNavigation() {
           </li>
         ))}
       </ul>
-
-      {/* Desktop only: the mobile bar has no room for a fifth item */}
-      <Link to="/support" className={`${KOFI_BUTTON_CLASSES} mt-auto justify-center max-md:hidden md:flex`}>
-        <span aria-hidden="true">☕</span>
-        {t('support.short')}
-      </Link>
     </nav>
   )
 }

@@ -117,8 +117,14 @@ describe('SettingsPage', () => {
 
     expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
       'href',
-      'https://github.com/ItsCogo-lab/VividHanzi',
+      'https://github.com/npv34/VividHanzi',
     )
+  })
+
+  it('has no donation link', () => {
+    renderWithProviders(<SettingsPage />)
+
+    expect(screen.queryByRole('link', { name: /Ko-fi|Support/ })).not.toBeInTheDocument()
   })
 
   it('chooses the exercise types, keeping at least one', async () => {
