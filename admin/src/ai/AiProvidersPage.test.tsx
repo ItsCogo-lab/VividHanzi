@@ -1,0 +1,73 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { createFakeSupabase } from '../test/fakeSupabase.ts'
+import { text } from '../text.ts'
+import { renderAdmin } from '../test/renderAdmin.tsx'
+
+const provider = {
+  id: 'p1', name: 'OpenAI', base_url: 'https://api.openai.com/v1', model: 'gpt-4o-mini',
+  key_secret: 'AI_KEY_OPENAI', is_active: false, created_at: '2026-12-01T00:00:00Z',
+}
+
+function setup(role: 'admin' | 'teacher' = 'admin') {
+  const inserted: unknown[] = []
+  const fake = createFakeSupabase({
+    session: { userId: 'me', email: 'me@example.com' },
+    role,
+    tables: { ai_providers: [provider] },
+    rpc: { set_active_ai_provider: () => ({ data: null }) },
+  })
+  const from = fake.from.bind(fake)
+  fake.from = ((table: string) =>
+    table === 'ai_providers'
+      ? Object.assign(from(table), { insert: async (v: unknown) => (inserted.push(v), { error: null }) })
+      : from(table)) as typeof fake.from
+  renderAdmin('/ai', fake)
+  return { fake, inserted }
+}
+
+describe('AiProvidersPage', () => {
+  it('lists providers and activates one through the rpc', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup()
+    expect(await screen.findByText('gpt-4o-mini')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Dùng cái này' }))
+    await waitFor(() => expect(fake.calls).toContainEqual({ type: 'rpc', name: 'set_active_ai_provider', args: { p_id: 'p1' } }))
+  })
+
+  it('adds a provider with exactly the typed fields', async () => {
+    const user = userEvent.setup()
+    const { inserted } = setup()
+    await screen.findByText('gpt-4o-mini')
+    await user.type(screen.getByLabelText('Tên'), 'DeepSeek')
+    await user.type(screen.getByLabelText('Địa chỉ API'), 'https://api.deepseek.com/v1')
+    await user.type(screen.getByLabelText('Model'), 'deepseek-chat')
+    await user.type(screen.getByLabelText('Tên secret (AI_KEY_…)'), 'AI_KEY_DEEPSEEK')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() =>
+      expect(inserted).toEqual([
+        { name: 'DeepSeek', base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat', key_secret: 'AI_KEY_DEEPSEEK' },
+      ]),
+    )
+  })
+
+  it('blocks a bad secret name on the client', async () => {
+    const user = userEvent.setup()
+    const { inserted } = setup()
+    await screen.findByText('gpt-4o-mini')
+    await user.type(screen.getByLabelText('Tên'), 'X')
+    await user.type(screen.getByLabelText('Địa chỉ API'), 'https://x.test/v1')
+    await user.type(screen.getByLabelText('Model'), 'm')
+    await user.type(screen.getByLabelText('Tên secret (AI_KEY_…)'), 'sk-abc')
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('AI_KEY_')
+    expect(inserted).toEqual([])
+  })
+
+  it('hides the AI menu from teachers and turns them away', async () => {
+    setup('teacher')
+    expect(await screen.findByText(text.noAccess)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'AI' })).not.toBeInTheDocument()
+  })
+})

@@ -33,10 +33,11 @@ const baseRow = {
 }
 type Row = typeof baseRow
 
-function setup(path: string, { row = baseRow, rpc = {} }: { row?: Row; rpc?: FakeSupabaseOptions['rpc'] } = {}) {
+function setup(path: string, { row = baseRow, rpc = {}, functions = {} }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions'] } = {}) {
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
     role: 'teacher',
+    functions,
     tables: { content: [row], content_published: [], content_revisions: [] },
     rpc: {
       create_content: () => ({ data: baseRow }),
@@ -297,6 +298,25 @@ describe('ReadingEditorPage', () => {
       const draft = await savedDraft(user, fake)
       const word = draft.paragraphs[1]!.sentences[0]!.words.find((w) => w.text === '银行') as { meaning?: Record<string, string> }
       expect(word.meaning).toEqual({ vi: 'ngân hàng' })
+    })
+
+    it('fills blank Vietnamese meanings with AI and keeps what the teacher typed', async () => {
+      const user = userEvent.setup()
+      const { fake } = setup('/content/r1', {
+        functions: {
+          'ai-fill': (args) => ({ data: { items: (args as { items: { id: string; zh: string }[] }).items.map((i) => ({ id: i.id, vi: `AI ${i.zh}` })) } }),
+        },
+      })
+      await makeDraft(user)
+      await screen.findAllByText('yín háng')
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: '银行' }))
+      await user.type(group('Đoạn 2 câu 1').getByLabelText('Nghĩa (tiếng Việt)'), 'ngân hàng')
+      await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+      expect(await screen.findByText(/^Đã điền \d+\/\d+ ô$/)).toBeInTheDocument()
+      const draft = await savedDraft(user, fake)
+      const words = draft.paragraphs[1]!.sentences[0]!.words as { text: string; meaning?: { vi?: string } }[]
+      expect(words.find((w) => w.text === '银行')!.meaning).toEqual({ vi: 'ngân hàng' })
+      expect(words.find((w) => w.text === '我')!.meaning).toEqual({ vi: 'AI 我' })
     })
 
     it('adds a word to the new words once', async () => {

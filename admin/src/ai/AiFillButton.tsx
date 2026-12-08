@@ -1,0 +1,67 @@
+import { useState } from 'react'
+import { Button } from '../../../src/components/ui/Button.tsx'
+import type { AiFillItem, AiFillKind } from '../../../supabase/functions/ai-fill/request.ts'
+import { useAdminAuth } from '../auth/adminAuthContext.ts'
+import { text } from '../text.ts'
+import { AiFillError, callAiFill } from './aiApi.ts'
+import type { AiFillResult } from './aiFill.ts'
+import { chunkItems } from './aiFill.ts'
+
+type Props = {
+  kind: AiFillKind
+  /** The blanks as of now: read when the button is pressed. */
+  blanks: AiFillItem[]
+  /** Applies a batch to the editor's CURRENT content; returns how many cells it filled. */
+  onResults: (results: AiFillResult[]) => number
+}
+
+function message(error: unknown): string {
+  const code = error instanceof AiFillError ? error.code : undefined
+  return code === 'daily_limit' || code === 'no_provider' || code === 'missing_key' ? text.ai.errors[code] : text.ai.errors.other
+}
+
+export function AiFillButton({ kind, blanks, onResults }: Props) {
+  const auth = useAdminAuth()
+  const [running, setRunning] = useState(false)
+  const [progress, setProgress] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  if (auth.status !== 'ready') return null
+  const client = auth.client
+
+  const run = async () => {
+    const total = blanks.length
+    let filled = 0
+    setRunning(true)
+    setError(null)
+    setProgress(text.ai.progress(0, total))
+    try {
+      for (const batch of chunkItems(blanks)) {
+        filled += onResults(await callAiFill(client, kind, batch))
+        setProgress(text.ai.progress(filled, total))
+      }
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      setRunning(false)
+    }
+  }
+
+  return (
+    <>
+      <Button variant="secondary" disabled={running || blanks.length === 0} onClick={() => void run()}>
+        {text.ai.fillButton}
+      </Button>
+      {blanks.length === 0 && !progress && <span className="text-sm text-ink-muted">{text.ai.nothingToFill}</span>}
+      {progress && (
+        <p role="status" className="text-ink-muted">
+          {progress}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+      )}
+    </>
+  )
+}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../../src/components/ui/Button.tsx'
@@ -11,8 +11,11 @@ import {
   type TopicSetContent,
 } from '../../../../src/features/content/topicSet.ts'
 import { useDictionary } from '../../../../src/features/dictionary/dictionaryContext.ts'
+import { formatPinyin } from '../../../../src/features/dictionary/dictionary.ts'
 import { getStudyItem } from '../../../../src/features/dictionary/studyItem.ts'
 import { useAdminAuth } from '../../auth/adminAuthContext.ts'
+import { AiFillButton } from '../../ai/AiFillButton.tsx'
+import { applyTopicSetFill, topicSetBlanks } from '../../ai/aiFill.ts'
 import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
@@ -174,6 +177,21 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
   const [failure, setFailure] = useState<Failure | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
+  const latest = useRef(draft)
+  useEffect(() => {
+    latest.current = draft
+  })
+  // The fill goes onto the content as it is when the reply arrives, so text typed meanwhile survives
+  const applyAiFill = (results: { id: string; vi: string }[]) => {
+    const { filled } = applyTopicSetFill(latest.current, results)
+    setDraft((current) => applyTopicSetFill(current, results).content)
+    return filled
+  }
+  const blanks = topicSetBlanks(draft, (itemId) => {
+    const item = getStudyItem(dictionary, itemId)
+    return item && { zh: item.entry.hanzi, pinyin: formatPinyin(item.entry) }
+  })
+
   const { errors } = validateTopicSet(draft, (itemId) => getStudyItem(dictionary, itemId) !== undefined)
   const canSubmit = !busy && errors.length === 0 && sourceConfirmed && source.trim() !== ''
 
@@ -291,6 +309,7 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
             <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
               {text.topicSet.save}
             </Button>
+            <AiFillButton kind="topic_set" blanks={blanks} onResults={applyAiFill} />
             <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
               {text.topicSet.submit}
             </Button>

@@ -25,9 +25,14 @@ export function AdminLayout() {
             {text.navContent}
           </NavLink>
           {auth.role === 'admin' && (
-            <NavLink to="/users" className={linkClasses}>
-              {text.navUsers}
-            </NavLink>
+            <>
+              <NavLink to="/users" className={linkClasses}>
+                {text.navUsers}
+              </NavLink>
+              <NavLink to="/ai" className={linkClasses}>
+                {text.navAi}
+              </NavLink>
+            </>
           )}
         </nav>
         <div className="mt-auto flex flex-col gap-2 border-t border-line px-3 pt-4">
