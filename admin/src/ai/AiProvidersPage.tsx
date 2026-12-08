@@ -51,14 +51,15 @@ export function AiProvidersPage() {
     }
   }
   const secretInvalid = form.key_secret !== '' && !isAllowedKeySecret(form.key_secret)
-  const complete = Object.values(form).every((v) => v.trim() !== '') && !secretInvalid
+  const urlInvalid = form.base_url !== '' && !form.base_url.trim().startsWith('https://')
+  const complete = Object.values(form).every((v) => v.trim() !== '') && !secretInvalid && !urlInvalid
   const field = (key: keyof typeof EMPTY, label: string) => (
     <label className="flex flex-col gap-1 font-medium">
       {label}
       <input
         value={form[key]}
         onChange={(event) => setForm({ ...form, [key]: event.target.value })}
-        aria-invalid={key === 'key_secret' && secretInvalid}
+        aria-invalid={(key === 'key_secret' && secretInvalid) || (key === 'base_url' && urlInvalid)}
         autoComplete="off"
         className={`${inputClasses} font-normal`}
       />
@@ -95,10 +96,11 @@ export function AiProvidersPage() {
                   {p.is_active ? (
                     text.ai.active
                   ) : (
-                    <Button onClick={() => void act(() => setActiveAiProvider(client, p.id))}>{text.ai.activate}</Button>
+                    <Button aria-label={`${text.ai.activateShort} ${p.name}`} onClick={() => void act(() => setActiveAiProvider(client, p.id))}>{text.ai.activate}</Button>
                   )}
                   <Button
                     className="ml-2"
+                    aria-label={`${text.ai.edit} ${p.name}`}
                     onClick={() => {
                       setEditingId(p.id)
                       setForm({ name: p.name, base_url: p.base_url, model: p.model, key_secret: p.key_secret })
@@ -106,7 +108,15 @@ export function AiProvidersPage() {
                   >
                     {text.ai.edit}
                   </Button>
-                  <Button className="ml-2" onClick={() => void act(() => deleteAiProvider(client, p.id))}>
+                  <Button
+                    className="ml-2"
+                    aria-label={`${text.ai.delete} ${p.name}`}
+                    onClick={() =>
+                      void act(() => deleteAiProvider(client, p.id)).then((ok) => {
+                        if (ok && editingId === p.id) (setEditingId(null), setForm(EMPTY))
+                      })
+                    }
+                  >
                     {text.ai.delete}
                   </Button>
                 </td>
@@ -132,6 +142,11 @@ export function AiProvidersPage() {
         {field('base_url', text.ai.baseUrl)}
         {field('model', text.ai.model)}
         {field('key_secret', text.ai.keySecret)}
+        {urlInvalid && (
+          <p role="alert" className="text-danger">
+            {text.ai.baseUrlInvalid}
+          </p>
+        )}
         {secretInvalid && (
           <p role="alert" className="text-danger">
             {text.ai.keySecretInvalid}

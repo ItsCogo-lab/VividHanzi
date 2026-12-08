@@ -32,7 +32,7 @@ describe('AiProvidersPage', () => {
     const user = userEvent.setup()
     const { fake } = setup()
     expect(await screen.findByText('gpt-4o-mini')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Dùng cái này' }))
+    await user.click(screen.getByRole('button', { name: 'Dùng OpenAI' }))
     await waitFor(() => expect(fake.calls).toContainEqual({ type: 'rpc', name: 'set_active_ai_provider', args: { p_id: 'p1' } }))
   })
 
@@ -62,7 +62,7 @@ describe('AiProvidersPage', () => {
         update: (v: unknown) => ({ eq: async (c: string, id: string) => (updates.push([v, c, id]), { error: null }) }),
       })) as unknown as typeof fake.from
     renderAdmin('/ai', fake)
-    await user.click(await screen.findByRole('button', { name: 'Sửa' }))
+    await user.click(await screen.findByRole('button', { name: 'Sửa OpenAI' }))
     expect(screen.getByRole('button', { name: 'Huỷ' })).toBeInTheDocument()
     const model = screen.getByLabelText('Model')
     await user.clear(model)
@@ -99,5 +99,30 @@ describe('AiProvidersPage', () => {
     renderAdmin('/', fake)
     expect(await screen.findByRole('link', { name: text.navDashboard })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'AI' })).not.toBeInTheDocument()
+  })
+
+  it('rejects a non-https base url with a message', async () => {
+    const user = userEvent.setup()
+    setup()
+    await screen.findByText('gpt-4o-mini')
+    await user.type(screen.getByLabelText('Tên'), 'X')
+    await user.type(screen.getByLabelText('Địa chỉ API'), 'http://x.test/v1')
+    await user.type(screen.getByLabelText('Model'), 'm')
+    await user.type(screen.getByLabelText('Tên secret (AI_KEY_…)'), 'AI_KEY_X')
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent('Địa chỉ API phải bắt đầu bằng https://')
+  })
+
+  it('leaves edit mode when the row being edited is deleted', async () => {
+    const user = userEvent.setup()
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider] } })
+    const from = fake.from.bind(fake) as unknown as (t: string) => object
+    fake.from = ((table: string) =>
+      Object.assign(from(table), { delete: () => ({ eq: async () => ({ error: null }) }) })) as unknown as typeof fake.from
+    renderAdmin('/ai', fake)
+    await user.click(await screen.findByRole('button', { name: 'Sửa OpenAI' }))
+    expect(screen.getByRole('button', { name: 'Huỷ' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Xoá OpenAI' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Huỷ' })).not.toBeInTheDocument())
   })
 })
