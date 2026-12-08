@@ -10,7 +10,8 @@ import { t } from '../../i18n/index.ts'
 
 /** The published courses, by level. */
 export function CoursesPage() {
-  const { courses, status } = usePublishedCourses()
+  const { courses: all, status } = usePublishedCourses()
+  const courses = all.filter((c) => !c.retired)
   const { progress } = useCourseProgress()
   const { settings } = useSettings()
   const language = settings.meaningLanguage
@@ -20,7 +21,7 @@ export function CoursesPage() {
       <div className="flex flex-col gap-4 sm:gap-6">
         {courses.length === 0 && (
           <p role={status === 'ready' ? undefined : 'status'} className="text-ink-muted">
-            {status === 'ready' ? t('courses.empty') : t('lesson.loading')}
+            {status === 'ready' ? t('courses.empty') : t('courses.loading')}
           </p>
         )}
         {courses.map(({ slug, course }) => {

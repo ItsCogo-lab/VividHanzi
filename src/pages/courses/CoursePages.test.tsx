@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../app/AppRoutes.tsx'
+import { createMemoryCache } from '../../features/dictionary/runtime/dictionaryCache.ts'
 import { loadCourseProgress, saveCourseProgress } from '../../features/courses/progress.ts'
 import { loadProgress } from '../../features/progress/storage.ts'
 import { createFakeFetch, jsonResponse } from '../../test/fakeFetch.ts'
@@ -61,7 +62,26 @@ describe('Courses list', () => {
 
   it('shows loading while the content is still syncing', () => {
     open('/courses', memoryStorage(), (() => new Promise(() => {})) as unknown as typeof fetch)
-    expect(screen.getByRole('status')).toHaveTextContent('Loading lesson…')
+    expect(screen.getByRole('status')).toHaveTextContent('Loading courses…')
+  })
+})
+
+describe('Retired course', () => {
+  it('is not listed but still opens by URL', async () => {
+    const cache = createMemoryCache()
+    await cache.set({
+      key: 'content:manifest',
+      data: [{ contentId: 'c1', kind: 'course', slug: 'hsk1', version: 1, data: course, retired: true }],
+      fetchedAt: 1,
+      source: 'vividhanzi-content-v1',
+    })
+    const empty = createFakeFetch([[/select=content_id,kind/, jsonResponse([])]]).fetch
+    const list = renderWithProviders(<AppRoutes />, { path: '/courses', contentConfig: config, cache, fetchFn: empty })
+    expect(await screen.findByText('No courses yet.')).toBeInTheDocument()
+    expect(screen.queryByText('Khoá HSK 1')).not.toBeInTheDocument()
+    list.unmount()
+    renderWithProviders(<AppRoutes />, { path: '/courses/hsk1', contentConfig: config, cache, fetchFn: empty })
+    expect(await screen.findByRole('link', { name: 'Continue' })).toBeInTheDocument()
   })
 })
 

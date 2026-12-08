@@ -546,6 +546,7 @@ export const en = {
   'readings.bookSetDescription': 'Words from your readings that you marked to learn.',
   'readings.learnWord': '+ Learn: add to {name}',
   'readings.inBookSet': '✓ In {name} (remove)',
+  'courses.loading': 'Loading courses…',
   'nav.courses': 'Courses',
   'courses.description': 'Follow a course lesson by lesson.',
   'courses.empty': 'No courses yet.',

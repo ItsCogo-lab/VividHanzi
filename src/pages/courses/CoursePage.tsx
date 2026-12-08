@@ -11,7 +11,7 @@ import { t } from '../../i18n/index.ts'
 import { CourseGate } from './CourseGate.tsx'
 
 export function CoursePage() {
-  return <CourseGate>{(slug, course) => <CourseView slug={slug} course={course} />}</CourseGate>
+  return <CourseGate loadingKey="courses.loading">{(slug, course) => <CourseView slug={slug} course={course} />}</CourseGate>
 }
 
 function CourseView({ slug, course }: { slug: string; course: Parameters<typeof courseLessons>[0] }) {
