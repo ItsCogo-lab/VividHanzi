@@ -54,7 +54,7 @@ function LoadedReading({ store }: { store: ReadingsStore }) {
       <title>{`${sentenceText(reading.title)} · ${t('app.name')}`}</title>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
         <Link to="/readings" className="hover:text-accent-strong">
-          ← {reading.book} · {t('readings.unit', { unit: reading.unit })}
+          ← {reading.book ?? ''} · {t('readings.unit', { unit: reading.unit ?? '' })}
         </Link>
         <Button variant="secondary" className="px-3 py-1.5 text-sm" onClick={() => void remove()}>
           {t('readings.delete')}

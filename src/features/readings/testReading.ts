@@ -38,8 +38,8 @@ export function createMemoryReadings(): ReadingsStore & { rows: Map<string, Read
     list: async () =>
       [...rows].map(([id, reading]): ReadingSummary => ({
         id,
-        book: reading.book,
-        unit: reading.unit,
+        book: reading.book ?? '',
+        unit: reading.unit ?? '',
         ...(reading.position !== undefined && { position: reading.position }),
         title: title(reading),
         titleTranslation: reading.title.translation,

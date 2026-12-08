@@ -1,0 +1,224 @@
+import { isRecord } from '../../lib/guards.ts'
+import { splitSyllables } from '../../lib/tones.ts'
+import type { Reading, ReadingParagraph, ReadingSentence, ReadingWord } from '../readings/types.ts'
+import { parseLocalizedText, pickLocalized } from './localized.ts'
+import type { LocalizedText } from './types.ts'
+
+const HAN = /\p{Script=Han}/u
+
+export interface ReadingContentWord {
+  text: string
+  pinyin?: string
+  meaning?: LocalizedText
+}
+
+export interface ReadingContentSentence {
+  words: ReadingContentWord[]
+  translation: LocalizedText
+}
+
+export interface ReadingContentParagraph {
+  speaker?: ReadingContentSentence
+  sentences: ReadingContentSentence[]
+}
+
+export interface ReadingContent {
+  title: ReadingContentSentence
+  level: number | null
+  tags: string[]
+  book?: string
+  unit?: string
+  position?: number
+  paragraphs: ReadingContentParagraph[]
+  questions: ReadingContentSentence[]
+  vocabulary: ReadingContentWord[]
+}
+
+export function emptyReading(): ReadingContent {
+  return {
+    title: { words: [], translation: { vi: '' } },
+    level: null,
+    tags: [],
+    paragraphs: [],
+    questions: [],
+    vocabulary: [],
+  }
+}
+
+function parseWord(value: unknown): ReadingContentWord | null {
+  if (!isRecord(value) || typeof value.text !== 'string') return null
+  const word: ReadingContentWord = { text: value.text }
+  if (value.pinyin !== undefined) {
+    if (typeof value.pinyin !== 'string') return null
+    if (value.pinyin !== '') word.pinyin = value.pinyin
+  }
+  if (value.meaning !== undefined) {
+    const meaning = parseLocalizedText(value.meaning)
+    if (!meaning) return null
+    word.meaning = meaning
+  }
+  return word
+}
+
+function parseWords(value: unknown): ReadingContentWord[] {
+  return Array.isArray(value) ? value.map(parseWord).filter((word): word is ReadingContentWord => word !== null) : []
+}
+
+function parseSentence(value: unknown): ReadingContentSentence | null {
+  if (!isRecord(value) || !Array.isArray(value.words)) return null
+  const translation = parseLocalizedText(value.translation)
+  if (!translation) return null
+  return { words: parseWords(value.words), translation }
+}
+
+function parseSentences(value: unknown): ReadingContentSentence[] {
+  return Array.isArray(value)
+    ? value.map(parseSentence).filter((sentence): sentence is ReadingContentSentence => sentence !== null)
+    : []
+}
+
+function parseParagraph(value: unknown): ReadingContentParagraph | null {
+  if (!isRecord(value) || !Array.isArray(value.sentences)) return null
+  const speaker = value.speaker === undefined ? null : parseSentence(value.speaker)
+  return { ...(speaker && { speaker }), sentences: parseSentences(value.sentences) }
+}
+
+/** Structure only: never rejects content for a missing `vi`. Malformed words, sentences and paragraphs are dropped. */
+export function parseReadingContent(data: unknown): ReadingContent | null {
+  if (!isRecord(data)) return null
+  const title = parseSentence(data.title)
+  if (!title || !Array.isArray(data.paragraphs)) return null
+  const level = typeof data.level === 'number' && Number.isInteger(data.level) && data.level >= 1 && data.level <= 6 ? data.level : null
+  return {
+    title,
+    level,
+    tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === 'string') : [],
+    ...(typeof data.book === 'string' && { book: data.book }),
+    ...(typeof data.unit === 'string' && { unit: data.unit }),
+    ...(typeof data.position === 'number' && { position: data.position }),
+    paragraphs: data.paragraphs.map(parseParagraph).filter((paragraph): paragraph is ReadingContentParagraph => paragraph !== null),
+    questions: parseSentences(data.questions),
+    vocabulary: parseWords(data.vocabulary),
+  }
+}
+
+/** Pinyin as the reader needs it: one syllable per hanzi, plus "r" for an erhua 儿. */
+export function wordPinyinProblem(word: ReadingContentWord): 'missing' | 'mismatch' | null {
+  const hanzi = Array.from(word.text).filter((character) => HAN.test(character)).length
+  const syllables = splitSyllables(word.pinyin ?? '').length
+  if (syllables === 0) return hanzi === 0 ? null : 'missing'
+  return syllables === hanzi ? null : 'mismatch'
+}
+
+function hasHan(sentence: ReadingContentSentence): boolean {
+  return sentence.words.some((word) => HAN.test(word.text))
+}
+
+function isBlank(text: LocalizedText | undefined): boolean {
+  return text === undefined || text.vi.trim() === ''
+}
+
+export function validateReading(content: ReadingContent): { errors: string[]; warnings: string[] } {
+  const errors: string[] = []
+  const warnings: string[] = []
+  const checkWord = (word: ReadingContentWord, vocabulary: boolean) => {
+    const problem = wordPinyinProblem(word)
+    if (problem === 'missing') {
+      errors.push(vocabulary ? `Từ mới "${word.text}" thiếu pinyin` : `"${word.text}" thiếu pinyin`)
+    } else if (problem === 'mismatch') {
+      const hanzi = Array.from(word.text).filter((character) => HAN.test(character)).length
+      errors.push(`"${word.text}" có ${hanzi} chữ Hán nhưng pinyin có ${splitSyllables(word.pinyin ?? '').length} âm tiết`)
+    }
+  }
+  if (!hasHan(content.title)) errors.push('Thiếu tiêu đề tiếng Trung')
+  if (isBlank(content.title.translation)) errors.push('Thiếu bản dịch tiếng Việt của tiêu đề')
+  if (content.paragraphs.length === 0) errors.push('Cần ít nhất một đoạn')
+  content.title.words.forEach((word) => checkWord(word, false))
+  content.paragraphs.forEach((paragraph, p) => {
+    paragraph.speaker?.words.forEach((word) => checkWord(word, false))
+    paragraph.sentences.forEach((sentence, s) => {
+      if (isBlank(sentence.translation)) errors.push(`Đoạn ${p + 1} câu ${s + 1} thiếu bản dịch tiếng Việt`)
+      sentence.words.forEach((word) => checkWord(word, false))
+    })
+  })
+  content.questions.forEach((question) => question.words.forEach((word) => checkWord(word, false)))
+  content.vocabulary.forEach((word) => checkWord(word, true))
+
+  const glossed = [
+    ...content.title.words,
+    ...content.paragraphs.flatMap((paragraph) => [
+      ...(paragraph.speaker?.words ?? []),
+      ...paragraph.sentences.flatMap((sentence) => sentence.words),
+    ]),
+    ...content.vocabulary,
+  ]
+  const noMeaning = glossed.filter((word) => word.pinyin !== undefined && word.pinyin.trim() !== '' && isBlank(word.meaning)).length
+  if (noMeaning > 0) warnings.push(`${noMeaning} từ chưa có nghĩa tiếng Việt`)
+  const noQuestion = content.questions.filter((question) => isBlank(question.translation)).length
+  if (noQuestion > 0) warnings.push(`${noQuestion} câu hỏi chưa có bản dịch tiếng Việt`)
+  const noSpeaker = content.paragraphs.filter((paragraph) => paragraph.speaker && isBlank(paragraph.speaker.translation)).length
+  if (noSpeaker > 0) warnings.push(`${noSpeaker} người nói chưa có bản dịch tiếng Việt`)
+  return { errors, warnings }
+}
+
+function toWord(word: ReadingContentWord): ReadingWord {
+  const meaning = pickLocalized(word.meaning, 'vi')
+  return {
+    text: word.text,
+    ...(word.pinyin !== undefined && { pinyin: word.pinyin }),
+    ...(meaning !== '' && { meaning }),
+  }
+}
+
+function toSentence(sentence: ReadingContentSentence): ReadingSentence {
+  return { words: sentence.words.map(toWord), translation: pickLocalized(sentence.translation, 'vi') }
+}
+
+export function toReading(content: ReadingContent): Reading {
+  return {
+    ...(content.book !== undefined && { book: content.book }),
+    ...(content.level !== null && { level: content.level }),
+    ...(content.unit !== undefined && { unit: content.unit }),
+    ...(content.position !== undefined && { position: content.position }),
+    ...(content.tags.length > 0 && { tags: content.tags }),
+    title: toSentence(content.title),
+    paragraphs: content.paragraphs.map(
+      (paragraph): ReadingParagraph => ({
+        ...(paragraph.speaker && { speaker: toSentence(paragraph.speaker) }),
+        sentences: paragraph.sentences.map(toSentence),
+      }),
+    ),
+    ...(content.questions.length > 0 && { questions: content.questions.map(toSentence) }),
+    ...(content.vocabulary.length > 0 && { vocabulary: content.vocabulary.map(toWord) }),
+  }
+}
+
+function fromLegacyWord(word: ReadingWord): ReadingContentWord {
+  return {
+    text: word.text,
+    ...(word.pinyin !== undefined && { pinyin: word.pinyin }),
+    ...(word.meaning !== undefined && word.meaning !== '' && { meaning: { vi: '', en: word.meaning } }),
+  }
+}
+
+function fromLegacySentence(sentence: ReadingSentence): ReadingContentSentence {
+  return { words: sentence.words.map(fromLegacyWord), translation: { vi: '', en: sentence.translation } }
+}
+
+/** A reading from the old JSON format: its texts are English, the Vietnamese is still to write. */
+export function fromLegacyReading(reading: Reading): ReadingContent {
+  return {
+    title: fromLegacySentence(reading.title),
+    level: reading.level ?? null,
+    tags: [],
+    ...(reading.book !== undefined && { book: reading.book }),
+    ...(reading.unit !== undefined && { unit: reading.unit }),
+    ...(reading.position !== undefined && { position: reading.position }),
+    paragraphs: reading.paragraphs.map((paragraph) => ({
+      ...(paragraph.speaker && { speaker: fromLegacySentence(paragraph.speaker) }),
+      sentences: paragraph.sentences.map(fromLegacySentence),
+    })),
+    questions: (reading.questions ?? []).map(fromLegacySentence),
+    vocabulary: (reading.vocabulary ?? []).map(fromLegacyWord),
+  }
+}

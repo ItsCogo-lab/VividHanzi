@@ -1,8 +1,8 @@
 /**
  * A text to read, Du Chinese style: split into words, each with its pinyin
  * and its meaning in that sentence, and each sentence with its translation.
- * Readings are private to their owner (Supabase, see supabase/migrations/20261207000002_readings.sql),
- * never part of the repository.
+ * Readings are published content written by teachers (see supabase/migrations/20261207000005_content.sql):
+ * the same for every learner, in the language they read the app in.
  */
 
 /**
@@ -29,11 +29,12 @@ export interface ReadingParagraph {
 
 export interface Reading {
   /** Book it comes from, e.g. "HSK 标准教程 4 上". */
-  book: string
+  book?: string
   /** HSK level of the book: words to learn go to that level's book set. */
   level?: number
+  tags?: string[]
   /** Unit inside the book, e.g. "1" or "Lesson 3". */
-  unit: string
+  unit?: string
   /** Number of the text inside the unit (课文 1, 2, 3...). */
   position?: number
   title: ReadingSentence
