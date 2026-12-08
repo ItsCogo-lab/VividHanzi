@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { DictionaryCache } from '../../../../src/features/dictionary/runtime/dictionaryCache.ts'
@@ -35,7 +35,7 @@ describe('useTatoebaExamples', () => {
   it('is idle without words and does not fetch', () => {
     const fetchFn = jsonFetch(() => emptySet)
     const { result } = renderHook(() => useTatoebaExamples([]), { wrapper: wrapperFor(fetchFn) })
-    expect(result.current).toEqual({ status: 'idle', candidates: [] })
+    expect(result.current).toMatchObject({ status: 'idle', candidates: [], missingLevels: [] })
     expect(fetchFn).not.toHaveBeenCalled()
   })
 
@@ -48,9 +48,36 @@ describe('useTatoebaExamples', () => {
     expect(fetchFn).toHaveBeenCalledTimes(4)
   })
 
-  it('reports an error when a set cannot be loaded', async () => {
-    const fetchFn = jsonFetch((url) => (url.endsWith('hsk3.json') ? null : emptySet))
+  it('keeps the sets that loaded and names the levels that did not', async () => {
+    const fetchFn = jsonFetch((url) => (url.endsWith('hsk1.json') ? exampleSet : url.endsWith('hsk3.json') ? null : emptySet))
+    const { result } = renderHook(() => useTatoebaExamples(['了']), { wrapper: wrapperFor(fetchFn) })
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(result.current.candidates.map((c) => c.tatoebaId)).toEqual([1])
+    expect(result.current.missingLevels).toEqual([3])
+  })
+
+  it('reports an error when no set can be loaded', async () => {
+    const fetchFn = jsonFetch(() => null)
     const { result } = renderHook(() => useTatoebaExamples(['了']), { wrapper: wrapperFor(fetchFn) })
     await waitFor(() => expect(result.current.status).toBe('error'))
+    expect(result.current.missingLevels).toEqual([1, 2, 3, 4])
+  })
+
+  it('retries only the levels that failed', async () => {
+    let hsk3Fails = true
+    const fetchFn = jsonFetch((url) => {
+      if (url.endsWith('hsk3.json')) return hsk3Fails ? null : exampleSet
+      return emptySet
+    })
+    const { result } = renderHook(() => useTatoebaExamples(['了']), { wrapper: wrapperFor(fetchFn) })
+    await waitFor(() => expect(result.current.missingLevels).toEqual([3]))
+    expect(result.current.candidates).toEqual([])
+
+    hsk3Fails = false
+    act(() => result.current.retry())
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(result.current.missingLevels).toEqual([])
+    expect(result.current.candidates.map((c) => c.tatoebaId)).toEqual([1])
+    expect(fetchFn).toHaveBeenCalledTimes(5)
   })
 })

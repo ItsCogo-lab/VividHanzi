@@ -193,3 +193,10 @@ Còn lại, thêm vào danh sách:
 - So sánh ví dụ trong màn Duyệt gộp các ví dụ tự viết trùng câu (kể cả hai ví dụ mới còn trống).
 - Tìm câu Tatoeba: một cấp tải lỗi là cả danh sách lỗi, không có nút thử lại.
 - Bản build admin chép toàn bộ `public/` (khoảng 5 MB, gồm cả file xác minh Google của tác giả gốc).
+
+### Đã xử lý sau kế hoạch 3 (nhánh `fix/admin-leftovers`)
+
+- Trình soạn bộ từ: "Tải lại" hiện trạng thái đang tải thay vì dữ liệu cũ; key danh sách theo từ nên Lên/Xuống giữ focus.
+- Tìm câu Tatoeba: mỗi cấp HSK tải riêng; cấp lỗi được nêu tên và có nút "Thử lại" (chỉ tải lại các cấp lỗi).
+- Danh sách nội dung: trạng thái đang tải, ô tìm theo tiêu đề/slug (không phân biệt hoa thường, dấu tiếng Việt), lọc theo người tạo (`?author=`).
+- Bản build admin chỉ chép `public/examples/` (dev vẫn phục vụ cả `public/`).

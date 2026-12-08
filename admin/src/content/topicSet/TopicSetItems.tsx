@@ -137,11 +137,12 @@ function ItemList({ content, onMove, onRemove, onMeaningChange }: ItemListProps)
       ) : (
         <ol aria-label={text.topicSet.items} className="divide-y divide-line rounded-2xl border border-line bg-surface">
           {itemIds.map((id, index) => {
+            const key = itemKey(itemIds, index)
             const item = getStudyItem(dictionary, id)
             const name = item ? item.entry.hanzi : id
             const meaning = content.meanings[id]
             return (
-              <li key={`${id}-${index}`} data-item-id={id} className="flex flex-col gap-2 px-4 py-3">
+              <li key={key} data-item-id={id} className="flex flex-col gap-2 px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {item ? <ItemLabel item={item} /> : <span className="font-mono">{id}</span>}
                   <div className="flex gap-1">
@@ -196,6 +197,17 @@ function ItemList({ content, onMove, onRemove, onMeaningChange }: ItemListProps)
       )}
     </section>
   )
+}
+
+/**
+ * A list key that follows the item when it moves, so the focused button stays
+ * focused: the id, plus which repeat of it this is (validation reports repeats).
+ */
+function itemKey(itemIds: readonly StudyItemId[], index: number): string {
+  const id = itemIds[index]
+  let repeat = 0
+  for (let i = 0; i < index; i++) if (itemIds[i] === id) repeat++
+  return `${id}#${repeat}`
 }
 
 /**

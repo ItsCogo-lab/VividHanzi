@@ -31,6 +31,10 @@ export const text = {
   newTopicSet: 'Tạo bộ từ mới',
   newGrammar: 'Tạo ghi chú ngữ pháp mới',
   contentEmpty: 'Chưa có nội dung nào.',
+  contentNoMatch: 'Không có nội dung nào khớp.',
+  contentSearch: 'Tìm theo tiêu đề hoặc slug',
+  contentAuthor: 'Người tạo',
+  contentAllAuthors: 'Tất cả',
   contentLoadError: 'Không tải được danh sách nội dung.',
   contentColumns: ['Tiêu đề', 'Loại', 'Trạng thái', 'Người tạo', 'Sửa lần cuối'],
   pendingReview: (n: number) => `Có ${n} nội dung chờ duyệt`,
@@ -149,6 +153,7 @@ export const text = {
     tatoebaIdle: 'Nhập từ để tìm câu ví dụ.',
     tatoebaLoading: 'Đang tải câu ví dụ…',
     tatoebaError: 'Không tải được câu ví dụ Tatoeba.',
+    tatoebaMissing: (levels: readonly number[]) => `Chưa tải được câu ví dụ HSK ${levels.join(', ')}.`,
     tatoebaNone: 'Không tìm thấy câu nào chứa từ này.',
   },
   contentError: {

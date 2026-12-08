@@ -185,6 +185,58 @@ describe('TopicSetEditorPage', () => {
     expect(screen.queryByText('Nội dung vừa được người khác sửa. Tải lại để tiếp tục.')).not.toBeInTheDocument()
   })
 
+  it('shows loading, not the unsaved changes, while reloading', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/c1', {
+      row: { ...baseRow, draft: { ...baseRow.draft, name: { vi: 'Đồ ăn' } } },
+      rpc: { save_content: () => ({ error: { code: 'PT409', message: 'conflict' } }) },
+    })
+    const name = await screen.findByLabelText('Tên (tiếng Việt)')
+    await user.clear(name)
+    await user.type(name, 'Món ăn')
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await screen.findByText('Nội dung vừa được người khác sửa. Tải lại để tiếp tục.')
+
+    // Hold the reload's read of the row until released
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const from = fake.from.bind(fake)
+    fake.from = ((table: string) => {
+      const query = from(table)
+      if (table !== 'content') return query
+      return {
+        select: () => ({
+          eq: (column: string, value: unknown) => {
+            const filtered = query.select('*').eq(column, value)
+            return { maybeSingle: async () => (await gate, filtered.maybeSingle()) }
+          },
+        }),
+      }
+    }) as typeof fake.from
+
+    await user.click(screen.getByRole('button', { name: 'Tải lại' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải…')
+    expect(screen.queryByLabelText('Tên (tiếng Việt)')).not.toBeInTheDocument()
+    release()
+    expect(await screen.findByLabelText('Tên (tiếng Việt)')).toHaveValue('Đồ ăn')
+  })
+
+  it('keeps focus on the button that moved a word', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    await addWord(user, '爸爸')
+    await addWord(user, '谢谢')
+    await addWord(user, '妈妈')
+
+    await user.click(within(itemList()).getByRole('button', { name: 'Xuống 爸爸' }))
+    expect(itemOrder()).toEqual(['word:谢谢', 'word:爸爸', 'word:妈妈'])
+    expect(within(itemList()).getByRole('button', { name: 'Xuống 爸爸' })).toHaveFocus()
+
+    await user.click(within(itemList()).getByRole('button', { name: 'Lên 妈妈' }))
+    expect(itemOrder()).toEqual(['word:谢谢', 'word:妈妈', 'word:爸爸'])
+    expect(within(itemList()).getByRole('button', { name: 'Lên 妈妈' })).toHaveFocus()
+  })
+
   it('shows the message of an invalid error', async () => {
     const user = userEvent.setup()
     setup('/content/c1', { rpc: { save_content: () => ({ error: { code: 'PT422', message: 'invalid_status' } }) } })

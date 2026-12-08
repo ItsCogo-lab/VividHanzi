@@ -54,7 +54,12 @@ const fetchFn = vi.fn(async (input: RequestInfo | URL) =>
 
 function setup(
   path: string,
-  { row = baseRow, rpc = {}, role = 'teacher' }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; role?: Role } = {},
+  {
+    row = baseRow,
+    rpc = {},
+    role = 'teacher',
+    fetch = fetchFn,
+  }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; role?: Role; fetch?: typeof fetchFn } = {},
 ) {
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
@@ -69,7 +74,7 @@ function setup(
       ...rpc,
     },
   })
-  renderAdmin(path, fake, { fetchFn })
+  renderAdmin(path, fake, { fetchFn: fetch })
   return { fake }
 }
 
@@ -124,6 +129,43 @@ describe('GrammarEditorPage', () => {
     expect(await screen.findByText('Bản nháp không đọc được. Liên hệ quản trị để kiểm tra dữ liệu.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Từ')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Lưu nháp' })).not.toBeInTheDocument()
+  })
+
+  it('lists the Tatoeba sentences of the levels that loaded and retries the others', async () => {
+    const user = userEvent.setup()
+    let hsk2Fails = true
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.endsWith('examples/hsk2.json') && hsk2Fails) return new Response('no', { status: 503 })
+      return Response.json(url.endsWith('examples/hsk1.json') ? exampleSet : emptySet)
+    }) as unknown as typeof fetchFn
+    setup('/content/g1', { fetch })
+    await user.type(await screen.findByLabelText('Từ'), '的')
+    const box = screen.getByRole('region', { name: 'Thêm ví dụ Tatoeba' })
+    expect(await within(box).findByText('我的书。')).toBeInTheDocument()
+    expect(within(box).getByRole('alert')).toHaveTextContent('Chưa tải được câu ví dụ HSK 2.')
+
+    hsk2Fails = false
+    await user.click(within(box).getByRole('button', { name: 'Thử lại' }))
+    expect(await within(box).findByText('我的书。')).toBeInTheDocument()
+    expect(within(box).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('offers a retry when no Tatoeba sentences load', async () => {
+    const user = userEvent.setup()
+    let fails = true
+    const fetch = vi.fn(async (input: RequestInfo | URL) =>
+      fails ? new Response('no', { status: 503 }) : Response.json(String(input).endsWith('examples/hsk1.json') ? exampleSet : emptySet),
+    ) as unknown as typeof fetchFn
+    setup('/content/g1', { fetch })
+    await user.type(await screen.findByLabelText('Từ'), '的')
+    const box = screen.getByRole('region', { name: 'Thêm ví dụ Tatoeba' })
+    expect(await within(box).findByRole('alert')).toHaveTextContent('Không tải được câu ví dụ Tatoeba.')
+
+    fails = false
+    await user.click(within(box).getByRole('button', { name: 'Thử lại' }))
+    expect(await within(box).findByText('我的书。')).toBeInTheDocument()
+    expect(within(box).queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('lists Tatoeba sentences with the word and adds one with its attribution', async () => {
