@@ -71,7 +71,7 @@ describe('ContentListPage', () => {
     fake.rpc = (async (...args: Parameters<typeof rpc>) => {
       await gate
       return rpc(...args)
-    }) as typeof fake.rpc
+    }) as unknown as typeof fake.rpc
     await screen.findByRole('heading', { name: text.navContent })
     expect(screen.getByRole('status')).toHaveTextContent('Đang tải…')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
