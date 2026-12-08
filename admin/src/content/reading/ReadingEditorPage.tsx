@@ -24,7 +24,7 @@ import { ReadingTextInput } from './ReadingTextInput.tsx'
 
 const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
 
-/** `/content/new?kind=grammar`: picks the slug (the note's id) and creates an empty grammar draft. */
+/** `/content/new?kind=reading`: picks the slug (the reading's id) and creates an empty reading draft. */
 export function NewReadingPage() {
   const auth = useAdminAuth()
   const navigate = useNavigate()
@@ -141,7 +141,7 @@ export function ReadingEditorPage() {
       return <p className="text-ink-muted">{text.topicSet.notFound}</p>
     case 'ready':
       if (loaded.row.kind !== 'reading') return <p className="text-ink-muted">{text.topicSet.unsupportedKind}</p>
-      // Never open a malformed draft as an empty note: saving would overwrite it
+      // Never open a malformed draft as an empty reading: saving would overwrite it
       if (parseReadingContent(loaded.row.draft) === null) {
         return (
           <p role="alert" className="text-danger">

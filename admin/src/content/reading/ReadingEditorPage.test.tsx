@@ -145,13 +145,40 @@ describe('ReadingEditorPage', () => {
     expect(saveArgs(fake).p_draft).toMatchObject({ level: 2, tags: ['du lịch'] })
   })
 
-  it('reports a conflict and reloads', async () => {
+  it('reports a conflict and reloads, showing the loading state and dropping unsaved changes', async () => {
     const user = userEvent.setup()
-    setup('/content/r1', { rpc: { save_content: () => ({ error: { code: 'PT409', message: 'conflict' } }) } })
-    await user.type(await screen.findByLabelText('Bản dịch tiêu đề (tiếng Việt)'), 'Đi ngân hàng')
+    const { fake } = setup('/content/r1', {
+      row: { ...baseRow, draft: { ...emptyDraft, title: { words: [], translation: { vi: 'Đi ngân hàng' } } } },
+      rpc: { save_content: () => ({ error: { code: 'PT409', message: 'conflict' } }) },
+    })
+    const title = await screen.findByLabelText('Bản dịch tiêu đề (tiếng Việt)')
+    expect(title).toHaveValue('Đi ngân hàng')
+    await user.clear(title)
+    await user.type(title, 'Bản sửa chưa lưu')
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
-    expect(await screen.findByText('Nội dung vừa được người khác sửa. Tải lại để tiếp tục.')).toBeInTheDocument()
+    await screen.findByText('Nội dung vừa được người khác sửa. Tải lại để tiếp tục.')
+
+    // Hold the reload's read of the row until released
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const from = fake.from.bind(fake)
+    fake.from = ((table: string) => {
+      const query = from(table)
+      if (table !== 'content') return query
+      return {
+        select: () => ({
+          eq: (column: string, value: unknown) => {
+            const filtered = query.select('*').eq(column, value)
+            return { maybeSingle: async () => (await gate, filtered.maybeSingle()) }
+          },
+        }),
+      }
+    }) as typeof fake.from
+
     await user.click(screen.getByRole('button', { name: 'Tải lại' }))
-    await waitFor(() => expect(screen.getByLabelText('Bản dịch tiêu đề (tiếng Việt)')).toHaveValue(''))
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải…')
+    expect(screen.queryByLabelText('Bản dịch tiêu đề (tiếng Việt)')).not.toBeInTheDocument()
+    release()
+    expect(await screen.findByLabelText('Bản dịch tiêu đề (tiếng Việt)')).toHaveValue('Đi ngân hàng')
   })
 })
