@@ -215,3 +215,19 @@
 - Bài đọc không có bản đóng gói và không cần seed.
 - Migration xoá bảng `readings` không lấy lại được dữ liệu: nếu project Supabase đang dùng còn bài đọc cũ cần giữ, xuất ra JSON trước khi `supabase db push` (ghi trong `docs/ADMIN.md`).
 - Các mục còn lại từ kế hoạch 2–3 chưa làm (ghi ở cuối kế hoạch 3) vẫn chuyển tiếp, trừ `?kind=reading` được sửa ở Task 4.
+
+---
+
+## Kết quả và việc chuyển sang kế hoạch sau
+
+Đã làm xong 6 task + một lượt sửa sau review toàn nhánh (tạo lại bản nháp khi ô văn bản trống chỉ đổi tiêu đề, không xoá đoạn; lỗi `Đoạn {p} chưa có câu nào` và bỏ câu cuối thì bỏ luôn đoạn; nút chọn cách đọc chỉ hiện cho từ đang chọn; cấp HSK khi nhập JSON cũ theo quy tắc 1–6; báo lỗi khi không tải được bộ tạo pinyin hoặc không đọc được tệp; bộ lọc tag của người học tự về `All` khi tag không còn).
+
+Quyết định đáng chú ý: chữ 儿 đứng riêng sau một chữ Hán (không nằm trong từ có trong từ điển) để trống pinyin, giáo viên chọn `r` hoặc `ér`; nghĩa từ điển chỉ là gợi ý mờ, không lưu; mục Bài đọc luôn có trên thanh điều hướng.
+
+Chưa làm, kế hoạch sau cần biết:
+- Chưa chạy thử đầu-cuối trên Supabase local (Task 6 bước 5): tạo, gửi duyệt, xuất bản một bài đọc rồi mở ở `/readings`.
+- Trình soạn: chưa sửa được chữ của một câu tại chỗ (phải `Bỏ câu` rồi `Thêm câu`, câu mới nằm cuối đoạn); chưa sắp lại thứ tự câu/đoạn; từ đang chọn trong một câu theo chỉ số nên có thể nhảy sang từ khác sau khi gộp/bỏ câu; đoạn nhập vào có `sentences: []` chỉ sửa được bằng cách thêm câu.
+- `splitWord` chia âm tiết theo thứ tự cả khi số âm tiết không khớp số chữ Hán.
+- Thiếu test: lỗi tải bộ tạo pinyin, bộ lọc tag khi tag biến mất sau đồng bộ, đường lỗi nhập JSON qua tệp, `Số thứ tự`, nút `Gửi duyệt` khoá khi chưa xác nhận nguồn.
+- Màn Duyệt: nhánh "chưa hỗ trợ loại nội dung" giờ không còn chạy được; nên hiện `book`/`unit` để admin nhận ra bản nháp lấy từ giáo trình.
+- Các mục còn lại của kế hoạch 2–3 vẫn chuyển tiếp.
