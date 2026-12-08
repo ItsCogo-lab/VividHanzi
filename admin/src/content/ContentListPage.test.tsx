@@ -62,6 +62,68 @@ describe('ContentListPage', () => {
     expect(await screen.findByText(text.contentEmpty)).toBeInTheDocument()
   })
 
+  it('says it is loading until the list arrives', async () => {
+    const fake = setup()
+    // Hold the staff names, so the list stays loading until released
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const rpc = fake.rpc.bind(fake)
+    fake.rpc = (async (...args: Parameters<typeof rpc>) => {
+      await gate
+      return rpc(...args)
+    }) as typeof fake.rpc
+    await screen.findByRole('heading', { name: text.navContent })
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải…')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    release()
+    await screen.findByRole('link', { name: 'Đồ ăn' })
+    expect(screen.queryByText('Đang tải…')).not.toBeInTheDocument()
+  })
+
+  it('searches titles and slugs, ignoring case and Vietnamese accents', async () => {
+    const user = userEvent.setup()
+    setup()
+    await screen.findByRole('link', { name: 'Đồ ăn' })
+    const search = screen.getByRole('searchbox', { name: 'Tìm theo tiêu đề hoặc slug' })
+
+    await user.type(search, 'do AN')
+    expect(screen.getByRole('link', { name: 'Đồ ăn' })).toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+
+    await user.clear(search)
+    await user.type(search, 'x')
+    expect(screen.queryByRole('link', { name: 'Đồ ăn' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+
+    await user.type(search, 'yz')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByText('Không có nội dung nào khớp.')).toBeInTheDocument()
+  })
+
+  it('filters by author and keeps the choice in the address', async () => {
+    const user = userEvent.setup()
+    setup()
+    await screen.findByRole('link', { name: 'Đồ ăn' })
+    expect(screen.getAllByRole('row')).toHaveLength(3)
+
+    const author = screen.getByRole('combobox', { name: 'Người tạo' })
+    await user.selectOptions(author, 'Cô Lan')
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'Đồ ăn' })).toBeInTheDocument()
+    // Status links keep the author filter
+    expect(screen.getByRole('link', { name: text.statusNames.draft })).toHaveAttribute('href', '/content?status=draft&author=u1')
+
+    await user.selectOptions(author, 'Tất cả')
+    expect(screen.getAllByRole('row')).toHaveLength(3)
+  })
+
+  it('reads the author filter from ?author=', async () => {
+    setup('teacher', {}, '/content?author=u1')
+    await screen.findByRole('link', { name: 'Đồ ăn' })
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByRole('combobox', { name: 'Người tạo' })).toHaveValue('u1')
+  })
+
   it('shows a retryable error', async () => {
     const tableErrors = { content: { code: 'XX000', message: 'boom' } } as Record<string, { code: string; message: string }>
     setup('teacher', { tableErrors })
