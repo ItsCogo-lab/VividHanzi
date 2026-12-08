@@ -86,5 +86,7 @@ export function getKindAdapter(kind: ContentKind): ContentKindAdapter<unknown> |
       return grammarKind as ContentKindAdapter<unknown>
     case 'reading':
       return readingKind as ContentKindAdapter<unknown>
+    case 'course':
+      return null
   }
 }

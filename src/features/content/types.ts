@@ -6,7 +6,7 @@ export interface LocalizedText {
   en?: string
 }
 
-export type ContentKind = 'reading' | 'topic_set' | 'grammar'
+export type ContentKind = 'reading' | 'topic_set' | 'grammar' | 'course'
 
 export type ContentStatus = 'draft' | 'in_review' | 'changes_requested' | 'published' | 'archived'
 

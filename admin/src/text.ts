@@ -28,7 +28,7 @@ export const text = {
     published: 'Đã xuất bản',
     archived: 'Đã gỡ',
   } satisfies Record<ContentStatus, string>,
-  kindNames: { topic_set: 'Bộ từ', grammar: 'Ngữ pháp', reading: 'Bài đọc' } satisfies Record<ContentKind, string>,
+  kindNames: { topic_set: 'Bộ từ', grammar: 'Ngữ pháp', reading: 'Bài đọc', course: 'Khoá học' } satisfies Record<ContentKind, string>,
   newTopicSet: 'Tạo bộ từ mới',
   newGrammar: 'Tạo ghi chú ngữ pháp mới',
   newReading: 'Tạo bài đọc mới',
