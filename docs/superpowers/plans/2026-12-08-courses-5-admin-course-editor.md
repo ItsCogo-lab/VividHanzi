@@ -119,3 +119,29 @@ Each line has its test in the owning task (Tasks 3, 2, 1, 3, 4).
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Run `npx vitest run --maxWorkers=4` (whole suite) — PASS; `npx tsc -b` clean; `npm run build` and the admin build (`npm run build:admin` or the script in `package.json` that writes `dist-admin`) succeed.
 - [ ] **Step 5:** Commit: `Admin: lesson preview and AI fill for courses`.
+
+## Kết quả và việc chuyển sang sau
+
+The final whole-branch review (78fd1f6..8d08d77) found one Important issue: `parseQuestion` dropped questions with duplicate or empty options. That lost draft content and silently dropped questions for learners.
+- Fixed in 4b44329: the parser keeps such questions, `validateCourse` reports duplicate options, and `buildLessonSteps` skips them.
+- The same commit made four smaller fixes:
+  - invalid grammar slugs show as a field error;
+  - the editor shows the full `courseKind.validate` errors, plus a message when the dictionary fails to load;
+  - lesson updates are functional;
+  - a hint explains that the blank exercise appears only when the lesson has a grammar note.
+- Suite: 1381/1382. The one failure is a choiceExercises timeout under load and passes alone. tsc, `build` and `build:admin` are clean.
+
+Decisions taken during execution:
+- AI fill for courses is sent with `kind: 'reading'`. The edge function uses the kind only in the prompt text, so no deploy was needed.
+- Grammar slugs are a comma-separated input with suggestions. Unknown valid slugs are a warning; invalid slugs are an error.
+- Question prompts and options are written by the teacher; AI does not fill them.
+- The preview uses the default `ContentProvider` config, so published grammar notes appear as learners will see them. Everything else lives in in-memory storage.
+- The admin sets the learner UI locale to Vietnamese once at startup (`admin/src/main.tsx`).
+
+Carried / accepted:
+- AI fill ids are positional (`L<id>:s<i>`). If a sentence is deleted during a fill, a result can land on the next sentence when that sentence's translation is blank.
+- `diffCourse` does not report a chapter reorder. Reordering inside a chapter can label several lessons as moved, and removing and re-adding a word reports "đổi nội dung".
+- The preview builds its steps once, so edits show only after reopening.
+- If the published data cannot be parsed, every lesson becomes deletable (fails open). This is unlikely, because published data is validated.
+- `canTestOut` also counts questions with duplicate options; it is an estimate, and the page re-checks.
+- No test covers the "dictionary failed to load" message or the dialogue-draft race.
