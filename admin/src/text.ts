@@ -149,6 +149,7 @@ export const text = {
     tatoebaIdle: 'Nhập từ để tìm câu ví dụ.',
     tatoebaLoading: 'Đang tải câu ví dụ…',
     tatoebaError: 'Không tải được câu ví dụ Tatoeba.',
+    tatoebaMissing: (levels: readonly number[]) => `Chưa tải được câu ví dụ HSK ${levels.join(', ')}.`,
     tatoebaNone: 'Không tìm thấy câu nào chứa từ này.',
   },
   contentError: {

@@ -180,7 +180,7 @@ type TatoebaPickerProps = {
 
 function TatoebaPicker({ words, added, onAdd }: TatoebaPickerProps) {
   const titleId = useId()
-  const { status, candidates } = useTatoebaExamples(words)
+  const { status, candidates, missingLevels, retry } = useTatoebaExamples(words)
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2">
@@ -193,10 +193,15 @@ function TatoebaPicker({ words, added, onAdd }: TatoebaPickerProps) {
           {text.grammar.tatoebaLoading}
         </p>
       )}
-      {status === 'error' && (
-        <p role="alert" className="text-sm text-danger">
-          {text.grammar.tatoebaError}
-        </p>
+      {(status === 'error' || (status === 'ready' && missingLevels.length > 0)) && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm text-danger">
+            {status === 'error' ? text.grammar.tatoebaError : text.grammar.tatoebaMissing(missingLevels)}
+          </p>
+          <Button variant="secondary" className="px-3 py-1.5 text-sm" onClick={retry}>
+            {text.retry}
+          </Button>
+        </div>
       )}
       {status === 'ready' && candidates.length === 0 && <p className="text-sm text-ink-muted">{text.grammar.tatoebaNone}</p>}
       {candidates.length > 0 && (
