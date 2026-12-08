@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button } from '../components/ui/Button.tsx'
 import { ButtonLink } from '../components/ui/ButtonLink.tsx'
@@ -39,13 +39,27 @@ import { NotFoundPage } from './NotFoundPage.tsx'
 
 let nextSessionId = 0
 
-/** Sessions that build on mount wait for published content, so they don't fix dictionary meanings for good. */
+/** The longest a session waits for published content on a slow connection. */
+export const CONTENT_WAIT_MS = 3000
+
+/**
+ * Sessions that build on mount wait for published content, so they don't fix
+ * dictionary meanings for good. They start as soon as the sync is done or the
+ * cached content has been read and has something in it, and in any case after
+ * CONTENT_WAIT_MS, so a slow connection never blocks them.
+ */
 function WaitForContent({ children }: { children: ReactNode }) {
-  const { status } = usePublishedContent()
+  const { status, cacheRead, items } = usePublishedContent()
+  const available = status === 'ready' || (cacheRead && items.length > 0)
   // Latches: a later re-sync (going back online) must not unmount a running session
-  const [wasReady, setWasReady] = useState(status === 'ready')
-  if (status === 'ready' && !wasReady) setWasReady(true)
-  if (status !== 'ready' && !wasReady) {
+  const [released, setReleased] = useState(available)
+  if (available && !released) setReleased(true)
+  useEffect(() => {
+    if (released) return
+    const timer = window.setTimeout(() => setReleased(true), CONTENT_WAIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [released])
+  if (!released) {
     return (
       <p role="status" className="text-ink-muted">
         {t('dictionary.loadingEntries')}

@@ -18,14 +18,21 @@ export function ContentProvider({ children, config }: ContentProviderProps) {
   const [state, setState] = useState<PublishedContentState>({
     items: [],
     status: resolved ? 'idle' : 'ready',
+    cacheRead: !resolved,
   })
 
   useEffect(() => {
     let active = true
     // Show what is cached right away, before the sync finishes
-    void readManifest(cache).then((items) => {
-      if (active) setState((current) => (current.status === 'ready' ? current : { items, status: 'syncing' }))
-    })
+    void readManifest(cache).then(
+      (items) => {
+        if (active)
+          setState((current) =>
+            current.status === 'ready' ? { ...current, cacheRead: true } : { items, status: 'syncing', cacheRead: true },
+          )
+      },
+      () => active && setState((current) => ({ ...current, cacheRead: true })),
+    )
     if (!resolved) return () => void (active = false)
 
     const sync = () => {
@@ -36,7 +43,7 @@ export function ContentProvider({ children, config }: ContentProviderProps) {
         cache,
         now: () => Date.now(),
       }).then(
-        (items) => active && setState({ items, status: 'ready' }),
+        (items) => active && setState({ items, status: 'ready', cacheRead: true }),
         () => active && setState((current) => ({ ...current, status: 'ready' })),
       )
     }

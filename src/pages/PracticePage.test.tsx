@@ -2,6 +2,7 @@ import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { topicDefinitions } from '../data/topics.ts'
+import { createMemoryCache } from '../features/dictionary/runtime/dictionaryCache.ts'
 import { loadMyStudies } from '../features/myStudies/storage.ts'
 import { createEmptyProgress, getItemStatus, introduceItem, isDue, isExcluded, recordAnswer } from '../features/progress/progress.ts'
 import { loadProgress, saveProgress } from '../features/progress/storage.ts'
@@ -610,6 +611,61 @@ describe('PracticePage: meaning language', () => {
     release()
     expect(await screen.findByRole('list', { name: 'Options' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Options' })).toHaveTextContent(VI_ANY)
+  })
+
+  it('starts from the cached content without waiting for a slow sync', async () => {
+    const cache = createMemoryCache()
+    await cache.set({
+      key: 'content:manifest',
+      data: [
+        {
+          contentId: 'c1',
+          kind: 'topic_set',
+          slug: 'food',
+          version: 1,
+          data: { name: { vi: 'Đồ ăn' }, description: { vi: 'Mô tả' }, icon: '食', itemIds: FOOD, meanings: allVi },
+          retired: false,
+        },
+      ],
+      fetchedAt: 1,
+      source: 'vividhanzi-content-v1',
+    })
+    // The sync never finishes
+    const fetchFn = (() => new Promise<Response>(() => {})) as typeof fetch
+    renderWithProviders(<PracticePage />, {
+      path: '/practice?type=meaning-choice',
+      storage: seededStorage('vi', ['flashcard']),
+      contentConfig: config,
+      cache,
+      fetchFn,
+    })
+
+    const options = await screen.findByRole('list', { name: 'Options' })
+    expect(options).toHaveTextContent(VI_ANY)
+  })
+
+  it('starts after 3 seconds when nothing is cached and the sync is still pending', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const fetchFn = (() => new Promise<Response>(() => {})) as typeof fetch
+      renderWithProviders(<PracticePage />, {
+        path: '/practice?type=meaning-choice',
+        storage: seededStorage('vi', ['flashcard']),
+        contentConfig: config,
+        fetchFn,
+      })
+      expect(await screen.findByRole('status')).toBeInTheDocument()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2900)
+      })
+      expect(screen.queryByRole('list', { name: 'Options' })).not.toBeInTheDocument()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200)
+      })
+      expect(screen.getByRole('list', { name: 'Options' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a running session keeps its state when the published content re-syncs', async () => {
