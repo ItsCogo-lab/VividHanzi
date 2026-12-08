@@ -187,11 +187,13 @@ describe('meaning source', () => {
   const allSet = resolverOf({ 一: 'một', 二: 'hai', 三: 'ba', 四: 'bốn', 五: 'năm' })
 
   it('uses only set items as options when the answer has a set meaning', () => {
-    const exercise = meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(1), allSet)
+    for (let seed = 1; seed <= 20; seed++) {
+      const exercise = meaningChoiceDefinition.build(pool[0]!, pool, seededRandom(seed), allSet)
 
-    expect(exercise.meaningSource).toBe('set')
-    expect(exercise.options.every((option) => allSet(option).source === 'set')).toBe(true)
-    expect(exercise.options).toHaveLength(CHOICE_OPTION_COUNT)
+      expect(exercise.meaningSource).toBe('set')
+      expect(exercise.options.every((option) => allSet(option).source === 'set')).toBe(true)
+      expect(exercise.options).toHaveLength(CHOICE_OPTION_COUNT)
+    }
   })
 
   it('falls back to dictionary meanings when there are too few set items', () => {
