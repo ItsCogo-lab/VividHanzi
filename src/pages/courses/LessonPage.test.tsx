@@ -1,6 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { LessonPlayer } from '../../features/lessons/LessonPlayer.tsx'
+import { parseCourseContent } from '../../features/content/course.ts'
 import { AppRoutes } from '../../app/AppRoutes.tsx'
 import { hskStudyItems } from '../../features/dictionary/hskDictionary.ts'
 import { getStudyItemId } from '../../features/dictionary/studyItem.ts'
@@ -30,7 +32,7 @@ const course = {
           grammar: [],
           sentences: [],
           dialogue: null,
-          questions: [],
+          questions: [{ prompt: { vi: 'Hỏi' }, options: [{ vi: 'Đúng' }, { vi: 'Sai' }], answer: 0 }],
         },
       ],
     },
@@ -59,7 +61,9 @@ async function play(user: User, wrong = false) {
     if (action === 'done') return
     if (action === 'skip') await user.click(screen.getByRole('button', { name: 'Skip this one' }))
     else if (action === 'continue') await user.click(screen.getByRole('button', { name: 'Continue' }))
-    else {
+    else if (screen.queryByRole('heading', { name: 'Hỏi' })) {
+      await user.click(screen.getByRole('button', { name: wrong ? 'Sai' : 'Đúng' }))
+    } else {
       const hanzi = Object.keys(MEANINGS).find((h) => screen.queryAllByText(h).length > 0)!
       // With too few words in the lesson the options show dictionary meanings instead of the teacher's
       const labels = [MEANINGS[hanzi]!, getMeaningLabel(hskStudyItems.find((i) => getStudyItemId(i) === `word:${hanzi}`)!)]
@@ -155,5 +159,41 @@ describe('Lesson page', () => {
   it('shows loading while the content is still syncing', () => {
     open(memoryStorage(), '/courses/hsk1/lessons/l1', (() => new Promise(() => {})) as unknown as typeof fetch)
     expect(screen.getByRole('status')).toHaveTextContent('Loading lesson…')
+  })
+
+  it('a comprehension question runs through the player', async () => {
+    open(memoryStorage())
+    await play(userEvent.setup())
+    expect(screen.getByText('Right on the first try: 100%')).toBeInTheDocument()
+  })
+
+  it('with persist off nothing is saved, not even SRS', async () => {
+    const storage = memoryStorage()
+    const lesson = parseCourseContent(course)!.chapters[0]!.lessons[0]!
+    const onFinished = vi.fn()
+    renderWithProviders(<LessonPlayer lesson={lesson} courseSlug="hsk1" persist={false} onExit={() => {}} onFinished={onFinished} />, { storage })
+    await play(userEvent.setup())
+    expect(onFinished).toHaveBeenCalledWith(1)
+    expect(loadCourseProgress(storage)).toEqual({})
+    expect(loadProgress(storage).items).toEqual({})
+    expect(loadProgress(storage).writing).toEqual({})
+  })
+
+  it('a double tap on Continue counts the answer once', async () => {
+    const storage = memoryStorage()
+    open(storage)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Continue' })) // intro
+    const hanzi = Object.keys(MEANINGS).find((h) => screen.queryAllByText(h).length > 0)!
+    const label = getMeaningLabel(hskStudyItems.find((i) => getStudyItemId(i) === `word:${hanzi}`)!)
+    const options = within(screen.getByRole('list', { name: 'Options' })).getAllByRole('button')
+    await user.click(options.find((b) => b.textContent?.includes(label) || b.textContent?.includes(MEANINGS[hanzi]!))!)
+    const next = screen.getByRole('button', { name: 'Continue' })
+    act(() => {
+      next.click()
+      next.click()
+    })
+    expect(loadProgress(storage).items[`word:${hanzi}`]?.timesSeen).toBe(1)
+    expect(loadCourseProgress(storage).hsk1?.current?.step).toBe(2)
   })
 })

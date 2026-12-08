@@ -67,9 +67,11 @@ export function SentenceOrderQuestion({ exercise, onAnswer }: Props) {
           onContinue={() => onAnswer(correct)}
         />
       ) : (
-        <Button className="min-h-11 w-full" disabled={picked.length === 0} onClick={() => setChecked(true)}>
-          {t('lesson.check')}
-        </Button>
+        <div className="sticky bottom-(--mobile-nav-height) bg-surface py-2 md:bottom-0">
+          <Button className="min-h-11 w-full" disabled={picked.length === 0} onClick={() => setChecked(true)}>
+            {t('lesson.check')}
+          </Button>
+        </div>
       )}
     </Card>
   )

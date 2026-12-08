@@ -48,12 +48,20 @@ export function LessonPlayer(props: LessonPlayerProps) {
   const meanings = useLessonMeanings(lesson)
   const [attempt, setAttempt] = useState(0)
   return (
+    <LoadEntries itemIds={lesson.words}>
+      <WaitForVoices>
+        <LessonSession key={attempt} {...props} meanings={meanings} onRetry={() => setAttempt((n) => n + 1)} />
+      </WaitForVoices>
+    </LoadEntries>
+  )
+}
+
+/** One resolver per session: the steps are built from it once, so later changes (content sync) must not reach the screen. */
+function LessonSession(props: LessonPlayerProps & { meanings: MeaningResolver; onRetry: () => void }) {
+  const [meanings] = useState(() => props.meanings)
+  return (
     <MeaningResolverContext value={meanings}>
-      <LoadEntries itemIds={lesson.words}>
-        <WaitForVoices>
-          <LessonSession key={attempt} {...props} meanings={meanings} onRetry={() => setAttempt((n) => n + 1)} />
-        </WaitForVoices>
-      </LoadEntries>
+      <LessonSessionBody {...props} meanings={meanings} />
     </MeaningResolverContext>
   )
 }
@@ -84,7 +92,7 @@ function WaitForVoices({ children }: { children: ReactNode }) {
   return children
 }
 
-function LessonSession({
+function LessonSessionBody({
   lesson,
   courseSlug,
   persist,
@@ -136,7 +144,7 @@ function LessonSession({
   const advance = (next: LessonSessionState) => {
     setState(next)
     if (course === undefined || isFinished(next)) return
-    // Retries come after the originals; a position inside them resumes at the end of the lesson
+    // Leaving during the retry part saves step = steps.length: the score is kept (firstTry), the retries are skipped on resume
     const step = next.index < originalCount ? next.queue[next.index]!.origin : setup.steps.length
     setCurrent(course, {
       lessonId: lesson.id,
@@ -193,7 +201,7 @@ function LessonSession({
         exercise={exercise}
         dictionary={dictionary}
         onAnswer={(correct, skills) =>
-          answer(correct, persist ? () => recordResult(createExerciseResult(exercise, correct, skills)) : undefined)
+          answer(correct, course !== undefined ? () => recordResult(createExerciseResult(exercise, correct, skills)) : undefined)
         }
         onSkip={next}
         onLookUp={lookUp}
