@@ -1,0 +1,77 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { LessonContent } from '../content/course.ts'
+import { loadCourseProgress } from '../courses/progress.ts'
+import { loadProgress } from '../progress/storage.ts'
+import { memoryStorage } from '../../test/memoryStorage.ts'
+import { renderWithProviders } from '../../test/renderWithProviders.tsx'
+import { QuizPlayer } from './QuizPlayer.tsx'
+
+/** Only comprehension questions: no dictionary needed, every question has the right answer "Đúng". */
+const lesson = (id: string, n: number): LessonContent => ({
+  id,
+  title: { vi: id },
+  words: [],
+  grammar: [],
+  sentences: [],
+  dialogue: null,
+  questions: Array.from({ length: n }, () => ({ prompt: { vi: 'Hỏi' }, options: [{ vi: 'Đúng' }, { vi: 'Sai' }], answer: 0 })),
+})
+
+/** Answers each question (right or wrong), continues, until `done` is true. */
+async function play(user: ReturnType<typeof userEvent.setup>, done: () => boolean, wrongFirst = false) {
+  let asked = 0
+  while (!done()) {
+    const button = await waitFor(() => {
+      if (done()) return null
+      const b = screen.queryByRole('button', { name: 'Continue' }) ?? screen.queryByRole('button', { name: asked === 0 && wrongFirst ? 'Sai' : 'Đúng' })
+      if (!b) throw new Error('waiting')
+      return b
+    })
+    if (!button) return asked
+    if (button.textContent !== 'Continue') asked++
+    await user.click(button)
+  }
+  return asked
+}
+
+describe('QuizPlayer', () => {
+  it('all right: onDone once, nothing written to SRS or course progress', async () => {
+    const storage = memoryStorage()
+    const onDone = vi.fn()
+    renderWithProviders(<QuizPlayer chunks={[{ lesson: lesson('a', 6), count: 6 }]} onDone={onDone} onExit={() => {}} />, { storage })
+    await play(userEvent.setup(), () => onDone.mock.calls.length > 0)
+    expect(onDone).toHaveBeenCalledTimes(1)
+    expect(onDone).toHaveBeenCalledWith([{ correct: 6, graded: 6 }])
+    expect(loadProgress(storage).items).toEqual({})
+    expect(loadCourseProgress(storage)).toEqual({})
+  })
+
+  it('a wrong answer is not asked again', async () => {
+    const onDone = vi.fn()
+    renderWithProviders(<QuizPlayer chunks={[{ lesson: lesson('a', 5), count: 5 }]} onDone={onDone} onExit={() => {}} />)
+    const asked = await play(userEvent.setup(), () => onDone.mock.calls.length > 0, true)
+    expect(asked).toBe(5)
+    expect(onDone).toHaveBeenCalledWith([{ correct: 4, graded: 5 }])
+  })
+
+  it('stopAfter ends early', async () => {
+    const onDone = vi.fn()
+    renderWithProviders(
+      <QuizPlayer chunks={[{ lesson: lesson('a', 5), count: 5 }, { lesson: lesson('b', 5), count: 5 }]} stopAfter={() => true} onDone={onDone} onExit={() => {}} />,
+    )
+    await play(userEvent.setup(), () => onDone.mock.calls.length > 0)
+    expect(onDone).toHaveBeenCalledWith([{ correct: 5, graded: 5 }])
+  })
+
+  it('too few questions: message and Back', async () => {
+    const onDone = vi.fn()
+    const onExit = vi.fn()
+    renderWithProviders(<QuizPlayer chunks={[{ lesson: lesson('x', 1), count: 10 }]} onDone={onDone} onExit={onExit} />)
+    expect(await screen.findByText("This lesson doesn't have enough questions for a test.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(onExit).toHaveBeenCalled()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+})

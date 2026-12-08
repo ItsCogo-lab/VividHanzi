@@ -1,4 +1,4 @@
-import type { RandomFn } from '../../lib/random.ts'
+import { shuffle, type RandomFn } from '../../lib/random.ts'
 import type { LessonContent } from '../content/course.ts'
 import type { ReadingContent } from '../content/reading.ts'
 import type { StudyItem, StudyItemId } from '../dictionary/studyItem.ts'
@@ -107,3 +107,16 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): L
     })
   return steps.filter((_, index) => keep.has(index))
 }
+
+export const TEST_OUT_QUESTIONS = 10
+export const MIN_QUIZ_QUESTIONS = 5
+
+/** Only the graded question steps (no intro, grammar, dialogue, writing), shuffled. */
+export function quizSteps(lesson: LessonContent, deps: LessonStepDeps, count: number): LessonStep[] {
+  const questions = buildLessonSteps(lesson, deps).filter((step) => step.kind === 'practice' || step.kind === 'lesson')
+  return shuffle(questions, deps.random).slice(0, count)
+}
+
+/** A cheap estimate to show the button; the quiz page still checks the real count. */
+export const canTestOut = (lesson: LessonContent): boolean =>
+  lesson.words.length + lesson.sentences.length + lesson.questions.length >= MIN_QUIZ_QUESTIONS
