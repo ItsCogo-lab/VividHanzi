@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../../src/components/ui/Button.tsx'
@@ -15,6 +15,9 @@ import { contentTitle, createContent, getContent, saveContent, submitContent, ty
 import { courseKind } from '../kinds.tsx'
 import { SourceFields } from '../SourceFields.tsx'
 import { StatusBadge } from '../StatusBadge.tsx'
+import { AiFillButton } from '../../ai/AiFillButton.tsx'
+import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
+import { LessonPreview } from './LessonPreview.tsx'
 import { CoursePreview } from './CoursePreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
 import { CourseTree } from './CourseTree.tsx'
@@ -195,6 +198,17 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const canSubmit = !busy && entries === 'ready' && errors.length === 0 && sourceConfirmed && source.trim() !== ''
   const selected = content.chapters.flatMap((c) => c.lessons).find((l) => l.id === selectedId)
 
+  const latest = useRef(content)
+  useEffect(() => {
+    latest.current = content
+  })
+  // Applied to the content as it is when the reply arrives, so text typed meanwhile survives
+  const applyAiFill = (results: { id: string; vi: string }[]) => {
+    const { filled } = applyCourseFill(latest.current, results)
+    setContent((current) => applyCourseFill(current, results).content)
+    return filled
+  }
+
   const run = async (submit: boolean) => {
     setBusy(true)
     setFailure(null)
@@ -236,6 +250,14 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <StatusBadge status={row.status} />
         <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
+        <AiFillButton
+          kind="reading"
+          blanks={courseBlanks(content, (itemId) => {
+            const item = getStudyItem(dictionary, itemId)
+            return item?.entry.hanzi
+          })}
+          onResults={applyAiFill}
+        />
         {canReview && (
           <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
             {text.topicSet.review}
@@ -294,6 +316,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
             onChange={setContent}
             onSelect={setSelectedId}
           />
+          {selected && <LessonPreview key={selected.id} lesson={selected} />}
           {selected && (
             <LessonEditor key={selected.id} lesson={selected} client={client} onChange={(lesson) => setContent(updateLesson(content, lesson))} />
           )}

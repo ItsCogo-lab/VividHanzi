@@ -59,6 +59,8 @@ export const text = {
     lessonTitleVi: 'Tên bài (tiếng Việt)',
     lessonTitleEn: 'Tên bài (tiếng Anh)',
     lessonEditor: 'Soạn bài',
+    preview: 'Xem thử bài học',
+    previewEmpty: 'Thêm từ mới vào bài để xem thử.',
     lesson: {
       words: 'Từ mới',
       grammar: 'Ngữ pháp',

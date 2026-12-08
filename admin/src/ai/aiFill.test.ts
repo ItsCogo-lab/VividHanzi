@@ -3,7 +3,8 @@ import { emptyReading, type ReadingContent } from '../../../src/features/content
 import { emptyTopicSet } from '../../../src/features/content/topicSet.ts'
 import { LIMITS } from '../../../supabase/functions/ai-fill/request.ts'
 import { emptyGrammar, type GrammarContent, type GrammarContentExample } from '../../../src/features/content/grammar.ts'
-import { applyGrammarFill, applyReadingFill, applyTopicSetFill, chunkItems, grammarBlanks, readingBlanks, topicSetBlanks } from './aiFill.ts'
+import type { CourseContent } from '../../../src/features/content/course.ts'
+import { applyCourseFill, courseBlanks, applyGrammarFill, applyReadingFill, applyTopicSetFill, chunkItems, grammarBlanks, readingBlanks, topicSetBlanks } from './aiFill.ts'
 
 const reading = (): ReadingContent => ({
   ...emptyReading(),
@@ -141,5 +142,60 @@ describe('grammar', () => {
     expect(state.fields.explanation.vi).toBe('Đã có')
     expect(state.examples[0]!.example.translation).toEqual({ vi: 'Đóng cửa lại.', en: 'Close the door.' })
     expect(state.examples[2]!.example.translation.vi).toBe('Giáo viên gõ')
+  })
+})
+
+describe('courses', () => {
+  const dlg = (): ReadingContent => ({
+    ...emptyReading(),
+    paragraphs: [{ sentences: [{ words: [{ text: '你好', pinyin: 'nǐ hǎo' }], translation: { vi: '' } }] }],
+  })
+  const course = (): CourseContent => ({
+    title: { vi: 'K' },
+    description: { vi: '' },
+    level: null,
+    chapters: [
+      {
+        id: 'c',
+        title: { vi: 'C' },
+        lessons: [
+          {
+            id: 'l1',
+            title: { vi: 'B' },
+            words: ['char:你', 'char:好', 'char:谢'] as never,
+            meanings: { 'char:好': { vi: 'tốt' } } as never,
+            grammar: [],
+            sentences: [{ words: [{ text: '你好', pinyin: 'nǐ hǎo' }], translation: { vi: '' } }],
+            dialogue: dlg(),
+            questions: [],
+          },
+        ],
+      },
+    ],
+  })
+  const hanziOf = (id: string) => (id === 'char:谢' ? undefined : id.slice(5))
+
+  it('lists blank meanings, translations and dialogue blanks, skipping filled and unknown words', () => {
+    expect(courseBlanks(course(), hanziOf).map((i) => i.id)).toEqual([
+      'Ll1:w:char:你',
+      'Ll1:s0',
+      'Ll1:d:p0-0:w0',
+      'Ll1:d:p0-0:t',
+    ])
+  })
+
+  it('fills blanks, keeps typed text and the lesson key order', () => {
+    const { content, filled } = applyCourseFill(course(), [
+      { id: 'Ll1:w:char:你', vi: 'bạn' },
+      { id: 'Ll1:w:char:好', vi: 'ĐÈ' },
+      { id: 'Ll1:s0', vi: 'Xin chào' },
+      { id: 'Ll1:d:p0-0:t', vi: 'Chào' },
+    ])
+    const lesson = content.chapters[0]!.lessons[0]!
+    expect(filled).toBe(3)
+    expect(lesson.meanings).toEqual({ 'char:好': { vi: 'tốt' }, 'char:你': { vi: 'bạn' } })
+    expect(lesson.sentences[0]!.translation.vi).toBe('Xin chào')
+    expect(lesson.dialogue?.paragraphs[0]!.sentences[0]!.translation.vi).toBe('Chào')
+    expect(Object.keys(lesson)).toEqual(['id', 'title', 'words', 'meanings', 'grammar', 'sentences', 'dialogue', 'questions'])
   })
 })

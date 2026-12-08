@@ -18,7 +18,7 @@ const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
 const bundledSlugs = grammarPoints.map((point) => point.id)
 
 /** Rebuilt in the parser's key order: the course diff compares lessons as JSON. */
-function ordered(l: LessonContent): LessonContent {
+export function ordered(l: LessonContent): LessonContent {
   const { id, title, words, meanings, grammar, sentences, dialogue, questions } = l
   return {
     id,
