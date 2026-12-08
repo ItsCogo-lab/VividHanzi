@@ -6,16 +6,26 @@ Với mỗi mục có "pinyin" (là từ): viết nghĩa tiếng Việt ngắn g
 Với mỗi mục không có "pinyin" (là câu): viết bản dịch tiếng Việt tự nhiên.
 Chỉ trả về JSON đúng dạng {"items":[{"id":"…","vi":"…"}]}, mỗi id được cho đúng một mục, không thêm chữ nào khác.`
 
-export function buildChatRequest(kind: AiFillKind, items: AiFillItem[], model: string) {
-  return {
+/** Items per provider call: 200 items would overflow max_tokens. */
+export const PROVIDER_BATCH = 50
+
+export function splitForProvider<T>(items: T[]): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < items.length; i += PROVIDER_BATCH) out.push(items.slice(i, i + PROVIDER_BATCH))
+  return out
+}
+
+export function buildChatRequest(kind: AiFillKind, items: AiFillItem[], model: string, opts: { jsonMode?: boolean } = {}) {
+  const request = {
     model,
     messages: [
       { role: 'system' as const, content: `${SYSTEM_PROMPT}\nLoại nội dung: ${kind}.` },
       { role: 'user' as const, content: JSON.stringify({ items }) },
     ],
     max_tokens: 4000 as const,
-    response_format: { type: 'json_object' as const },
   }
+  // Some providers reject response_format; the caller retries with jsonMode: false.
+  return opts.jsonMode === false ? request : { ...request, response_format: { type: 'json_object' as const } }
 }
 
 function extractJson(text: string): unknown {

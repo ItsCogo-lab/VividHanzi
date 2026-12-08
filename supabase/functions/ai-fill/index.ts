@@ -1,8 +1,8 @@
 // Supabase Edge Function (Deno). Fills Vietnamese meanings through an
 // OpenAI-compatible provider chosen by an admin. Keys live in function secrets.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { isAllowedKeySecret, parseAiFillRequest } from './request.ts'
-import { buildChatRequest, parseChatReply } from './provider.ts'
+import { isAllowedKeySecret, parseAiFillRequest, type AiFillItem } from './request.ts'
+import { buildChatRequest, parseChatReply, splitForProvider } from './provider.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -43,41 +43,61 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false },
   })
 
+  // AI_DAILY_LIMIT: unset -> 50; empty -> 0 (blocks); non-numeric or negative -> 50.
   const configured = Number(Deno.env.get('AI_DAILY_LIMIT') ?? 50)
-  const limit = Number.isFinite(configured) && configured >= 0 ? configured : 50 // fail closed on bad values
-  const { data: used, error: usedError } = await admin.rpc('ai_calls_today', { p_user: userId })
+  const limit = Number.isFinite(configured) && configured >= 0 ? configured : 50
+
+  // Reserve the call first so parallel requests cannot all pass a read-then-record check.
+  const { data: used, error: usedError } = await admin.rpc('record_ai_call', { p_user: userId })
   if (usedError) return respond(500, { error: 'server_error' })
-  if (Number(used) >= limit) return respond(429, { error: 'daily_limit' })
+  const refundAndRespond = async (status: number, error: string) => {
+    const { error: refundError } = await admin.rpc('refund_ai_call', { p_user: userId })
+    if (refundError) console.error('refund_ai_call failed', refundError.code)
+    return respond(status, { error })
+  }
+  if (Number(used) > limit) return refundAndRespond(429, 'daily_limit')
 
   const { data: provider, error: providerError } = await admin
     .from('ai_providers')
     .select('base_url, model, key_secret')
     .eq('is_active', true)
     .maybeSingle()
-  if (providerError) return respond(500, { error: 'server_error' })
-  if (!provider) return respond(409, { error: 'no_provider' })
+  if (providerError) return refundAndRespond(500, 'server_error')
+  if (!provider) return refundAndRespond(409, 'no_provider')
 
   const key = isAllowedKeySecret(provider.key_secret) ? Deno.env.get(provider.key_secret) : undefined
-  if (!key) return respond(500, { error: 'missing_key' })
+  if (!key) return refundAndRespond(500, 'missing_key')
 
-  let reply: unknown
-  try {
-    const res = await fetch(`${String(provider.base_url).replace(/\/$/, '')}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify(buildChatRequest(parsed.kind, parsed.items, provider.model)),
-      signal: AbortSignal.timeout(60000),
-    })
-    if (!res.ok) return respond(502, { error: 'provider_error' })
-    reply = await res.json()
-  } catch {
-    return respond(502, { error: 'provider_error' })
+  type Outcome = { items: { id: string; vi: string }[] } | { failure: 'http' | 'fetch' | 'timeout' | 'unparseable'; status?: number }
+  const callProvider = async (batch: AiFillItem[], jsonMode: boolean): Promise<Outcome> => {
+    try {
+      const res = await fetch(`${String(provider.base_url).replace(/\/$/, '')}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify(buildChatRequest(parsed.kind, batch, provider.model, { jsonMode })),
+        signal: AbortSignal.timeout(60000),
+      })
+      if (!res.ok) return { failure: 'http', status: res.status }
+      const items = parseChatReply(await res.json(), new Set(batch.map((i) => i.id)))
+      return items && items.length > 0 ? { items } : { failure: 'unparseable' }
+    } catch (e) {
+      return { failure: (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'fetch' }
+    }
   }
 
-  const items = parseChatReply(reply, new Set(parsed.items.map((i) => i.id)))
-  if (!items) return respond(502, { error: 'provider_error' })
+  const collected: { id: string; vi: string }[] = []
+  let firstFailure: Extract<Outcome, { failure: string }> | null = null
+  for (const batch of splitForProvider(parsed.items)) {
+    let outcome = await callProvider(batch, true)
+    if ('failure' in outcome && outcome.failure === 'http' && outcome.status === 400) {
+      outcome = await callProvider(batch, false) // some providers reject response_format
+    }
+    if ('items' in outcome) collected.push(...outcome.items)
+    else firstFailure ??= outcome
+  }
+  if (collected.length > 0) return respond(200, { items: collected })
 
-  const { error: recordError } = await admin.rpc('record_ai_call', { p_user: userId })
-  if (recordError) console.error('record_ai_call failed', recordError.code)
-  return respond(200, { items })
+  // No batch gave anything: a timeout or an unusable reply may still have been billed, so it keeps the charge.
+  const charged = firstFailure?.failure === 'timeout' || firstFailure?.failure === 'unparseable'
+  return charged ? respond(502, { error: 'provider_error' }) : refundAndRespond(502, 'provider_error')
 })

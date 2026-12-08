@@ -94,10 +94,16 @@ admin adds the provider (base URL, model, and the NAME of the key secret) in
 the admin UI; the key itself is a Supabase secret.
 
 ```bash
+npx supabase db push                               # 1. creates the AI tables
 npx supabase functions deploy ai-fill
 npx supabase secrets set AI_KEY_OPENAI=sk-...      # name must match key_secret
 npx supabase secrets set AI_DAILY_LIMIT=50         # optional, calls per user per day
 ```
+
+Each `ai-fill` call counts against the daily limit as soon as it starts and is
+given back if it fails on our side or the provider's: missing key, provider
+HTTP error, network error, no provider configured. A timeout and an empty or
+unreadable reply still count, because the provider may have billed them.
 
 Secret names must match `AI_KEY_[A-Z0-9_]+`. Sample base URLs:
 

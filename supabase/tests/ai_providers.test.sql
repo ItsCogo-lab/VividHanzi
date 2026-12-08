@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(23);
 
 select tests.create_user('u@x.vn') as u \gset
 select tests.create_user('teach@x.vn', 'teacher') as t \gset
@@ -32,6 +32,7 @@ select throws_ok(format($$select public.set_active_ai_provider(%L)$$, :'aid'),
   '42501', 'forbidden', 'teacher không đổi active');
 select throws_ok($$select public.record_ai_call(gen_random_uuid())$$, '42501', null, 'authenticated không gọi record_ai_call');
 select throws_ok($$select public.ai_calls_today(gen_random_uuid())$$, '42501', null, 'authenticated không gọi ai_calls_today');
+select throws_ok($$select public.refund_ai_call(gen_random_uuid())$$, '42501', null, 'authenticated không gọi refund_ai_call');
 select throws_ok($$select * from public.ai_usage$$, '42501', null, 'authenticated không đọc ai_usage');
 select throws_ok($$insert into public.ai_usage (user_id, day) values (gen_random_uuid(), current_date)$$, '42501', null, 'authenticated không ghi ai_usage');
 
@@ -46,6 +47,11 @@ set local role service_role;
 select public.record_ai_call(:'u');
 select is(public.record_ai_call(:'u'), 2, 'record_ai_call hai lần -> 2');
 select is(public.ai_calls_today(:'u'), 2, 'ai_calls_today -> 2');
+select public.refund_ai_call(:'u');
+select is(public.ai_calls_today(:'u'), 1, 'refund một lần -> 1');
+select public.refund_ai_call(:'u');
+select public.refund_ai_call(:'u');
+select is(public.ai_calls_today(:'u'), 0, 'refund tại 0 vẫn là 0');
 reset role;
 
 select * from finish();

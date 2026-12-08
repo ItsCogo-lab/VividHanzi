@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildChatRequest, parseChatReply } from './provider.ts'
+import { buildChatRequest, parseChatReply, PROVIDER_BATCH, splitForProvider } from './provider.ts'
 
 const asked = new Set(['a', 'b'])
 const reply = (content: unknown) => ({ choices: [{ message: { content } }] })
@@ -14,6 +14,29 @@ describe('buildChatRequest', () => {
     expect(r.response_format).toEqual({ type: 'json_object' })
     expect(r.messages[0].role).toBe('system')
     expect(r.messages[1]).toEqual({ role: 'user', content: JSON.stringify({ items }) })
+  })
+})
+
+describe('buildChatRequest jsonMode', () => {
+  it('omits response_format when jsonMode is false', () => {
+    const r = buildChatRequest('reading', [], 'm', { jsonMode: false })
+    expect('response_format' in r).toBe(false)
+    expect(r.max_tokens).toBe(4000)
+  })
+})
+
+describe('splitForProvider', () => {
+  const mk = (n: number) => Array.from({ length: n }, (_, i) => ({ id: String(i), zh: '你' }))
+  it('splits into sub-batches of at most PROVIDER_BATCH, keeping order', () => {
+    expect(PROVIDER_BATCH).toBe(50)
+    expect(splitForProvider(mk(200)).map((b) => b.length)).toEqual([50, 50, 50, 50])
+    const parts = splitForProvider(mk(120))
+    expect(parts.map((b) => b.length)).toEqual([50, 50, 20])
+    expect(parts.flat().map((i) => i.id)).toEqual(mk(120).map((i) => i.id))
+  })
+  it('returns one batch for small input and none for empty', () => {
+    expect(splitForProvider(mk(3))).toHaveLength(1)
+    expect(splitForProvider([])).toEqual([])
   })
 })
 

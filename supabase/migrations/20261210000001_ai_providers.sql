@@ -66,6 +66,16 @@ as $$
   select coalesce((select calls from public.ai_usage
     where user_id = p_user and day = (now() at time zone 'utc')::date), 0);
 $$;
-revoke execute on function public.record_ai_call(uuid), public.ai_calls_today(uuid)
+-- Trả lại một lượt đã giữ chỗ (lỗi phía mình hoặc nhà cung cấp); không bao giờ xuống dưới 0.
+create function public.refund_ai_call(p_user uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.ai_usage set calls = greatest(calls - 1, 0)
+  where user_id = p_user and day = (now() at time zone 'utc')::date;
+$$;
+revoke execute on function public.record_ai_call(uuid), public.ai_calls_today(uuid), public.refund_ai_call(uuid)
   from public, anon, authenticated;
-grant execute on function public.record_ai_call(uuid), public.ai_calls_today(uuid) to service_role;
+grant execute on function public.record_ai_call(uuid), public.ai_calls_today(uuid), public.refund_ai_call(uuid) to service_role;
