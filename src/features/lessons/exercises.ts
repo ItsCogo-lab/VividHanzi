@@ -1,0 +1,81 @@
+import { shuffle, type RandomFn } from '../../lib/random.ts'
+import { getStudyItemId, type StudyItem } from '../dictionary/studyItem.ts'
+import { CHOICE_OPTION_COUNT, pickDistractors } from '../practice/choiceExercises.ts'
+import type { LessonSentence } from '../content/course.ts'
+import type { LessonExercise } from './types.ts'
+
+const HAN = /\p{Script=Han}/u
+const MIN_TILES = 2
+const MAX_TILES = 12
+const MAX_EXTRA_TILES = 2
+
+/** Words of the sentence that are written with hanzi (punctuation is not a tile). */
+function hanTexts(sentence: LessonSentence): string[] {
+  return sentence.words.map((word) => word.text).filter((text) => HAN.test(text))
+}
+
+/** Hear a word, pick its hanzi. Distractors follow the hanzi-choice rules. */
+export function buildListenChoice(
+  item: StudyItem,
+  pool: readonly StudyItem[],
+  random: RandomFn,
+): LessonExercise | null {
+  const distractors = pickDistractors('hanzi-choice', item, shuffle(pool, random))
+  if (distractors.length !== CHOICE_OPTION_COUNT - 1) return null
+  return { type: 'listen-choice', item, options: shuffle([item, ...distractors], random) }
+}
+
+export function buildSentenceOrder(
+  sentence: LessonSentence,
+  extraTiles: readonly string[],
+  random: RandomFn,
+  listen: boolean,
+): LessonExercise | null {
+  const real = hanTexts(sentence)
+  if (real.length < MIN_TILES || real.length > MAX_TILES) return null
+  const taken = new Set(real)
+  const extras: string[] = []
+  for (const text of shuffle(extraTiles, random)) {
+    if (extras.length === MAX_EXTRA_TILES) break
+    if (!HAN.test(text) || taken.has(text)) continue
+    taken.add(text)
+    extras.push(text)
+  }
+  return { type: 'sentence-order', sentence, tiles: shuffle([...real, ...extras], random), listen }
+}
+
+/** Graded on the joined text, so swapping two identical tiles is still correct. */
+export function isSentenceOrderCorrect(
+  exercise: Extract<LessonExercise, { type: 'sentence-order' }>,
+  picked: readonly string[],
+): boolean {
+  return picked.join('') === hanTexts(exercise.sentence).join('')
+}
+
+export function buildFillBlank(
+  sentence: LessonSentence,
+  candidateWords: readonly string[],
+  random: RandomFn,
+): LessonExercise | null {
+  const answer = sentence.blank === undefined ? undefined : sentence.words[sentence.blank]?.text
+  if (!answer || !HAN.test(answer)) return null
+  const distractors = [...new Set(shuffle(candidateWords, random).filter((text) => text !== answer && HAN.test(text)))]
+  if (distractors.length < CHOICE_OPTION_COUNT - 1) return null
+  const options = shuffle([answer, ...distractors.slice(0, CHOICE_OPTION_COUNT - 1)], random)
+  return { type: 'fill-blank', sentence, options, answer }
+}
+
+/** Option is a StudyItem (listen-choice), a text (fill-blank) or an index (comprehension). */
+export function isChoiceCorrect(
+  exercise: Exclude<LessonExercise, { type: 'sentence-order' }>,
+  choice: StudyItem | string | number,
+): boolean {
+  switch (exercise.type) {
+    case 'listen-choice':
+      return typeof choice === 'object' && getStudyItemId(choice) === getStudyItemId(exercise.item)
+    case 'fill-blank':
+      return choice === exercise.answer
+    case 'comprehension':
+      return choice === exercise.question.answer
+  }
+}
