@@ -1,4 +1,5 @@
 import { isRecord, readJson, writeJson, type KeyValueStorage } from '../../lib/storage.ts'
+import type { UiLocale } from '../../i18n/index.ts'
 import type { ContentLanguage } from '../content/types.ts'
 import type { HskLevel } from '../dictionary/types.ts'
 import { EXERCISE_TYPES } from '../practice/exerciseDefinitions.ts'
@@ -40,6 +41,8 @@ export interface Settings {
   hskLevel: HskLevel | null
   /** Language of the teachers' meanings; the dictionary stays in English. */
   meaningLanguage: MeaningLanguage
+  /** Language of the app's interface texts; changing it reloads the page. */
+  uiLanguage: UiLocale
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -51,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   hskLevel: null,
   meaningLanguage: 'en',
+  uiLanguage: 'en',
 }
 
 /** The index.html script reads the theme from this same key before the app loads. */
@@ -69,7 +73,7 @@ export function saveSettings(settings: Settings, storage?: KeyValueStorage): boo
 export function loadSettings(storage?: KeyValueStorage, languages: readonly string[] = browserLanguages()): Settings {
   const saved = readJson(SETTINGS_STORAGE_KEY, storage)
   const meaningLanguage = defaultMeaningLanguage(languages)
-  if (!isRecord(saved) || saved.version !== CURRENT_VERSION) return { ...DEFAULT_SETTINGS, meaningLanguage }
+  if (!isRecord(saved) || saved.version !== CURRENT_VERSION) return { ...DEFAULT_SETTINGS, meaningLanguage, uiLanguage: meaningLanguage }
   return {
     sessionSize: isSessionSize(saved.sessionSize) ? saved.sessionSize : DEFAULT_SETTINGS.sessionSize,
     dailyGoal: DAILY_GOAL_OPTIONS.find((goal) => goal === saved.dailyGoal) ?? DEFAULT_SETTINGS.dailyGoal,
@@ -79,6 +83,8 @@ export function loadSettings(storage?: KeyValueStorage, languages: readonly stri
     theme: isThemePreference(saved.theme) ? saved.theme : DEFAULT_SETTINGS.theme,
     hskLevel: HSK_LEVELS.find((level) => level === saved.hskLevel) ?? DEFAULT_SETTINGS.hskLevel,
     meaningLanguage: saved.meaningLanguage === 'vi' || saved.meaningLanguage === 'en' ? saved.meaningLanguage : meaningLanguage,
+    // Same browser-language default as the meaning language
+    uiLanguage: saved.uiLanguage === 'vi' || saved.uiLanguage === 'en' ? saved.uiLanguage : meaningLanguage,
   }
 }
 

@@ -29,9 +29,14 @@ export function SettingsProvider({ children, storage }: SettingsProviderProps) {
     () => ({
       settings,
       theme,
-      updateSettings: (changes) => setSettings((current) => ({ ...current, ...changes })),
+      updateSettings: (changes) => {
+        // Saved at once through the provider's storage (the sync observer sees it), not only in the effect
+        const next = { ...settings, ...changes }
+        setSettings(next)
+        saveSettings(next, storage)
+      },
     }),
-    [settings, theme],
+    [settings, theme, storage],
   )
 
   return <SettingsContext value={value}>{children}</SettingsContext>

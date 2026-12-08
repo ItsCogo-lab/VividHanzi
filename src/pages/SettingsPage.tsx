@@ -69,6 +69,7 @@ export function SettingsPage() {
         <SettingsSection title={t('settings.appearance')}>
           <div className="flex flex-col gap-4">
             <ThemeSetting />
+            <UiLanguageSetting />
             <MeaningLanguageSetting />
           </div>
         </SettingsSection>
@@ -290,10 +291,38 @@ function ResetProgress() {
   )
 }
 
-const MEANING_LANGUAGE_OPTIONS = [
+/** Shared by the interface language and the meaning language. */
+const LANGUAGE_OPTIONS = [
   { value: 'vi', label: 'Tiếng Việt' },
   { value: 'en', label: 'English' },
 ] as const
+
+function UiLanguageSetting() {
+  const { settings, updateSettings } = useSettings()
+  return (
+    <fieldset>
+      <legend className="mb-2 text-ink-muted">{t('settings.uiLanguage')}</legend>
+      <div className="flex flex-wrap gap-2">
+        {LANGUAGE_OPTIONS.map(({ value, label }) => (
+          <label key={value} className={SEGMENTED_OPTION_CLASSES}>
+            <input
+              type="radio"
+              name="uiLanguage"
+              value={value}
+              checked={settings.uiLanguage === value}
+              onChange={() => {
+                updateSettings({ uiLanguage: value })
+                window.location.reload()
+              }}
+              className="sr-only"
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
 
 function MeaningLanguageSetting() {
   const { settings, updateSettings } = useSettings()
@@ -301,7 +330,7 @@ function MeaningLanguageSetting() {
     <fieldset>
       <legend className="mb-2 text-ink-muted">{t('settings.meaningLanguage')}</legend>
       <div className="flex flex-wrap gap-2">
-        {MEANING_LANGUAGE_OPTIONS.map(({ value, label }) => (
+        {LANGUAGE_OPTIONS.map(({ value, label }) => (
           <label key={value} className={SEGMENTED_OPTION_CLASSES}>
             <input
               type="radio"

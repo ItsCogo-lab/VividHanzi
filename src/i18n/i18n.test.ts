@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { en } from './en.ts'
-import { es } from './es.ts'
-import { formatDate, formatPercent, formatShortDay, t } from './index.ts'
+import { vi } from './vi.ts'
+import { formatDate, formatPercent, formatShortDay, setUiLocale, t } from './index.ts'
 
 describe('t', () => {
   it("returns a key's English text", () => {
@@ -18,11 +18,22 @@ describe('t', () => {
 
   it.each([
     ['en', en],
-    ['es', es],
+    ['vi', vi],
   ])('has no empty texts in %s', (_locale, messages) => {
     for (const text of Object.values(messages)) {
       expect(text.trim()).not.toBe('')
     }
+  })
+})
+
+describe('Vietnamese locale', () => {
+  afterEach(() => setUiLocale('en'))
+
+  it('switches t and the formats to Vietnamese', () => {
+    setUiLocale('vi')
+    expect(t('nav.study')).toBe(vi['nav.study'])
+    expect(formatPercent(0.756)).toBe('76%')
+    expect(formatDate(new Date(2026, 8, 28))).toBe(new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(new Date(2026, 8, 28)))
   })
 })
 
@@ -33,10 +44,10 @@ describe('formats', () => {
     expect(formatDate(new Date(2026, 8, 28))).toBe('Sep 28, 2026')
   })
 
-  it('Spanish placeholders match the English ones', () => {
+  it('Vietnamese placeholders match the English ones', () => {
     const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).toSorted()
     for (const key of Object.keys(en) as (keyof typeof en)[]) {
-      expect(placeholders(es[key]), key).toEqual(placeholders(en[key]))
+      expect(placeholders(vi[key]), key).toEqual(placeholders(en[key]))
     }
   })
 })

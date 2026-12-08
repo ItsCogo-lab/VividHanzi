@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyProgress, recordAnswer } from '../features/progress/progress.ts'
 import { loadProgress, saveProgress } from '../features/progress/storage.ts'
 import { loadSettings } from '../features/settings/settings.ts'
@@ -9,6 +9,26 @@ import { renderWithProviders } from '../test/renderWithProviders.tsx'
 import { SettingsPage } from './SettingsPage.tsx'
 
 describe('SettingsPage', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('saves the interface language and reloads the page', async () => {
+    const user = userEvent.setup()
+    const storage = memoryStorage()
+    let savedBeforeReload: string | undefined
+    const reload = vi.fn(() => {
+      savedBeforeReload = loadSettings(storage).uiLanguage
+    })
+    vi.stubGlobal('location', { ...window.location, reload })
+    renderWithProviders(<SettingsPage />, { storage })
+
+    const group = screen.getByRole('group', { name: 'Interface language' })
+    await user.click(within(group).getByRole('radio', { name: 'Tiếng Việt' }))
+
+    expect(loadSettings(storage).uiLanguage).toBe('vi')
+    expect(reload).toHaveBeenCalled()
+    expect(savedBeforeReload).toBe('vi')
+  })
+
   it('copies a study summary to paste into an AI assistant', async () => {
     const user = userEvent.setup()
     const storage = memoryStorage()

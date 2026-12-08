@@ -55,3 +55,15 @@
 
 - Admin đã là tiếng Việt, không đổi. Trang SEO tĩnh (`scripts/seo`) vẫn tiếng Anh.
 - "Ngôn ngữ giải nghĩa" và "Ngôn ngữ giao diện" là hai cài đặt riêng, cùng mặc định theo trình duyệt.
+
+---
+
+## Kết quả và việc chuyển sang sau
+
+Đã làm xong 2 task + sửa sau review: thuật ngữ thống nhất ("Bộ từ đang học" cho danh sách, "Đang học" cho trạng thái), thanh điều hướng "Ôn tập"/"Tôi", dấu kiểu cũ (Khoá/Xoá/Huỷ); đổi ngôn ngữ lưu qua storage có đồng bộ rồi tải lại; ngôn ngữ đến từ đồng bộ (đăng nhập máy mới) được áp dụng bằng một lần tải lại.
+
+Còn lại, chuyển sang dự án khoá học:
+- Tên/mô tả 17 bộ chủ đề đóng gói (`src/data/topics.ts`) và tiêu đề 31 ghi chú ngữ pháp đóng gói là nội dung tiếng Anh — điền `vi` qua admin (nút AI) rồi xuất bản lại.
+- `<title>`, mô tả meta và mô tả trong manifest vẫn tiếng Anh (SEO).
+- Chưa kiểm bằng mắt cách hiển thị ngày/tháng `vi-VN` ("Th 2", "thg 9") trong biểu đồ tiến độ.
+- `updateSettings` gộp theo giá trị lúc render (hai lần cập nhật cùng lúc mất một lần) — chưa có chỗ nào gọi như vậy.

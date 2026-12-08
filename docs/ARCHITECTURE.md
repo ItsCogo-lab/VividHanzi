@@ -668,7 +668,7 @@ can later be swapped for recorded audio without touching the components.
 ### Internationalization
 
 - Interface texts: `src/i18n/en.ts` is the source and the active language;
-  `es.ts` (and later `ca.ts`) must have the same keys (TypeScript checks
+  `vi.ts` (Vietnamese) must have the same keys (TypeScript checks
   this). Function `t('key')`.
 - Content: `meanings` is an object per language with English required
   (it comes from CC-CEDICT), so adding Spanish or Catalan does not change the model.
@@ -685,8 +685,8 @@ can later be swapped for recorded audio without touching the components.
    (CC-CEDICT, CC BY-SA 4.0 license) give meanings in **English** and there is
    no equivalent open Chinese-Spanish dictionary.
    **Decided: for now the interface and the meanings are in English**,
-   using CC-CEDICT. Spanish is kept ready (`i18n/es.ts` and
-   `meanings.es`). Dataset details and license in `docs/DATA_SOURCES.md`.
+   using CC-CEDICT. Vietnamese interface texts are in `i18n/vi.ts`; Spanish
+   meanings (`meanings.es`) are kept ready. Dataset details and license in `docs/DATA_SOURCES.md`.
 3. **Character and word at once.** 好 is a character and also an HSK 1
    word. That is why progress uses prefixed ids (`char:好`, `word:好`) and the
    two are studied separately.
