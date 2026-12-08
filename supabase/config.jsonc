@@ -456,6 +456,9 @@
   "functions": {
     "admin-users": {
       "verify_jwt": true
+    },
+    "ai-fill": {
+      "verify_jwt": true
     }
   },
 

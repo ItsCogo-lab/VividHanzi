@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../../src/components/ui/Button.tsx'
@@ -12,6 +12,8 @@ import {
 } from '../../../../src/features/content/reading.ts'
 import { isValidSlug } from '../../../../src/features/content/localized.ts'
 import { useAdminAuth } from '../../auth/adminAuthContext.ts'
+import { AiFillButton } from '../../ai/AiFillButton.tsx'
+import { applyReadingFill, readingBlanks } from '../../ai/aiFill.ts'
 import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
@@ -196,6 +198,16 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
   const [notice, setNotice] = useState<string | null>(null)
 
   const { annotate, failed: engineFailed } = useAnnotate()
+  const latest = useRef(fields)
+  useEffect(() => {
+    latest.current = fields
+  })
+  // The fill goes onto the content as it is when the reply arrives, so text typed meanwhile survives
+  const applyAiFill = (results: { id: string; vi: string }[]) => {
+    const { filled } = applyReadingFill(latest.current, results)
+    setFields((current) => applyReadingFill(current, results).content)
+    return filled
+  }
 
   const sameWord = (a: ReadingContentWord, b: ReadingContentWord) => a.text === b.text && a.pinyin === b.pinyin
   const isInVocabulary = (word: ReadingContentWord) => fields.vocabulary.some((v) => sameWord(v, word))
@@ -338,6 +350,7 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
             <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
               {text.topicSet.save}
             </Button>
+            <AiFillButton kind="reading" blanks={readingBlanks(fields)} onResults={applyAiFill} />
             <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
               {text.topicSet.submit}
             </Button>

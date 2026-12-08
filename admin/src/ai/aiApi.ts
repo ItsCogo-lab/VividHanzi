@@ -1,0 +1,83 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import type { AiFillItem, AiFillKind } from '../../../supabase/functions/ai-fill/request.ts'
+import type { AiFillResult } from './aiFill.ts'
+import { toAdminApiError } from '../lib/apiError.ts'
+
+export type AiFillErrorCode =
+  | 'daily_limit' | 'no_provider' | 'missing_key' | 'provider_error' | 'bad_request' | 'forbidden' | 'server_error' | 'network'
+
+const CODES: readonly string[] = ['daily_limit', 'no_provider', 'missing_key', 'provider_error', 'bad_request', 'forbidden', 'server_error']
+
+export class AiFillError extends Error {
+  code: AiFillErrorCode
+  constructor(code: AiFillErrorCode) {
+    super(code)
+    this.name = 'AiFillError'
+    this.code = code
+  }
+}
+
+async function errorCode(error: unknown): Promise<AiFillErrorCode> {
+  const context = typeof error === 'object' && error !== null ? (error as { context?: unknown }).context : undefined
+  if (!(context instanceof Response)) return 'network'
+  try {
+    const body: unknown = await context.json()
+    const code = typeof body === 'object' && body !== null ? (body as { error?: unknown }).error : undefined
+    if (typeof code === 'string' && CODES.includes(code)) return code as AiFillErrorCode
+  } catch {
+    // body is not JSON
+  }
+  return 'server_error'
+}
+
+export async function callAiFill(client: SupabaseClient, kind: AiFillKind, items: AiFillItem[]): Promise<AiFillResult[]> {
+  let data: unknown
+  try {
+    const result = await client.functions.invoke('ai-fill', { body: { kind, items } })
+    if (result.error) throw new AiFillError(await errorCode(result.error))
+    data = result.data
+  } catch (error) {
+    if (error instanceof AiFillError) throw error
+    throw new AiFillError('network')
+  }
+  const list = typeof data === 'object' && data !== null ? (data as { items?: unknown }).items : undefined
+  if (!Array.isArray(list)) throw new AiFillError('provider_error')
+  return list.filter((r): r is AiFillResult => typeof r?.id === 'string' && typeof r?.vi === 'string')
+}
+
+/** The API key itself never passes through the admin: `key_secret` is only the NAME of a function secret. */
+export interface AiProvider {
+  id: string
+  name: string
+  base_url: string
+  model: string
+  key_secret: string
+  is_active: boolean
+  created_at: string
+}
+
+export type AiProviderInput = Pick<AiProvider, 'name' | 'base_url' | 'model' | 'key_secret'> & { id?: string }
+
+export async function listAiProviders(client: SupabaseClient): Promise<AiProvider[]> {
+  const { data, error } = await client.from('ai_providers').select('*').order('created_at', { ascending: true })
+  if (error) throw toAdminApiError(error)
+  return (data ?? []) as AiProvider[]
+}
+
+export async function saveAiProvider(client: SupabaseClient, row: AiProviderInput): Promise<void> {
+  const { id, ...fields } = row
+  const { error } = id
+    ? await client.from('ai_providers').update(fields).eq('id', id)
+    : await client.from('ai_providers').insert(fields)
+  if (error) throw toAdminApiError(error)
+}
+
+export async function deleteAiProvider(client: SupabaseClient, id: string): Promise<void> {
+  const { error } = await client.from('ai_providers').delete().eq('id', id)
+  if (error) throw toAdminApiError(error)
+}
+
+export async function setActiveAiProvider(client: SupabaseClient, id: string): Promise<void> {
+  const { error } = await client.rpc('set_active_ai_provider', { p_id: id })
+  if (error) throw toAdminApiError(error)
+}

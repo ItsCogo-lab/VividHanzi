@@ -127,19 +127,22 @@ ai_usage(user_id uuid → profiles, day date, calls int, primary key (user_id, d
 
 ### 5.4 Giới hạn và lỗi (quyết định của mình)
 
-- **Lượt = một lời gọi `ai-fill` thành công.** Trình soạn chia các ô trống
+- **Lượt = một lời gọi `ai-fill`** (giữ chỗ trước, hoàn lại khi lỗi không bị nhà cung cấp tính tiền — xem dưới). Trình soạn chia các ô trống
   thành nhiều lời gọi, mỗi lời gọi ≤ 200 mục (một bài đọc dài có thể tốn 2–3
   lượt); thanh trạng thái hiện "đã điền N/M ô". Hết lượt giữa chừng → giữ các
   ô đã điền, báo hết lượt.
 - **Kích thước:** `zh` ≤ 100 ký tự, `context` ≤ 300, `pinyin` ≤ 100, tổng nội
   dung một yêu cầu ≤ 40 000 ký tự; vượt → 400 `bad_request`. Gửi `max_tokens`
   4000 tới nhà cung cấp. Nhờ vậy endpoint không thành proxy AI tự do.
-- **Chỉ tính lượt khi thành công:** kiểm `calls < AI_DAILY_LIMIT` trước khi
-  gọi, cộng 1 sau khi nhà cung cấp trả kết quả dùng được. Lỗi 502/timeout/thiếu
-  khoá không tốn lượt. Hai lời gọi song song có thể vượt giới hạn 1 lượt —
-  chấp nhận.
+- **Giữ chỗ rồi hoàn lại:** `record_ai_call` chạy TRƯỚC khi gọi nhà cung cấp;
+  nếu kết quả > `AI_DAILY_LIMIT` thì `refund_ai_call` và trả 429. Hai lời gọi
+  song song không thể cùng vượt giới hạn. Hoàn lại lượt khi: thiếu khoá (500),
+  nhà cung cấp trả HTTP lỗi (502), lỗi mạng không phải timeout (502), chưa có
+  nhà cung cấp hoặc lỗi máy chủ. Vẫn tính lượt khi: timeout (nhà cung cấp có
+  thể đã làm việc) và trả lời rỗng/không đọc được. Một lời gọi chia ≤ 50 mục
+  mỗi lần gửi nhà cung cấp, vẫn tính một lượt.
 - **Kết quả một phần:** trả 200 với các mục hợp lệ (mục sai bị bỏ). Không
-  parse được JSON nào → 502 `provider_error`, không tốn lượt.
+  parse được JSON nào → 502 `provider_error`, vẫn tốn lượt.
 - **Đọc `ai_providers` và ghi `ai_usage`** bằng service role bên trong Edge
   Function, như `admin-users` đã làm với Auth Admin API.
 - **`base_url`:** chỉ admin (chủ dự án) sửa được; tin admin. Ràng buộc

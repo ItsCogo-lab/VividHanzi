@@ -28,12 +28,13 @@ type Row = Omit<typeof baseRow, 'review_note'> & { review_note: string | null }
 
 function setup(
   path: string,
-  { row = baseRow as Row, rpc = {}, role = 'teacher' }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; role?: Role } = {},
+  { row = baseRow as Row, rpc = {}, functions = {}, role = 'teacher' }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions']; role?: Role } = {},
 ) {
   const content = [row]
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
     role,
+    functions,
     tables: { content, content_published: [], content_revisions: [] },
     rpc: {
       create_content: () => ({ data: baseRow }),
@@ -124,6 +125,25 @@ describe('TopicSetEditorPage', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(2))
     expect((rpcCalls(fake.calls, 'save_content')[1]!.args as Record<string, unknown>).p_expected_updated_at).toBe(SAVED_AT)
+  })
+
+  it('fills a blank meaning with AI and keeps a typed one', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/c1', {
+      functions: {
+        'ai-fill': (args) => ({ data: { items: (args as { items: { id: string }[] }).items.map((i) => ({ id: i.id, vi: 'AI dịch' })) } }),
+      },
+    })
+    await addWord(user, '爸爸')
+    await addWord(user, '谢谢')
+    await user.type(within(itemList()).getByLabelText('Nghĩa tiếng Việt: 谢谢'), 'cảm ơn')
+    await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+    expect(await screen.findByText('Đã điền 1/1 ô')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    expect((rpcCalls(fake.calls, 'save_content')[0]!.args as { p_draft: unknown }).p_draft).toMatchObject({
+      meanings: { 'word:爸爸': { vi: 'AI dịch' }, 'word:谢谢': { vi: 'cảm ơn' } },
+    })
   })
 
   it('removes a word', async () => {

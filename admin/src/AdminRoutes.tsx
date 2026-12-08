@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { useAdminAuth } from './auth/adminAuthContext.ts'
 import { RequireAdmin } from './auth/RequireAdmin.tsx'
+import { AiProvidersPage } from './ai/AiProvidersPage.tsx'
 import { ContentEditorRoute } from './content/ContentEditorRoute.tsx'
 import { ContentListPage } from './content/ContentListPage.tsx'
 import { ReviewPage } from './content/ReviewPage.tsx'
@@ -60,6 +61,14 @@ export function AdminRoutes() {
               element={
                 <RequireAdmin>
                   <UserDetailPage />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="ai"
+              element={
+                <RequireAdmin>
+                  <AiProvidersPage />
                 </RequireAdmin>
               }
             />
