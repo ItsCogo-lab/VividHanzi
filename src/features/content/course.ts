@@ -48,6 +48,7 @@ export function emptyCourse(): CourseContent {
   return { title: { vi: '' }, description: { vi: '' }, level: null, chapters: [] }
 }
 
+/** Chapters and lessons share one id space: pass the union of both when generating an id. */
 export function newLessonId(existing: ReadonlySet<string>): string {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789'
   for (;;) {
@@ -81,7 +82,9 @@ function parseSentence(value: unknown): LessonSentence | null {
   if (!translation) return null
   const words = value.words.map(parseWord).filter((word): word is ReadingContentWord => word !== null)
   const { blank } = value
-  const hasBlank = typeof blank === 'number' && Number.isInteger(blank) && blank >= 0 && blank < words.length
+  // A dropped word would shift the index, so `blank` only survives when every word did.
+  const hasBlank =
+    words.length === value.words.length && typeof blank === 'number' && Number.isInteger(blank) && blank >= 0 && blank < words.length
   return { words, translation, ...(hasBlank && { blank }) }
 }
 
@@ -100,11 +103,7 @@ function parseLesson(value: unknown): LessonContent | null {
   const title = parseLocalizedText(value.title)
   if (!title) return null
   const list = (items: unknown) => (Array.isArray(items) ? items : [])
-  let dialogue: ReadingContent | null = null
-  if (value.dialogue !== null && value.dialogue !== undefined) {
-    dialogue = parseReadingContent(value.dialogue)
-    if (!dialogue) return null
-  }
+  const dialogue = parseReadingContent(value.dialogue)
   const meanings: Partial<Record<StudyItemId, LocalizedText>> = {}
   let hasMeanings = false
   if (isRecord(value.meanings)) {
@@ -128,15 +127,16 @@ function parseLesson(value: unknown): LessonContent | null {
   }
 }
 
-function parseChapter(value: unknown, lessonIds: Set<string>): CourseChapter | null {
-  if (!isRecord(value) || typeof value.id !== 'string') return null
+function parseChapter(value: unknown, ids: Set<string>): CourseChapter | null {
+  if (!isRecord(value) || typeof value.id !== 'string' || ids.has(value.id)) return null
   const title = parseLocalizedText(value.title)
   if (!title) return null
+  ids.add(value.id)
   const lessons: LessonContent[] = []
   for (const raw of Array.isArray(value.lessons) ? value.lessons : []) {
     const lesson = parseLesson(raw)
-    if (!lesson || lessonIds.has(lesson.id)) continue
-    lessonIds.add(lesson.id)
+    if (!lesson || ids.has(lesson.id)) continue
+    ids.add(lesson.id)
     lessons.push(lesson)
   }
   return { id: value.id, title, lessons }
@@ -147,14 +147,11 @@ export function parseCourseContent(data: unknown): CourseContent | null {
   if (!isRecord(data) || !Array.isArray(data.chapters)) return null
   const title = parseLocalizedText(data.title)
   if (!title) return null
-  const chapterIds = new Set<string>()
-  const lessonIds = new Set<string>()
+  const ids = new Set<string>()
   const chapters: CourseChapter[] = []
   for (const raw of data.chapters) {
-    const chapter = parseChapter(raw, lessonIds)
-    if (!chapter || chapterIds.has(chapter.id)) continue
-    chapterIds.add(chapter.id)
-    chapters.push(chapter)
+    const chapter = parseChapter(raw, ids)
+    if (chapter) chapters.push(chapter)
   }
   const { level } = data
   return {

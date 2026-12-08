@@ -48,7 +48,29 @@ describe('parseCourseContent', () => {
     expect(parsed?.chapters[0]?.lessons.map((l) => l.id)).toEqual(['l1'])
     expect(parsed?.chapters[1]?.lessons.map((l) => l.id)).toEqual(['l2'])
   })
-  it('drops bad questions, blanks, words, grammar; bad dialogue drops the lesson', () => {
+  it('does not let a dropped chapter or a chapter-id clash claim ids', () => {
+    const data = {
+      ...course(),
+      chapters: [
+        { id: 'c1', title: { vi: 'a' }, lessons: [] },
+        { id: 'c1', title: { vi: 'b' }, lessons: [lesson('l1')] },
+        { id: 'c3', title: { vi: 'c' }, lessons: [lesson('l1'), lesson('c1')] },
+      ],
+    }
+    const parsed = parseCourseContent(data)
+    expect(parsed?.chapters.map((c) => c.id)).toEqual(['c1', 'c3'])
+    expect(parsed?.chapters[1]?.lessons.map((l) => l.id)).toEqual(['l1'])
+  })
+  it('drops blank when an earlier word was dropped', () => {
+    const l = lesson('l1', { sentences: [{ words: [{ text: '你' }, { text: '好' }], translation: { vi: 'x' }, blank: 1 }] })
+    const data = JSON.parse(JSON.stringify(course(l)))
+    data.chapters[0].lessons[0].sentences[0].words.unshift({ pinyin: 5 })
+    data.chapters[0].lessons[0].sentences[0].blank = 2
+    const sentence = parseCourseContent(data)?.chapters[0]?.lessons[0]?.sentences[0]
+    expect(sentence?.words).toHaveLength(2)
+    expect(sentence).not.toHaveProperty('blank')
+  })
+  it('drops bad questions, blanks, words, grammar; a bad dialogue becomes null and keeps the lesson', () => {
     const bad = lesson('l1', {
       questions: [
         { prompt: { vi: 'a' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 2 },
@@ -65,7 +87,7 @@ describe('parseCourseContent', () => {
     expect(parsed?.sentences[0]).not.toHaveProperty('blank')
     expect(parsed?.words).toEqual(['word:你', 'char:好'])
     expect(parsed?.grammar).toEqual(['ok-slug'])
-    expect(parseCourseContent(course(lesson('l1', { dialogue: 5 as never })))?.chapters[0]?.lessons).toEqual([])
+    expect(parseCourseContent(course(lesson('l1', { dialogue: 5 as never })))?.chapters[0]?.lessons[0]?.dialogue).toBeNull()
   })
 })
 
@@ -98,6 +120,10 @@ describe('validateCourse', () => {
     expect(errors).toContain('Chương 1 bài 1 câu mẫu 1: "你好" thiếu pinyin')
     expect(errors).toContain('Chương 1 bài 1 câu hỏi 1 thiếu nội dung tiếng Việt')
     expect(errors).toContain('Chương 1 bài 1 hội thoại: Cần ít nhất một đoạn')
+  })
+  it('reports a pinyin mismatch', () => {
+    const l = lesson('l1', { sentences: [{ words: [{ text: '你好', pinyin: 'nǐ' }], translation: { vi: 'x' } }] })
+    expect(validateCourse(course(l)).errors).toEqual(['Chương 1 bài 1 câu mẫu 1: "你好" có 2 chữ Hán nhưng pinyin có 1 âm tiết'])
   })
   it('warns about words without Vietnamese meaning', () => {
     const l = lesson('l1', { words: ['word:你好', 'char:我'], meanings: { 'word:你好': { vi: '' } } })
