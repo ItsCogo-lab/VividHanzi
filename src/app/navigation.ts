@@ -16,8 +16,7 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { path: '/', labelKey: 'nav.dashboard', symbol: '首' },
   { path: '/study', labelKey: 'nav.study', symbol: '学' },
   { path: '/dictionary', labelKey: 'nav.dictionary', symbol: '典' },
+  { path: '/readings', labelKey: 'nav.readings', symbol: '读' },
   { path: '/profile', labelKey: 'nav.profile', symbol: '我' },
 ]
 
-/** Readings: only for the account that has them (see features/readings), before Profile. */
-export const READINGS_ITEM: NavigationItem = { path: '/readings', labelKey: 'nav.readings', symbol: '读' }

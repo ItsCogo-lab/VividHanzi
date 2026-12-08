@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createDictionaryStore } from '../dictionary/dictionaryStore.ts'
 import { hskDictionary } from '../dictionary/hskDictionary.ts'
 import { getWordHskLevel } from './wordEntry.ts'
-import { displayPinyin, findSentenceWith, getWordTones, groupReadings, groupWords, isReadingsOwner, parseReadings, readingText } from './reading.ts'
+import { displayPinyin, findSentenceWith, getWordTones, groupWords, parseReadings, readingText } from './reading.ts'
 import { TEST_READING_JSON } from './testReading.ts'
 
 describe('parseReadings', () => {
@@ -63,39 +63,6 @@ describe('word tones and pinyin', () => {
     const [reading] = parseReadings(TEST_READING_JSON)
     const groups = groupWords(reading!.title.words).map((group) => group.map(({ word }) => word.text).join(''))
     expect(groups).toEqual(['我', '喜欢', '“快”'])
-  })
-})
-
-describe('groupReadings', () => {
-  it('orders books, units numerically and readings by position', () => {
-    const summary = (id: string, book: string, unit: string, position?: number) => ({
-      id,
-      book,
-      unit,
-      ...(position !== undefined && { position }),
-      title: id,
-      titleTranslation: '',
-    })
-    const shelves = groupReadings([
-      summary('c', 'B', '10'),
-      summary('b', 'B', '2', 2),
-      summary('a', 'B', '2', 1),
-      summary('d', 'A', '1'),
-    ])
-    expect(shelves.map((shelf) => shelf.book)).toEqual(['A', 'B'])
-    expect(shelves[1]?.units.map((unit) => [unit.unit, unit.readings.map((reading) => reading.id)])).toEqual([
-      ['2', ['a', 'b']],
-      ['10', ['c']],
-    ])
-  })
-})
-
-describe('isReadingsOwner', () => {
-  it('only accepts the owner account', async () => {
-    expect(await isReadingsOwner('arnaucomerma@proton.me')).toBe(true)
-    expect(await isReadingsOwner(' ArnauComerma@Proton.me ')).toBe(true)
-    expect(await isReadingsOwner('someone@example.com')).toBe(false)
-    expect(await isReadingsOwner(null)).toBe(false)
   })
 })
 

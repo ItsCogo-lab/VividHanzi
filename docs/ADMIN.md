@@ -77,6 +77,9 @@ npx supabase migration repair --status applied 20261207000001 20261207000002
 npx supabase db push
 ```
 
+Migration `20261209000001_drop_readings.sql` drops the old private `readings`
+table, irreversibly: export any old readings before running `db push`.
+
 `admin-users` is the Edge Function that bans and unbans accounts. It is the
 only place that uses the service role key, which Supabase provides to the
 function itself as `SUPABASE_SERVICE_ROLE_KEY`. Never put that key in a `.env`

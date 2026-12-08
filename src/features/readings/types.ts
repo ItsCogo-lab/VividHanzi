@@ -44,13 +44,3 @@ export interface Reading {
   /** The text's new words (生词), listed apart from it with their meanings. */
   vocabulary?: ReadingWord[]
 }
-
-/** What the library lists, without the whole text. */
-export interface ReadingSummary {
-  id: string
-  book: string
-  unit: string
-  position?: number
-  title: string
-  titleTranslation: string
-}
