@@ -32,6 +32,21 @@ describe('buildSentenceOrder', () => {
     expect(order(sentence(['我', '。']))).toBeNull()
     expect(order(sentence(Array(13).fill('我')))).toBeNull()
   })
+  it('rejects extra tiles overlapping the real ones, in both directions', () => {
+    expect(order(sentence(['你', '好', '吗']), ['你好']).tiles).toHaveLength(3)
+    expect(order(sentence(['你好', '吗']), ['你', '好']).tiles).toHaveLength(2)
+  })
+  it('builds with exactly 2 and 12 tiles; 13 is null', () => {
+    expect(order(sentence(['我', '你']))).not.toBeNull()
+    expect(order(sentence(Array(12).fill('我')))).not.toBeNull()
+    expect(order(sentence(Array(13).fill('我')))).toBeNull()
+  })
+  it('treats a word mixing hanzi and punctuation as one tile', () => {
+    const ex = order(sentence(['你好，', '吗']))
+    expect(ex.tiles).toHaveLength(2)
+    expect(isSentenceOrderCorrect(ex, ['你好，', '吗'])).toBe(true)
+    expect(isSentenceOrderCorrect(ex, ['吗', '你好，'])).toBe(false)
+  })
   it('is deterministic', () => {
     const s = sentence(['我', '爱', '你'])
     expect(order(s, ['他', '她']).tiles).toEqual(order(s, ['他', '她']).tiles)
@@ -83,7 +98,21 @@ describe('isChoiceCorrect', () => {
   })
 })
 
+const mk = (id: string, hanzi: string, pinyin: string, meaning: string) =>
+  ({ kind: 'word', entry: { id, hanzi, pinyin, meanings: { en: [meaning] } } }) as unknown as StudyItem
+
 describe('buildListenChoice', () => {
+  const item = mk('a', '他', 'tā', 'he')
+  const homophone = mk('h', '她', 'tā', 'she')
+  const others = [mk('b', '爱', 'ài', 'love'), mk('c', '吃', 'chī', 'eat'), mk('d', '大', 'dà', 'big'), mk('e', '好', 'hǎo', 'good')]
+  it('builds 4 options and never offers a homophone', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const ex = buildListenChoice(item, [homophone, ...others], seededRandom(seed)) as Extract<LessonExercise, { type: 'listen-choice' }>
+      expect(ex.options).toHaveLength(4)
+      expect(ex.options).toContain(item)
+      expect(ex.options).not.toContain(homophone)
+    }
+  })
   it('returns null when there are not enough distractors', () => {
     const item = { kind: 'word', entry: { id: 'a', hanzi: '爱', pinyin: 'ai', meanings: 'love' } } as unknown as StudyItem
     expect(buildListenChoice(item, [item], seededRandom(1))).toBeNull()

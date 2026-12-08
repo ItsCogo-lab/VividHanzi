@@ -1,6 +1,6 @@
 import { shuffle, type RandomFn } from '../../lib/random.ts'
 import { getStudyItemId, type StudyItem } from '../dictionary/studyItem.ts'
-import { CHOICE_OPTION_COUNT, pickDistractors } from '../practice/choiceExercises.ts'
+import { CHOICE_OPTION_COUNT, pickDistractors, sharesReading } from '../practice/choiceExercises.ts'
 import type { LessonSentence } from '../content/course.ts'
 import type { LessonExercise } from './types.ts'
 
@@ -20,7 +20,8 @@ export function buildListenChoice(
   pool: readonly StudyItem[],
   random: RandomFn,
 ): LessonExercise | null {
-  const distractors = pickDistractors('hanzi-choice', item, shuffle(pool, random))
+  // Homophones are excluded: the audio would fit two options.
+  const distractors = pickDistractors('hanzi-choice', item, shuffle(pool, random), sharesReading)
   if (distractors.length !== CHOICE_OPTION_COUNT - 1) return null
   return { type: 'listen-choice', item, options: shuffle([item, ...distractors], random) }
 }
@@ -34,10 +35,12 @@ export function buildSentenceOrder(
   const real = hanTexts(sentence)
   if (real.length < MIN_TILES || real.length > MAX_TILES) return null
   const taken = new Set(real)
+  const joined = real.join('')
   const extras: string[] = []
   for (const text of shuffle(extraTiles, random)) {
     if (extras.length === MAX_EXTRA_TILES) break
-    if (!HAN.test(text) || taken.has(text)) continue
+    // An overlapping tile ("你好" vs 你 + 好) would give a second way to spell the sentence.
+    if (!HAN.test(text) || taken.has(text) || joined.includes(text) || real.some((tile) => text.includes(tile))) continue
     taken.add(text)
     extras.push(text)
   }
