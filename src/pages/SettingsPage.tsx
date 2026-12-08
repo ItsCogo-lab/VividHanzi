@@ -7,7 +7,7 @@ import { ExportData } from '../features/export/components/ExportData.tsx'
 import { InstallSetting } from '../features/install/components/InstallSetting.tsx'
 import { ToneLegend } from '../features/dictionary/components/ToneLegend.tsx'
 import { useProgress } from '../features/progress/progressContext.ts'
-import { DAILY_GOAL_OPTIONS, saveSettings, SESSION_SIZE_OPTIONS } from '../features/settings/settings.ts'
+import { DAILY_GOAL_OPTIONS, SESSION_SIZE_OPTIONS } from '../features/settings/settings.ts'
 import { ExerciseTypesChoice } from '../features/settings/components/ExerciseTypesChoice.tsx'
 import { useSettings } from '../features/settings/settingsContext.ts'
 import { THEME_OPTIONS } from '../features/settings/theme.ts'
@@ -311,8 +311,6 @@ function UiLanguageSetting() {
               checked={settings.uiLanguage === value}
               onChange={() => {
                 updateSettings({ uiLanguage: value })
-                // The provider saves in an effect, which would run after the reload
-                saveSettings({ ...settings, uiLanguage: value })
                 window.location.reload()
               }}
               className="sr-only"

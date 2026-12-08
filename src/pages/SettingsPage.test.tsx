@@ -14,7 +14,10 @@ describe('SettingsPage', () => {
   it('saves the interface language and reloads the page', async () => {
     const user = userEvent.setup()
     const storage = memoryStorage()
-    const reload = vi.fn()
+    let savedBeforeReload: string | undefined
+    const reload = vi.fn(() => {
+      savedBeforeReload = loadSettings(storage).uiLanguage
+    })
     vi.stubGlobal('location', { ...window.location, reload })
     renderWithProviders(<SettingsPage />, { storage })
 
@@ -23,6 +26,7 @@ describe('SettingsPage', () => {
 
     expect(loadSettings(storage).uiLanguage).toBe('vi')
     expect(reload).toHaveBeenCalled()
+    expect(savedBeforeReload).toBe('vi')
   })
 
   it('copies a study summary to paste into an AI assistant', async () => {
