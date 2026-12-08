@@ -86,6 +86,30 @@ function itself as `SUPABASE_SERVICE_ROLE_KEY`. Never put that key in a `.env`
 file or in browser code. The function is deployed with JWT verification on
 (`supabase/config.jsonc`), and it also checks that the caller is an admin.
 
+## AI fill
+
+`ai-fill` is the Edge Function that fills in Vietnamese meanings with an
+OpenAI-compatible chat provider. Only teachers and admins can call it. An
+admin adds the provider (base URL, model, and the NAME of the key secret) in
+the admin UI; the key itself is a Supabase secret.
+
+```bash
+npx supabase functions deploy ai-fill
+npx supabase secrets set AI_KEY_OPENAI=sk-...      # name must match key_secret
+npx supabase secrets set AI_DAILY_LIMIT=50         # optional, calls per user per day
+```
+
+Secret names must match `AI_KEY_[A-Z0-9_]+`. Sample base URLs:
+
+- `https://api.openai.com/v1`
+- `https://api.deepseek.com/v1`
+- `https://generativelanguage.googleapis.com/v1beta/openai`
+- `https://api.groq.com/openai/v1`
+- `https://openrouter.ai/api/v1`
+
+Never put a provider key in a `.env` file, in browser code, or in the admin
+UI: the UI only stores the secret's name.
+
 ## First admin
 
 Nobody can promote themselves, so the first admin is set with SQL. In Supabase
