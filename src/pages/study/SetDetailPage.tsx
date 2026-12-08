@@ -18,6 +18,8 @@ import { getDisplayStatus } from '../../features/progress/progress.ts'
 import { useProgress } from '../../features/progress/progressContext.ts'
 import type { ProgressData } from '../../features/progress/types.ts'
 import { usePublishedContent } from '../../features/content/contentContext.ts'
+import { setMeaningOf, type MeaningResolver } from '../../features/meanings/resolveMeaning.ts'
+import { useCurrentMeaningResolver } from '../../features/meanings/useMeaningResolver.ts'
 import { useStudySets } from '../../features/studySets/useStudySets.ts'
 import { SetSessionActions } from '../../features/studySets/components/SetSessionActions.tsx'
 import { SetItemCount, StudyingBadge } from '../../features/studySets/components/SetSummary.tsx'
@@ -39,6 +41,7 @@ export function SetDetailPage() {
   const { progress } = useProgress()
   const { myStudies } = useMyStudies()
   const studySets = useStudySets()
+  const meanings = useCurrentMeaningResolver(setId)
   const { status: contentStatus } = usePublishedContent()
   const set = getStudySet(studySets, setId)
   if (!set && contentStatus !== 'ready') {
@@ -98,8 +101,8 @@ export function SetDetailPage() {
           </>
         ) : (
           <LoadEntries itemIds={set.itemIds}>
-            {words.length > 0 && <ItemList title={t('sets.vocabulary')} items={words} progress={progress} />}
-            {characters.length > 0 && <ItemList title={t('sets.characters')} items={characters} progress={progress} />}
+            {words.length > 0 && <ItemList title={t('sets.vocabulary')} items={words} progress={progress} meanings={meanings} />}
+            {characters.length > 0 && <ItemList title={t('sets.characters')} items={characters} progress={progress} meanings={meanings} />}
           </LoadEntries>
         )}
         <Link
@@ -113,10 +116,10 @@ export function SetDetailPage() {
   )
 }
 
-type ItemListProps = { title: string; items: readonly StudyItem[]; progress: ProgressData }
+type ItemListProps = { title: string; items: readonly StudyItem[]; progress: ProgressData; meanings: MeaningResolver }
 
 /** List of the set's items; each one opens its dictionary entry. */
-function ItemList({ title, items, progress }: ItemListProps) {
+function ItemList({ title, items, progress, meanings }: ItemListProps) {
   const [shown, setShown] = useState(PAGE_SIZE)
   const titleId = useId()
   return (
@@ -128,7 +131,7 @@ function ItemList({ title, items, progress }: ItemListProps) {
         {items.slice(0, shown).map((item) => (
           <li key={getStudyItemId(item)}>
             <Link to={getEntryPath(item)} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-paper sm:gap-4 sm:px-4 sm:py-3">
-              <EntryLabel entry={item.entry} withMeaning />
+              <EntryLabel entry={item.entry} withMeaning meaning={setMeaningOf(item, meanings)} />
               <StatusBadge status={getDisplayStatus(progress, getStudyItemId(item))} />
             </Link>
           </li>

@@ -6,7 +6,8 @@ import { formatPinyin, type Dictionary } from '../../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem } from '../../dictionary/studyItem.ts'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
-import { getMeaningLabel } from '../choiceExercises.ts'
+import { useMeaning } from '../../meanings/meaningContext.ts'
+import { meaningText } from '../choiceExercises.ts'
 import type { OptionState } from '../choiceState.ts'
 import { LookUpButtons } from './LookUpButtons.tsx'
 
@@ -69,6 +70,8 @@ function OptionMark({ symbol, label }: { symbol: string; label: string }) {
 
 type AnswerFeedbackProps = {
   item: StudyItem
+  /** Where the meaning of the question's items comes from; the dictionary by default. */
+  meaningSource?: 'set' | 'dictionary'
   isCorrect: boolean
   dictionary: Dictionary
   onLookUp: (item: StudyItem) => void
@@ -84,9 +87,10 @@ type AnswerFeedbackProps = {
  * description for screen readers. This way you can also keep going with the
  * keyboard only.
  */
-export function AnswerFeedback({ item, isCorrect, dictionary, onLookUp, onContinue, otherItems = [] }: AnswerFeedbackProps) {
+export function AnswerFeedback({ item, meaningSource = 'dictionary', isCorrect, dictionary, onLookUp, onContinue, otherItems = [] }: AnswerFeedbackProps) {
   const continueRef = useRef<HTMLButtonElement>(null)
   const feedbackId = useId()
+  const meanings = useMeaning()
   useEffect(() => continueRef.current?.focus(), [])
 
   return (
@@ -99,7 +103,7 @@ export function AnswerFeedback({ item, isCorrect, dictionary, onLookUp, onContin
         <p className="mt-2 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
           <ToneHanzi entry={item.entry} className="text-2xl" />{' '}
           <PinyinText pinyin={formatPinyin(item.entry)} className="text-accent-strong" />{' '}
-          <span className="text-ink-muted">{getMeaningLabel(item)}</span>
+          <span className="text-ink-muted">{meaningText(item, meaningSource, meanings)}</span>
         </p>
       </div>
       <LookUpButtons item={item} dictionary={dictionary} onLookUp={onLookUp} />
@@ -118,7 +122,7 @@ export function AnswerFeedback({ item, isCorrect, dictionary, onLookUp, onContin
                 >
                   <ToneHanzi entry={other.entry} className="text-xl" />{' '}
                   <PinyinText pinyin={formatPinyin(other.entry)} className="text-accent-strong" />{' '}
-                  <span className="text-ink-muted">{getMeaningLabel(other)}</span>
+                  <span className="text-ink-muted">{meaningText(other, meaningSource, meanings)}</span>
                 </button>
               </li>
             ))}

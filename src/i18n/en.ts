@@ -80,6 +80,7 @@ export const en = {
   'practice.backHint': 'Undo the last answer and go back to it',
   'practice.retry': 'Once more: you missed this one earlier.',
   'practice.continue': 'Continue',
+  'practice.dictionaryMeanings': 'Dictionary',
   'practice.choice.meaningQuestion': 'What does it mean?',
   'practice.choice.pinyinQuestion': 'How is it pronounced?',
   'practice.choice.hanziQuestion': 'Which one has this meaning?',

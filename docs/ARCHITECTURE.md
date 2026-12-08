@@ -300,6 +300,16 @@ panel they open the detail page inside the panel, with history to go back. Looki
 question's item is only offered after answering, so as not to give away the
 answer.
 
+### Meaning language
+
+`Settings.meaningLanguage` (`vi` or `en`) chooses which language the meanings of a topic set are shown in. The meaning of an item comes from `resolveMeaning` (`src/features/meanings/`), in this order:
+
+1. the meaning the current set has for the item, in the chosen language, falling back to the other language the set has;
+2. the meaning of any other set (non-retired topic sets, then custom sets), same rule;
+3. the CC-CEDICT dictionary meaning, as before.
+
+Only the study sessions and the set word list use it; the dictionary, search, Today's Word and exports keep CC-CEDICT. A session builds one resolver when it is created (`useMeaningResolverFactory`) and offers it through `MeaningResolverContext`; the practice components read it with `useMeaning()`, and outside a session the context is the dictionary. Changing the setting never alters a session in progress; the next session (or "Practice again") uses it. A choice or matching question never mixes sources: its `meaningSource` is `set` only if every option has a set meaning. The set word list (`SetDetailPage`) is not a session and follows the setting directly (`useCurrentMeaningResolver`). Progress and spaced repetition do not depend on any of this.
+
 ### Mobile and installation
 
 The app is designed mobile-first (360 px wide). The bottom navigation

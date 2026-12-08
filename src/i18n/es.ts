@@ -80,6 +80,7 @@ export const es: Record<MessageKey, string> = {
   'practice.backHint': 'Deshacer la última respuesta y volver a ella',
   'practice.retry': 'Otra vez: esta la fallaste antes.',
   'practice.continue': 'Continuar',
+  'practice.dictionaryMeanings': 'Diccionario',
   'practice.choice.meaningQuestion': '¿Qué significa?',
   'practice.choice.pinyinQuestion': '¿Cómo se pronuncia?',
   'practice.choice.hanziQuestion': '¿Cuál tiene este significado?',

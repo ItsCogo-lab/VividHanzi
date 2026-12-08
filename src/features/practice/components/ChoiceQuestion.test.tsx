@@ -6,6 +6,8 @@ import type { Character } from '../../dictionary/types.ts'
 import type { ChoiceExercise, ChoiceExerciseType } from '../types.ts'
 import { createDictionary } from '../../dictionary/dictionary.ts'
 import { renderWithProviders } from '../../../test/renderWithProviders.tsx'
+import { MeaningResolverContext } from '../../meanings/meaningContext.ts'
+import type { MeaningResolver } from '../../meanings/resolveMeaning.ts'
 import { ChoiceQuestion } from './ChoiceQuestion.tsx'
 
 function character(hanzi: string, pinyin: string, meaning: string): StudyItem {
@@ -118,5 +120,23 @@ describe('ChoiceQuestion', () => {
     ;(document.activeElement as HTMLElement).blur()
     await user.keyboard('{Enter}')
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith(false)
+  })
+
+  it('shows the set meanings when the exercise is built from them', () => {
+    const dictionary = createDictionary([one, two, three, four].map((item) => item.entry as Character), [])
+    const labels: Record<string, string> = { 一: 'một', 二: 'hai', 三: 'ba', 四: 'bốn' }
+    const meanings: MeaningResolver = (item) => ({ text: labels[item.entry.hanzi] ?? '', source: 'set' })
+    renderWithProviders(
+      <MeaningResolverContext value={meanings}>
+        <ChoiceQuestion
+          exercise={{ ...exerciseOf('meaning-choice'), meaningSource: 'set' }}
+          dictionary={dictionary}
+          onAnswer={() => {}}
+          onLookUp={() => {}}
+        />
+      </MeaningResolverContext>,
+    )
+
+    expect(getOptions().map(optionText)).toEqual(['một', 'hai', 'ba', 'bốn'])
   })
 })

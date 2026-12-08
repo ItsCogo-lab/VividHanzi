@@ -206,3 +206,8 @@ export const hanziChoiceDefinition = createChoiceDefinition('hanzi-choice')
 export function isCorrectOption(exercise: ChoiceExercise, option: StudyItem): boolean {
   return getStudyItemId(option) === getStudyItemId(exercise.item)
 }
+
+/** The meaning to show for an item in a question: the set's if the exercise is built from set meanings, else the dictionary's short label. */
+export function meaningText(item: StudyItem, source: 'set' | 'dictionary', meanings: MeaningResolver): string {
+  return source === 'set' ? meanings(item).text : getMeaningLabel(item)
+}

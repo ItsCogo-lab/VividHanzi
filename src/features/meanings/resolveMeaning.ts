@@ -60,6 +60,12 @@ export function resolveMeaning(item: StudyItem, context: MeaningContext, index: 
   return dictionaryMeanings(item)
 }
 
+/** The text written for a set, or undefined when the item shows its dictionary meaning (lists keep their own short form then). */
+export function setMeaningOf(item: StudyItem, meanings: MeaningResolver): string | undefined {
+  const resolved = meanings(item)
+  return resolved.source === 'set' ? resolved.text : undefined
+}
+
 /** A resolver that remembers its answers per item. */
 export function createMeaningResolver(context: MeaningContext, index: MeaningIndex): MeaningResolver {
   const cache = new Map<StudyItemId, ResolvedMeaning>()

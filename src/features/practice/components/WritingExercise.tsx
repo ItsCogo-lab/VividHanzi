@@ -9,7 +9,8 @@ import { useProgress } from '../../progress/progressContext.ts'
 import type { StudyItem } from '../../dictionary/studyItem.ts'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
-import { getMeaningLabel } from '../choiceExercises.ts'
+import { useMeaning } from '../../meanings/meaningContext.ts'
+import { meaningText } from '../choiceExercises.ts'
 import { useSessionShortcuts } from '../shortcuts.ts'
 import type { WritingExercise as WritingExerciseType } from '../types.ts'
 import { useElementWidth } from '../useElementWidth.ts'
@@ -52,6 +53,8 @@ type WritingExerciseProps = {
  */
 export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLookUp }: WritingExerciseProps) {
   const { item } = exercise
+  const meanings = useMeaning()
+  const meaningLabel = meaningText(item, meanings(item).source, meanings)
   const characters = Array.from(item.entry.hanzi)
   const { progress, markCharactersTaught } = useProgress()
   // Fixed when the exercise opens, so marking a character taught doesn't change it
@@ -122,7 +125,7 @@ export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLook
         <p className="text-sm font-medium tracking-wide text-ink-muted uppercase">
           {t(item.kind === 'character' ? 'practice.kind.character' : 'practice.kind.word')}
         </p>
-        <p className="text-2xl font-medium">{getMeaningLabel(item)}</p>
+        <p className="text-2xl font-medium">{meaningLabel}</p>
         <PinyinText pinyin={formatPinyin(item.entry)} className="text-lg text-accent-strong" />
         <h2 className="text-lg text-ink-muted">
           {t(lesson ? `writing.${lesson.mode}` : lessons.length > 0 ? 'writing.fromMemory' : 'writing.question')}
@@ -200,7 +203,7 @@ export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLook
             <p className="mt-2 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
               <ToneHanzi entry={item.entry} className="text-2xl" />{' '}
               <PinyinText pinyin={formatPinyin(item.entry)} className="text-accent-strong" />{' '}
-              <span className="text-ink-muted">{getMeaningLabel(item)}</span>
+              <span className="text-ink-muted">{meaningLabel}</span>
             </p>
           </div>
           <LookUpButtons item={item} dictionary={dictionary} onLookUp={onLookUp} />
