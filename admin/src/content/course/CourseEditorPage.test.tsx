@@ -147,3 +147,14 @@ describe('CourseEditorPage tree', () => {
     expect(screen.getByRole('button', { name: 'Xuống Bài ba' })).toBeDisabled()
   })
 })
+
+describe('CourseEditorPage validation', () => {
+  it('lists a word missing from the dictionary among the errors', async () => {
+    const draft = {
+      ...liveDraft,
+      chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), words: ['word:zzz'] }] }],
+    }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    expect(await screen.findByText(/"word:zzz" không có trong từ điển/)).toBeInTheDocument()
+  })
+})

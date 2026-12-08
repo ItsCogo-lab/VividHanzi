@@ -1,5 +1,5 @@
 import { shuffle, type RandomFn } from '../../lib/random.ts'
-import type { LessonContent } from '../content/course.ts'
+import { hasDuplicateOptions, type LessonContent } from '../content/course.ts'
 import type { ReadingContent } from '../content/reading.ts'
 import type { StudyItem, StudyItemId } from '../dictionary/studyItem.ts'
 import type { GrammarNote } from '../grammar/types.ts'
@@ -95,7 +95,10 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps, ma
   const writing = words.find((item) => HAN.test(item.entry.hanzi))
   if (writing) add({ kind: 'writing', item: writing }, RANK.writing)
   if (lesson.dialogue) add({ kind: 'dialogue', reading: lesson.dialogue }, RANK.teacher)
-  for (const question of lesson.questions) lessonStep({ type: 'comprehension', question }, RANK.teacher)
+  for (const question of lesson.questions) {
+    // Two identical options would both be right
+    if (!hasDuplicateOptions(question)) lessonStep({ type: 'comprehension', question }, RANK.teacher)
+  }
 
   // Keep by priority (stable, so later exercises go first), then show in generated order.
   const keep = new Set<number>()

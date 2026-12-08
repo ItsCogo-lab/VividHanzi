@@ -65,6 +65,8 @@ export const text = {
       words: 'Từ mới',
       grammar: 'Ngữ pháp',
       grammarSlugs: 'Ghi chú ngữ pháp (slug, cách nhau bằng dấu phẩy)',
+      grammarInvalid: (slugs: string) => `Slug không hợp lệ (chỉ gồm chữ thường, số và dấu gạch ngang): ${slugs}`,
+      blankHint: 'Câu điền từ chỉ xuất hiện khi bài có ghi chú ngữ pháp.',
       grammarUnknown: (slugs: string) => `Chưa có ghi chú ngữ pháp: ${slugs}`,
       sentences: 'Câu mẫu',
       sentenceLines: 'Câu mẫu (mỗi câu một dòng, chữ Hán)',

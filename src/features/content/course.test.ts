@@ -70,7 +70,7 @@ describe('parseCourseContent', () => {
     expect(sentence?.words).toHaveLength(2)
     expect(sentence).not.toHaveProperty('blank')
   })
-  it('drops a question with duplicate option text and duplicate words', () => {
+  it('keeps a question with duplicate or empty options, and drops duplicate words', () => {
     const dup = lesson('l1', {
       words: ['word:你', 'word:好', 'word:你'],
       questions: [
@@ -79,8 +79,11 @@ describe('parseCourseContent', () => {
       ],
     })
     const parsed = parseCourseContent(course(dup))?.chapters[0]?.lessons[0]
-    expect(parsed?.questions.map((q) => q.prompt.vi)).toEqual(['ok'])
+    expect(parsed?.questions.map((q) => q.prompt.vi)).toEqual(['dup', 'ok'])
     expect(parsed?.words).toEqual(['word:你', 'word:好'])
+    const half = lesson('l1', { questions: [{ prompt: { vi: '' }, options: [{ vi: '' }, { vi: '' }], answer: 0 }] })
+    expect(parseCourseContent(course(half))?.chapters[0]?.lessons[0]?.questions).toHaveLength(1)
+    expect(validateCourse(parseCourseContent(course(dup))!).errors).toContain('Chương 1 bài 1 câu hỏi 1: hai lựa chọn trùng nhau')
   })
   it('drops bad questions, blanks, words, grammar; a bad dialogue becomes null and keeps the lesson', () => {
     const bad = lesson('l1', {

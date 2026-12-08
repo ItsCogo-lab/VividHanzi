@@ -89,6 +89,7 @@ export function LessonSentences({ sentences, onChange, annotate }: Props) {
                   ) : null,
                 )}
               </select>
+              <span className="text-sm text-ink-muted">{text.course.lesson.blankHint}</span>
               <Button
                 onClick={() => {
                   keys.current.splice(i, 1)

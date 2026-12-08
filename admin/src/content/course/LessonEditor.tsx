@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../../src/components/ui/Button.tsx'
+import { isValidSlug } from '../../../../src/features/content/localized.ts'
 import { emptyReading, type ReadingContentWord } from '../../../../src/features/content/reading.ts'
 import type { LessonContent } from '../../../../src/features/content/course.ts'
 import type { TopicSetContent } from '../../../../src/features/content/topicSet.ts'
@@ -34,7 +35,8 @@ export function ordered(l: LessonContent): LessonContent {
 
 type Props = {
   lesson: LessonContent
-  onChange: (lesson: LessonContent) => void
+  /** Gets a function of the lesson as it is when applied: the editor's handlers can run after an await. */
+  onChange: (update: (lesson: LessonContent) => LessonContent) => void
   client: SupabaseClient
 }
 
@@ -61,12 +63,14 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
     }
   }, [client])
 
-  const patch = (changes: Partial<LessonContent>) => onChange(ordered({ ...lesson, ...changes }))
-  const setTitle = (language: 'vi' | 'en', value: string) => {
-    const title = { ...lesson.title, [language]: value }
-    if (title.en === '') delete title.en
-    patch({ title })
-  }
+  const patch = (changes: Partial<LessonContent> | ((current: LessonContent) => Partial<LessonContent>)) =>
+    onChange((current) => ordered({ ...current, ...(typeof changes === 'function' ? changes(current) : changes) }))
+  const setTitle = (language: 'vi' | 'en', value: string) =>
+    patch((current) => {
+      const title = { ...current.title, [language]: value }
+      if (title.en === '') delete title.en
+      return { title }
+    })
 
   const wordSet: TopicSetContent = {
     name: lesson.title,
@@ -75,16 +79,17 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
     itemIds: lesson.words,
     meanings: lesson.meanings ?? {},
   }
-  const unknown = lesson.grammar.filter((slug) => !known.has(slug))
+  const invalid = lesson.grammar.filter((slug) => !isValidSlug(slug))
+  const unknown = lesson.grammar.filter((slug) => isValidSlug(slug) && !known.has(slug))
   const { dialogue } = lesson
   const showInput = adding || dialogue !== null
 
   const sameWord = (a: ReadingContentWord, b: ReadingContentWord) => a.text === b.text && a.pinyin === b.pinyin
   const addToVocabulary = (word: ReadingContentWord) => {
-    if (dialogue && !dialogue.vocabulary.some((v) => sameWord(v, word)))
-      patch({
-        dialogue: { ...dialogue, vocabulary: [...dialogue.vocabulary, word] },
-      })
+    patch((current) => {
+      const d = current.dialogue
+      return d && !d.vocabulary.some((v) => sameWord(v, word)) ? { dialogue: { ...d, vocabulary: [...d.vocabulary, word] } } : {}
+    })
   }
 
   return (
@@ -154,6 +159,11 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
             <option key={slug} value={slug} />
           ))}
         </datalist>
+        {invalid.length > 0 && (
+          <p role="alert" className="text-sm text-danger">
+            {text.course.lesson.grammarInvalid(invalid.join(', '))}
+          </p>
+        )}
         {unknown.length > 0 && <p className="text-sm text-ink-muted">{text.course.lesson.grammarUnknown(unknown.join(', '))}</p>}
       </section>
 
@@ -170,23 +180,23 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
               onBody={setBody}
               paragraphCount={dialogue?.paragraphs.length ?? 0}
               onDraft={(draft) => {
-                const base = dialogue ?? emptyReading()
-                patch({
-                  dialogue: {
-                    ...base,
-                    title: {
-                      ...draft.title,
-                      translation: base.title.translation,
+                // Applied to the lesson as it is now: the draft arrives after the engine has loaded
+                patch((current) => {
+                  const base = current.dialogue ?? emptyReading()
+                  return {
+                    dialogue: {
+                      ...base,
+                      title: { ...draft.title, translation: base.title.translation },
+                      ...(draft.paragraphs && { paragraphs: draft.paragraphs }),
                     },
-                    ...(draft.paragraphs && { paragraphs: draft.paragraphs }),
-                  },
+                  }
                 })
               }}
             />
             {dialogue && (
               <ReadingParagraphs
                 paragraphs={dialogue.paragraphs}
-                onChange={(paragraphs) => patch({ dialogue: { ...dialogue, paragraphs } })}
+                onChange={(paragraphs) => patch((current) => (current.dialogue ? { dialogue: { ...current.dialogue, paragraphs } } : {}))}
                 annotate={annotate}
                 onAddToVocabulary={addToVocabulary}
                 isInVocabulary={(word) => dialogue.vocabulary.some((v) => sameWord(v, word))}

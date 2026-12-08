@@ -95,9 +95,6 @@ function parseQuestion(value: unknown): LessonQuestion | null {
   if (!prompt || options.length < 2 || options.some((option) => option === null)) return null
   const { answer } = value
   if (typeof answer !== 'number' || !Number.isInteger(answer) || answer < 0 || answer >= options.length) return null
-  // Two options with the same text would both be correct.
-  const texts = (options as LocalizedText[]).map((option) => option.vi.trim().toLowerCase())
-  if (new Set(texts).size !== texts.length) return null
   return { prompt, options: options as LocalizedText[], answer }
 }
 
@@ -165,6 +162,12 @@ export function parseCourseContent(data: unknown): CourseContent | null {
   }
 }
 
+/** Two options with the same text would both be correct. */
+export function hasDuplicateOptions(question: LessonQuestion): boolean {
+  const texts = question.options.map((option) => option.vi.trim().toLowerCase())
+  return new Set(texts).size !== texts.length
+}
+
 function noVi(text: LocalizedText | undefined): boolean {
   return text === undefined || text.vi.trim() === ''
 }
@@ -202,6 +205,7 @@ export function validateCourse(content: CourseContent): { errors: string[]; warn
       })
       lesson.questions.forEach((question, qi) => {
         if (noVi(question.prompt) || question.options.some(noVi)) errors.push(`${at} câu hỏi ${qi + 1} thiếu nội dung tiếng Việt`)
+        if (hasDuplicateOptions(question)) errors.push(`${at} câu hỏi ${qi + 1}: hai lựa chọn trùng nhau`)
       })
       if (lesson.dialogue) {
         for (const error of validateReading(lesson.dialogue).errors) errors.push(`${at} hội thoại: ${error}`)

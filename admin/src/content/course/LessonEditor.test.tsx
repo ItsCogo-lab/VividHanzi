@@ -144,6 +144,13 @@ describe('LessonEditor', () => {
     expect(screen.getByText('Chưa có ghi chú ngữ pháp: khong-co')).toBeInTheDocument()
   })
 
+  it('shows an invalid grammar slug as an error', async () => {
+    const { user } = await open()
+    await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'Ba ba')
+    expect(screen.getByRole('alert')).toHaveTextContent('Slug không hợp lệ')
+    expect(screen.getByRole('alert')).toHaveTextContent('Ba ba')
+  })
+
   it('still opens when the grammar list fails to load', async () => {
     await open(true)
     expect(screen.getByLabelText(/^Ghi chú ngữ pháp/)).toBeInTheDocument()

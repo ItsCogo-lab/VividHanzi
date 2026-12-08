@@ -3,8 +3,9 @@ import { text } from '../../text.ts'
 import { ValidationList } from '../ValidationList.tsx'
 
 /** The course as an outline: chapters, lessons and word counts, with what still blocks it. */
-export function CoursePreview({ content }: { slug: string; content: CourseContent }) {
-  const { errors, warnings } = validateCourse(content)
+export function CoursePreview({ content, errors: given }: { slug: string; content: CourseContent; errors?: string[] }) {
+  const { errors: own, warnings } = validateCourse(content)
+  const errors = given ?? own
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">{content.title.vi}</h2>

@@ -194,7 +194,8 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const publishedIds = publishedLessonIds(published)
   // Validation needs the dictionary items the draft uses
   const entries = useLoadItems(courseKind.itemIds(content))
-  const { errors } = courseKind.validate(content, (itemId) => getStudyItem(dictionary, itemId) !== undefined)
+  // Until the entries are in, a word is not missing yet: no false "not in the dictionary" errors
+  const { errors } = courseKind.validate(content, (itemId) => entries !== 'ready' || getStudyItem(dictionary, itemId) !== undefined)
   const canSubmit = !busy && entries === 'ready' && errors.length === 0 && sourceConfirmed && source.trim() !== ''
   const selected = content.chapters.flatMap((c) => c.lessons).find((l) => l.id === selectedId)
 
@@ -318,7 +319,12 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
           />
           {selected && <LessonPreview key={selected.id} lesson={selected} />}
           {selected && (
-            <LessonEditor key={selected.id} lesson={selected} client={client} onChange={(lesson) => setContent(updateLesson(content, lesson))} />
+            <LessonEditor key={selected.id} lesson={selected} client={client} onChange={(update) =>
+                setContent((current) => {
+                  const lesson = current.chapters.flatMap((c) => c.lessons).find((l) => l.id === selected.id)
+                  return lesson ? updateLesson(current, update(lesson)) : current
+                })
+              } />
           )}
           <SourceFields
             source={source}
@@ -341,7 +347,12 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
           </div>
         </div>
         <aside>
-          <CoursePreview slug={row.slug} content={content} />
+          <CoursePreview slug={row.slug} content={content} errors={errors} />
+          {entries === 'error' && (
+            <p role="alert" className="mt-4 text-danger">
+              {text.topicSet.entriesUnavailable}
+            </p>
+          )}
         </aside>
       </div>
     </>

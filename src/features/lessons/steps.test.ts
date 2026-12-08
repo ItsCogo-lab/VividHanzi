@@ -110,6 +110,10 @@ describe('buildLessonSteps', () => {
     expect(kinds(steps)).toContain('dialogue')
     expect(kinds(steps)).toContain('grammar')
   })
+  it('skips a comprehension question with duplicate options', () => {
+    const questions = [{ prompt: { vi: 'q' }, options: [{ vi: 'Có' }, { vi: ' có ' }], answer: 0 }]
+    expect(lessonTypes(run({ ...full, questions }))).not.toContain('comprehension')
+  })
   it('gives listen sentence-orders no distractor tiles', () => {
     const steps = run({ ...full, words: ['word:a', 'word:m'] as StudyItemId[], sentences: [sentence(['他', '是', '老', '师'])] }, true)
     const listen = steps.flatMap((s) => (s.kind === 'lesson' && s.exercise.type === 'sentence-order' && s.exercise.listen ? [s.exercise] : []))
