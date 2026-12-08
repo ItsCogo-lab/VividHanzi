@@ -115,7 +115,11 @@ export function TopicSetEditorPage() {
   }, [client, id, loadCount])
 
   if (!client) return null
-  const reload = () => setLoadCount((n) => n + 1)
+  // Loading first: the stale row is never shown while the new one comes
+  const reload = () => {
+    setLoaded({ state: 'loading' })
+    setLoadCount((n) => n + 1)
+  }
 
   switch (loaded.state) {
     case 'loading':
