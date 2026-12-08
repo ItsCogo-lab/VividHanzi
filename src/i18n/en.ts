@@ -546,6 +546,22 @@ export const en = {
   'readings.bookSetDescription': 'Words from your readings that you marked to learn.',
   'readings.learnWord': '+ Learn: add to {name}',
   'readings.inBookSet': '✓ In {name} (remove)',
+  'nav.courses': 'Courses',
+  'courses.description': 'Follow a course lesson by lesson.',
+  'courses.empty': 'No courses yet.',
+  'courses.level': 'HSK {level}',
+  'courses.lessonsDone': '{done}/{total} lessons',
+  'courses.continue': 'Continue',
+  'courses.finished': "You've finished this course.",
+  'courses.placement': 'Placement test',
+  'courses.testOut': 'Test out',
+  'courses.locked': 'Locked',
+  'courses.done': 'Done',
+  'courses.testOutPassed': 'You passed with {percent}%. This lesson is done.',
+  'courses.testOutFailed': 'Not passed: {percent}%. You need at least 80%.',
+  'courses.placementStart': "You'll start at: {lesson}",
+  'courses.startLearning': 'Start learning',
+  'courses.backToCourse': 'Back to the course',
 } as const
 
 export type MessageKey = keyof typeof en

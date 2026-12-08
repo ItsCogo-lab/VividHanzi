@@ -1,7 +1,6 @@
-import { useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { usePublishedContent } from '../../features/content/contentContext.ts'
-import { parseCourseContent } from '../../features/content/course.ts'
+import { courseLessons, lessonAfter } from '../../features/courses/path.ts'
+import { usePublishedCourses } from '../../features/courses/usePublishedCourses.ts'
 import { LessonPlayer } from '../../features/lessons/LessonPlayer.tsx'
 import { t } from '../../i18n/index.ts'
 import { NotFoundPage } from '../NotFoundPage.tsx'
@@ -10,12 +9,9 @@ import { NotFoundPage } from '../NotFoundPage.tsx'
 export function LessonPage() {
   const { courseSlug = '', lessonId = '' } = useParams()
   const navigate = useNavigate()
-  const { items, status } = usePublishedContent()
-  const published = items.find((item) => item.kind === 'course' && item.slug === courseSlug)
-  const lesson = useMemo(
-    () => parseCourseContent(published?.data)?.chapters.flatMap((chapter) => chapter.lessons).find((l) => l.id === lessonId),
-    [published, lessonId],
-  )
+  const { courses, status } = usePublishedCourses()
+  const course = courses.find((c) => c.slug === courseSlug)?.course
+  const lesson = course && courseLessons(course).find((l) => l.id === lessonId)
   if (!lesson) {
     if (status !== 'ready') {
       return (
@@ -27,5 +23,15 @@ export function LessonPage() {
     return <NotFoundPage />
   }
   // key: another lesson is a new session
-  return <LessonPlayer key={`${courseSlug}/${lesson.id}`} lesson={lesson} courseSlug={courseSlug} persist onExit={() => navigate('/')} />
+  const next = lessonAfter(course, lesson.id)
+  return (
+    <LessonPlayer
+      key={`${courseSlug}/${lesson.id}`}
+      lesson={lesson}
+      courseSlug={courseSlug}
+      persist
+      onExit={() => navigate(`/courses/${courseSlug}`)}
+      onNext={next && (() => navigate(`/courses/${courseSlug}/lessons/${next.id}`))}
+    />
+  )
 }
