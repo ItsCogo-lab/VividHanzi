@@ -127,7 +127,7 @@ ai_usage(user_id uuid → profiles, day date, calls int, primary key (user_id, d
 
 ### 5.4 Giới hạn và lỗi (quyết định của mình)
 
-- **Lượt = một lời gọi `ai-fill` thành công.** Trình soạn chia các ô trống
+- **Lượt = một lời gọi `ai-fill`** (giữ chỗ trước, hoàn lại khi lỗi không bị nhà cung cấp tính tiền — xem dưới). Trình soạn chia các ô trống
   thành nhiều lời gọi, mỗi lời gọi ≤ 200 mục (một bài đọc dài có thể tốn 2–3
   lượt); thanh trạng thái hiện "đã điền N/M ô". Hết lượt giữa chừng → giữ các
   ô đã điền, báo hết lượt.
