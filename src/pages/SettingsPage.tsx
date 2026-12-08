@@ -67,7 +67,10 @@ export function SettingsPage() {
           </div>
         </SettingsSection>
         <SettingsSection title={t('settings.appearance')}>
-          <ThemeSetting />
+          <div className="flex flex-col gap-4">
+            <ThemeSetting />
+            <MeaningLanguageSetting />
+          </div>
         </SettingsSection>
         <SettingsSection title={t('settings.tones')}>
           <div className="flex flex-col gap-4">
@@ -284,5 +287,35 @@ function ResetProgress() {
         {step === 'done' ? t('settings.resetDone') : ''}
       </p>
     </div>
+  )
+}
+
+const MEANING_LANGUAGE_OPTIONS = [
+  { value: 'vi', label: 'Tiếng Việt' },
+  { value: 'en', label: 'English' },
+] as const
+
+function MeaningLanguageSetting() {
+  const { settings, updateSettings } = useSettings()
+  return (
+    <fieldset>
+      <legend className="mb-2 text-ink-muted">{t('settings.meaningLanguage')}</legend>
+      <div className="flex flex-wrap gap-2">
+        {MEANING_LANGUAGE_OPTIONS.map(({ value, label }) => (
+          <label key={value} className={SEGMENTED_OPTION_CLASSES}>
+            <input
+              type="radio"
+              name="meaningLanguage"
+              value={value}
+              checked={settings.meaningLanguage === value}
+              onChange={() => updateSettings({ meaningLanguage: value })}
+              className="sr-only"
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      <p className="mt-2 text-sm text-ink-muted">{t('settings.meaningLanguageHint')}</p>
+    </fieldset>
   )
 }

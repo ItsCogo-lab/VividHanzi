@@ -1,4 +1,5 @@
 import { isRecord, readJson, writeJson, type KeyValueStorage } from '../../lib/storage.ts'
+import type { ContentLanguage } from '../content/types.ts'
 import type { HskLevel } from '../dictionary/types.ts'
 import { EXERCISE_TYPES } from '../practice/exerciseDefinitions.ts'
 import { DEFAULT_SESSION_SIZE } from '../practice/session.ts'
@@ -15,6 +16,9 @@ export type SessionSize = (typeof SESSION_SIZE_OPTIONS)[number]
 export const DAILY_GOAL_OPTIONS = [10, 20, 30, 50] as const
 
 export type DailyGoal = (typeof DAILY_GOAL_OPTIONS)[number]
+
+/** Language of the meanings shown in flashcards, quizzes and word lists. */
+export type MeaningLanguage = ContentLanguage
 
 export interface Settings {
   sessionSize: SessionSize
@@ -34,6 +38,8 @@ export interface Settings {
   theme: ThemePreference
   /** HSK level the user says they have (see applyHskLevel), or `null` if they haven't given one. */
   hskLevel: HskLevel | null
+  /** Language of the teachers' meanings; the dictionary stays in English. */
+  meaningLanguage: MeaningLanguage
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -44,6 +50,7 @@ export const DEFAULT_SETTINGS: Settings = {
   exerciseTypes: EXERCISE_TYPES,
   theme: 'system',
   hskLevel: null,
+  meaningLanguage: 'en',
 }
 
 /** The index.html script reads the theme from this same key before the app loads. */
@@ -59,9 +66,10 @@ export function saveSettings(settings: Settings, storage?: KeyValueStorage): boo
  * settings saved before an option existed keep working without a version
  * change.
  */
-export function loadSettings(storage?: KeyValueStorage): Settings {
+export function loadSettings(storage?: KeyValueStorage, languages: readonly string[] = browserLanguages()): Settings {
   const saved = readJson(SETTINGS_STORAGE_KEY, storage)
-  if (!isRecord(saved) || saved.version !== CURRENT_VERSION) return DEFAULT_SETTINGS
+  const meaningLanguage = defaultMeaningLanguage(languages)
+  if (!isRecord(saved) || saved.version !== CURRENT_VERSION) return { ...DEFAULT_SETTINGS, meaningLanguage }
   return {
     sessionSize: isSessionSize(saved.sessionSize) ? saved.sessionSize : DEFAULT_SETTINGS.sessionSize,
     dailyGoal: DAILY_GOAL_OPTIONS.find((goal) => goal === saved.dailyGoal) ?? DEFAULT_SETTINGS.dailyGoal,
@@ -70,7 +78,19 @@ export function loadSettings(storage?: KeyValueStorage): Settings {
     exerciseTypes: loadExerciseTypes(saved),
     theme: isThemePreference(saved.theme) ? saved.theme : DEFAULT_SETTINGS.theme,
     hskLevel: HSK_LEVELS.find((level) => level === saved.hskLevel) ?? DEFAULT_SETTINGS.hskLevel,
+    meaningLanguage: saved.meaningLanguage === 'vi' || saved.meaningLanguage === 'en' ? saved.meaningLanguage : meaningLanguage,
   }
+}
+
+/** Vietnamese if the browser's first language is Vietnamese, otherwise English. */
+export function defaultMeaningLanguage(languages: readonly string[]): MeaningLanguage {
+  return languages[0]?.toLowerCase().startsWith('vi') ? 'vi' : 'en'
+}
+
+function browserLanguages(): readonly string[] {
+  if (typeof navigator === 'undefined') return []
+  if (navigator.languages.length > 0) return navigator.languages
+  return navigator.language ? [navigator.language] : []
 }
 
 export function isSessionSize(value: unknown): value is SessionSize {

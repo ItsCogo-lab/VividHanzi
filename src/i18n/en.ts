@@ -401,6 +401,8 @@ export const en = {
   'settings.themeLight': 'Light',
   'settings.themeDark': 'Dark',
   'settings.themeHint': 'System follows the light or dark mode of your device.',
+  'settings.meaningLanguage': 'Meaning language',
+  'settings.meaningLanguageHint': 'Used for flashcards, quizzes and word lists. The dictionary stays in English.',
   'settings.app': 'App',
   'writing.question': 'Write it',
   'writing.trace': 'New character: trace it',

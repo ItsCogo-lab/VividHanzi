@@ -401,6 +401,8 @@ export const es: Record<MessageKey, string> = {
   'settings.themeLight': 'Claro',
   'settings.themeDark': 'Oscuro',
   'settings.themeHint': 'Sistema sigue el modo claro u oscuro de tu dispositivo.',
+  'settings.meaningLanguage': 'Idioma de los significados',
+  'settings.meaningLanguageHint': 'Se usa en las tarjetas, los cuestionarios y las listas de palabras. El diccionario sigue en inglés.',
   'settings.app': 'App',
   'writing.question': 'Escríbelo',
   'writing.trace': 'Carácter nuevo: cálcalo',

@@ -48,6 +48,19 @@ describe('SettingsPage', () => {
     expect(loadSettings(storage).dailyGoal).toBe(50)
   })
 
+  it('changes and saves the meaning language', async () => {
+    const user = userEvent.setup()
+    const storage = memoryStorage()
+    renderWithProviders(<SettingsPage />, { storage })
+
+    const group = screen.getByRole('group', { name: 'Meaning language' })
+    expect(within(group).getByRole('radio', { name: 'English' })).toBeChecked()
+    await user.click(within(group).getByRole('radio', { name: 'Tiếng Việt' }))
+
+    expect(within(group).getByRole('radio', { name: 'Tiếng Việt' })).toBeChecked()
+    expect(loadSettings(storage).meaningLanguage).toBe('vi')
+  })
+
   it('changes the theme and applies it to the page', async () => {
     const user = userEvent.setup()
     const storage = memoryStorage()
