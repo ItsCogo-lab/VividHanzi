@@ -40,6 +40,22 @@ describe('pickChineseVoice', () => {
     expect(pickChineseVoice([voice('en-US'), tw])).toBe(tw);
     expect(pickChineseVoice([voice('en-US')])).toBeUndefined();
   });
+  it('normalises lang case and underscores', () => {
+    const cn = voice('zh_CN');
+    expect(pickChineseVoice([voice('zh-TW'), cn])).toBe(cn);
+    const upper = voice('ZH-cn');
+    expect(pickChineseVoice([voice('zh-TW'), upper])).toBe(upper);
+  });
+  it('ranks zh-TW and cmn above other zh, and zh-HK / yue last', () => {
+    const hk = voice('zh-HK');
+    const tw = voice('zh-TW');
+    expect(pickChineseVoice([hk, tw])).toBe(tw);
+    const cmn = voice('cmn-Hans-CN');
+    expect(pickChineseVoice([hk, cmn])).toBe(cmn);
+    const other = voice('zh-SG');
+    expect(pickChineseVoice([hk, other])).toBe(other);
+    expect(pickChineseVoice([voice('en-US'), hk])).toBe(hk);
+  });
 });
 
 describe('canSpeak / speak', () => {

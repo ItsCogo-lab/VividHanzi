@@ -61,7 +61,8 @@ export function buildFillBlank(
   random: RandomFn,
 ): LessonExercise | null {
   const answer = sentence.blank === undefined ? undefined : sentence.words[sentence.blank]?.text
-  if (!answer || !HAN.test(answer)) return null
+  // A blank like 嗯， would differ from the distractors only by punctuation.
+  if (!answer || !/^\p{Script=Han}+$/u.test(answer)) return null
   const distractors = [...new Set(shuffle(candidateWords, random).filter((text) => text !== answer && HAN.test(text)))]
   if (distractors.length < CHOICE_OPTION_COUNT - 1) return null
   const options = shuffle([answer, ...distractors.slice(0, CHOICE_OPTION_COUNT - 1)], random)

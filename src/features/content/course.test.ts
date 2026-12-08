@@ -70,6 +70,18 @@ describe('parseCourseContent', () => {
     expect(sentence?.words).toHaveLength(2)
     expect(sentence).not.toHaveProperty('blank')
   })
+  it('drops a question with duplicate option text and duplicate words', () => {
+    const dup = lesson('l1', {
+      words: ['word:你', 'word:好', 'word:你'],
+      questions: [
+        { prompt: { vi: 'dup' }, options: [{ vi: 'Có' }, { vi: ' có ' }], answer: 0 },
+        { prompt: { vi: 'ok' }, options: [{ vi: 'Có' }, { vi: 'Không' }], answer: 0 },
+      ],
+    })
+    const parsed = parseCourseContent(course(dup))?.chapters[0]?.lessons[0]
+    expect(parsed?.questions.map((q) => q.prompt.vi)).toEqual(['ok'])
+    expect(parsed?.words).toEqual(['word:你', 'word:好'])
+  })
   it('drops bad questions, blanks, words, grammar; a bad dialogue becomes null and keeps the lesson', () => {
     const bad = lesson('l1', {
       questions: [

@@ -32,20 +32,25 @@ const MATCH_EVERY = 3
 const MAX_LISTEN_ORDERS = 2
 const HAN = /\p{Script=Han}/u
 
-/** Intros are never dropped, then the dialogue, then grammar; exercises go last-first. */
-const PRIORITY: Record<LessonStep['kind'], number> = { intro: 0, dialogue: 1, grammar: 2, writing: 3, practice: 4, lesson: 4 }
+/** Lower is kept first. Intros are never dropped; teacher-written content outranks per-word drills. */
+const RANK = { intro: 0, teacher: 1, grammar: 2, writing: 3, order: 4, drill: 5 } as const
 
 export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): LessonStep[] {
   const { pool, canSpeak, random, meanings } = deps
   const words = lesson.words.flatMap((id) => deps.items(id) ?? [])
   const hanzi = words.map((item) => item.entry.hanzi)
   const steps: LessonStep[] = []
-  const lessonStep = (exercise: LessonExercise | null) => {
-    if (exercise) steps.push({ kind: 'lesson', exercise })
+  const ranks: number[] = []
+  const add = (step: LessonStep, rank: number) => {
+    steps.push(step)
+    ranks.push(rank)
+  }
+  const lessonStep = (exercise: LessonExercise | null, rank: number) => {
+    if (exercise) add({ kind: 'lesson', exercise }, rank)
   }
 
   words.forEach((item, index) => {
-    steps.push({ kind: 'intro', item })
+    add({ kind: 'intro', item }, RANK.intro)
     const practice = (): LessonStep | null =>
       meaningChoiceDefinition.canBuild(item, pool)
         ? { kind: 'practice', exercise: meaningChoiceDefinition.build(item, pool, random, meanings) }
@@ -57,9 +62,9 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): L
     // Alternate meaning and listening; the other one is the fallback.
     const [first, second] = canSpeak && index % 2 === 1 ? [listen, practice] : [practice, listen]
     const step = first() ?? second()
-    if (step) steps.push(step)
+    if (step) add(step, RANK.drill)
     if ((index + 1) % MATCH_EVERY === 0 && matchMeaningDefinition.canBuild(item, pool)) {
-      steps.push({ kind: 'practice', exercise: matchMeaningDefinition.build(item, pool, random, meanings) })
+      add({ kind: 'practice', exercise: matchMeaningDefinition.build(item, pool, random, meanings) }, RANK.drill)
     }
   })
 
@@ -67,31 +72,35 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): L
   for (const slug of lesson.grammar) {
     const note = deps.grammar(slug)
     if (!note) continue
-    steps.push({ kind: 'grammar', note })
+    add({ kind: 'grammar', note }, RANK.grammar)
     for (const [i, sentence] of lesson.sentences.entries()) {
       if (sentence.blank === undefined || usedBlank.has(i)) continue
       const exercise = buildFillBlank(sentence, hanzi, random)
       if (!exercise) continue
       usedBlank.add(i)
-      lessonStep(exercise)
+      lessonStep(exercise, RANK.grammar)
       break
     }
   }
 
+  let hasRead = false
   lesson.sentences.forEach((sentence, i) => {
-    lessonStep(buildSentenceOrder(sentence, hanzi, random, false))
-    if (canSpeak && i < MAX_LISTEN_ORDERS) lessonStep(buildSentenceOrder(sentence, hanzi, random, true))
+    const read = buildSentenceOrder(sentence, hanzi, random, false)
+    lessonStep(read, read && !hasRead ? RANK.writing : RANK.order)
+    if (read) hasRead = true
+    // No distractor tiles by ear: 他 and 她 sound the same.
+    if (canSpeak && i < MAX_LISTEN_ORDERS) lessonStep(buildSentenceOrder(sentence, [], random, true), RANK.order)
   })
 
   const writing = words.find((item) => HAN.test(item.entry.hanzi))
-  if (writing) steps.push({ kind: 'writing', item: writing })
-  if (lesson.dialogue) steps.push({ kind: 'dialogue', reading: lesson.dialogue })
-  for (const question of lesson.questions) lessonStep({ type: 'comprehension', question })
+  if (writing) add({ kind: 'writing', item: writing }, RANK.writing)
+  if (lesson.dialogue) add({ kind: 'dialogue', reading: lesson.dialogue }, RANK.teacher)
+  for (const question of lesson.questions) lessonStep({ type: 'comprehension', question }, RANK.teacher)
 
   // Keep by priority (stable, so later exercises go first), then show in generated order.
   const keep = new Set<number>()
-  steps
-    .map((step, index) => ({ index, priority: PRIORITY[step.kind] }))
+  ranks
+    .map((priority, index) => ({ index, priority }))
     .sort((a, b) => a.priority - b.priority || a.index - b.index)
     .forEach(({ index, priority }) => {
       if (priority === 0 || keep.size < MAX_STEPS) keep.add(index)

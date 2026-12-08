@@ -5,10 +5,18 @@ const LANG = 'zh-CN';
 export function pickChineseVoice(
   voices: readonly SpeechSynthesisVoice[],
 ): SpeechSynthesisVoice | undefined {
-  return (
-    voices.find((v) => v.lang.replace('_', '-') === LANG) ??
-    voices.find((v) => v.lang.toLowerCase().startsWith('zh'))
-  );
+  const lang = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().replace('_', '-');
+  const tiers: ((l: string) => boolean)[] = [
+    (l) => l === 'zh-cn',
+    (l) => l === 'zh-tw' || l.startsWith('cmn'),
+    (l) => l.startsWith('zh') && l !== 'zh-hk',
+    (l) => l.startsWith('zh') || l.startsWith('yue'),
+  ];
+  for (const tier of tiers) {
+    const found = voices.find((v) => tier(lang(v)));
+    if (found) return found;
+  }
+  return undefined;
 }
 
 // Voices can arrive late: cache per synth object and refresh on `voiceschanged`.

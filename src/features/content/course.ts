@@ -95,6 +95,9 @@ function parseQuestion(value: unknown): LessonQuestion | null {
   if (!prompt || options.length < 2 || options.some((option) => option === null)) return null
   const { answer } = value
   if (typeof answer !== 'number' || !Number.isInteger(answer) || answer < 0 || answer >= options.length) return null
+  // Two options with the same text would both be correct.
+  const texts = (options as LocalizedText[]).map((option) => option.vi.trim().toLowerCase())
+  if (new Set(texts).size !== texts.length) return null
   return { prompt, options: options as LocalizedText[], answer }
 }
 
@@ -118,7 +121,7 @@ function parseLesson(value: unknown): LessonContent | null {
   return {
     id: value.id,
     title,
-    words: list(value.words).filter(isStudyItemId),
+    words: [...new Set(list(value.words).filter(isStudyItemId))],
     ...(hasMeanings && { meanings }),
     grammar: list(value.grammar).filter((slug): slug is string => typeof slug === 'string' && isValidSlug(slug)),
     sentences: list(value.sentences).map(parseSentence).filter((s): s is LessonSentence => s !== null),

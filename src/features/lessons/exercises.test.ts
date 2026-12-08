@@ -66,6 +66,9 @@ describe('isSentenceOrderCorrect', () => {
 })
 
 describe('buildFillBlank', () => {
+  it('rejects a blank with non-Han characters', () => {
+    expect(buildFillBlank(sentence(['嗯，', '你'], 0), ['他', '她', '们', '它'], seededRandom(2))).toBeNull()
+  })
   const s = sentence(['我', '爱', '你'], 1)
   it('has the answer once, three distinct distractors', () => {
     const ex = buildFillBlank(s, ['爱', '他', '他', '她', '们', '我'], seededRandom(2)) as Extract<LessonExercise, { type: 'fill-blank' }>

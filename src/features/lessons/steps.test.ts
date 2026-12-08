@@ -9,7 +9,7 @@ import { buildLessonSteps, type LessonStep } from './steps.ts'
 const WORDS: [string, string, string, string][] = [
   ['a', '他', 'tā', 'he'], ['b', '爱', 'ài', 'love'], ['c', '吃', 'chī', 'eat'], ['d', '大', 'dà', 'big'],
   ['e', '好', 'hǎo', 'good'], ['f', '书', 'shū', 'book'], ['g', '水', 'shuǐ', 'water'], ['h', '茶', 'chá', 'tea'],
-  ['i', '狗', 'gǒu', 'dog'], ['j', '猫', 'māo', 'cat'], ['k', '山', 'shān', 'mountain'], ['l', '花', 'huā', 'flower'],
+  ['i', '狗', 'gǒu', 'dog'], ['j', '猫', 'māo', 'cat'], ['k', '山', 'shān', 'mountain'], ['l', '花', 'huā', 'flower'], ['m', '她', 'tā', 'she'],
 ]
 const items = new Map<string, StudyItem>(
   WORDS.map(([id, hanzi, pinyin, meaning]) => [
@@ -87,7 +87,7 @@ describe('buildLessonSteps', () => {
     expect(steps.filter((s) => s.kind === 'intro')).toHaveLength(2)
   })
   it('keeps the writing step when exercises are cut', () => {
-    const steps = run({ ...full, words: ids(11) })
+    const steps = run({ ...full, words: ids(9) })
     expect(steps).toHaveLength(15)
     expect(kinds(steps)).toContain('writing')
   })
@@ -101,6 +101,20 @@ describe('buildLessonSteps', () => {
     const blanks = steps.flatMap((s) => (s.kind === 'lesson' && s.exercise.type === 'fill-blank' ? [s.exercise.sentence] : []))
     expect(blanks).toHaveLength(2)
     expect(blanks[0]).not.toBe(blanks[1])
+  })
+  it('keeps teacher-written exercises in a normal 6-word lesson', () => {
+    const steps = run(full)
+    const types = lessonTypes(steps)
+    expect(steps.length).toBeLessThanOrEqual(15)
+    for (const type of ['fill-blank', 'sentence-order', 'comprehension']) expect(types).toContain(type)
+    expect(kinds(steps)).toContain('dialogue')
+    expect(kinds(steps)).toContain('grammar')
+  })
+  it('gives listen sentence-orders no distractor tiles', () => {
+    const steps = run({ ...full, words: ['word:a', 'word:m'] as StudyItemId[], sentences: [sentence(['他', '是', '老', '师'])] }, true)
+    const listen = steps.flatMap((s) => (s.kind === 'lesson' && s.exercise.type === 'sentence-order' && s.exercise.listen ? [s.exercise] : []))
+    expect(listen).toHaveLength(1)
+    expect(listen[0]?.tiles).toHaveLength(4)
   })
   it('adds listen sentence-orders for at most 2 sentences', () => {
     const steps = run({ ...full, words: ids(1), grammar: [], dialogue: null, questions: [] })
