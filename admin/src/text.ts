@@ -238,7 +238,9 @@ export const text = {
   backToDashboard: 'Về trang tổng quan',
   roleNames: { user: 'Người học', teacher: 'Giáo viên', admin: 'Quản trị' } satisfies Record<Role, string>,
   ai: {
-    fillButton: 'AI điền giúp',
+    fillButton: 'AI hoàn thiện nội dung',
+    filling: 'AI đang hoàn thiện nội dung…',
+    working: (done: number, total: number) => `AI đang hoàn thiện nội dung… ${done}/${total} ô`,
     nothingToFill: 'Không còn ô tiếng Việt nào trống',
     progress: (done: number, total: number) => `Đã điền ${done}/${total} ô`,
     errors: {

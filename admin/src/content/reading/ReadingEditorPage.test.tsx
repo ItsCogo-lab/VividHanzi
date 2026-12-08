@@ -311,7 +311,7 @@ describe('ReadingEditorPage', () => {
       await screen.findAllByText('yín háng')
       await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: '银行' }))
       await user.type(group('Đoạn 2 câu 1').getByLabelText('Nghĩa (tiếng Việt)'), 'ngân hàng')
-      await user.click(screen.getByRole('button', { name: 'AI điền giúp' }))
+      await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
       expect(await screen.findByText(/^Đã điền \d+\/\d+ ô$/)).toBeInTheDocument()
       const draft = await savedDraft(user, fake)
       const words = draft.paragraphs[1]!.sentences[0]!.words as { text: string; meaning?: { vi?: string } }[]
