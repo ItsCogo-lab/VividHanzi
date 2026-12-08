@@ -1,6 +1,6 @@
 import { getMeanings } from '../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem } from '../dictionary/studyItem.ts'
-import { shuffle } from '../../lib/random.ts'
+import { shuffle, type RandomFn } from '../../lib/random.ts'
 import type { MeaningResolver } from '../meanings/resolveMeaning.ts'
 import type { ExerciseDefinition } from './exerciseDefinitions.ts'
 import type { ChoiceExercise, ChoiceExerciseType } from './types.ts'
@@ -164,6 +164,8 @@ export function pickMeaningDistractors(
   item: StudyItem,
   pool: readonly StudyItem[],
   meanings: MeaningResolver,
+  /** Other items that may supply set meanings (the session's own), after `pool`. */
+  extraSetCandidates: readonly StudyItem[] = [],
 ): { distractors: StudyItem[]; meaningSource: 'set' | 'dictionary' } {
   const choiceType = 'meaning-choice'
   const answer = meanings(item)
@@ -176,7 +178,7 @@ export function pickMeaningDistractors(
     const distractors = pickDistractors(
       choiceType,
       item,
-      pool.filter(sameLanguage),
+      [...pool, ...extraSetCandidates].filter(sameLanguage),
       (a, b) => text(a) === text(b),
     )
     if (distractors.length === CHOICE_OPTION_COUNT - 1) return { distractors, meaningSource: 'set' }
@@ -184,16 +186,42 @@ export function pickMeaningDistractors(
   return { distractors: pickDistractors(choiceType, item, pool), meaningSource: 'dictionary' }
 }
 
+/**
+ * The session's items that are not in `pool`, shuffled, to pick set meanings
+ * from as well (a topic of non-HSK words is not in the HSK pool). Empty (and
+ * no random drawn) unless the answer has a set meaning, so dictionary
+ * questions build exactly as before.
+ */
+export function setCandidatesOutside(
+  item: StudyItem,
+  pool: readonly StudyItem[],
+  sessionPool: readonly StudyItem[],
+  meanings: MeaningResolver,
+  random: RandomFn,
+): StudyItem[] {
+  if (meanings(item).source !== 'set') return []
+  const inPool = new Set(pool.map(getStudyItemId))
+  return shuffle(
+    sessionPool.filter((candidate) => !inPool.has(getStudyItemId(candidate))),
+    random,
+  )
+}
+
 function createChoiceDefinition(type: ChoiceExerciseType): ExerciseDefinition<ChoiceExercise> {
   return {
     type,
     canBuild: (item, pool) =>
       CHOICE_RULES[type].isUsable(item) && pickDistractors(type, item, pool).length === CHOICE_OPTION_COUNT - 1,
-    build: (item, pool, random, meanings) => {
+    build: (item, pool, random, meanings, sessionPool = []) => {
       // The pool is shuffled so the distractors change from one session to another
       const shuffled = shuffle(pool, random)
       if (type === 'meaning-choice') {
-        const { distractors, meaningSource } = pickMeaningDistractors(item, shuffled, meanings)
+        const { distractors, meaningSource } = pickMeaningDistractors(
+          item,
+          shuffled,
+          meanings,
+          setCandidatesOutside(item, shuffled, sessionPool, meanings, random),
+        )
         return { type, item, options: shuffle([item, ...distractors], random), meaningSource }
       }
       const answer = type === 'hanzi-choice' ? meanings(item) : null

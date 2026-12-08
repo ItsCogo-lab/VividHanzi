@@ -17,7 +17,11 @@ import type { Exercise, ExerciseType, FlashcardExercise } from './types.ts'
 export interface ExerciseDefinition<E extends Exercise = Exercise> {
   type: E['type']
   canBuild(item: StudyItem, pool: readonly StudyItem[]): boolean
-  build(item: StudyItem, pool: readonly StudyItem[], random: RandomFn, meanings: MeaningResolver): E
+  /**
+   * `sessionPool` is the items of the session itself (wrong answers may come
+   * from a wider `pool`): set-written meanings are also picked from them.
+   */
+  build(item: StudyItem, pool: readonly StudyItem[], random: RandomFn, meanings: MeaningResolver, sessionPool?: readonly StudyItem[]): E
 }
 
 export const flashcardDefinition: ExerciseDefinition<FlashcardExercise> = {

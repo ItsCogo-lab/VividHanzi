@@ -7,6 +7,7 @@ import type { ExerciseDefinition } from './exerciseDefinitions.ts'
 import { applyHskLevel, createEmptyProgress, introduceItem, recordAnswer, recordWritingAnswer } from '../progress/progress.ts'
 import type { ProgressData } from '../progress/types.ts'
 import { hskStudyItems } from '../dictionary/hskDictionary.ts'
+import { meaningChoiceDefinition } from './choiceExercises.ts'
 import { matchMeaningDefinition } from './matchExercises.ts'
 import {
   createSessionExercises,
@@ -23,7 +24,7 @@ import {
   summarizeResults,
 } from './session.ts'
 import type { Exercise } from './types.ts'
-import { dictionaryMeanings } from '../meanings/resolveMeaning.ts'
+import { dictionaryMeanings, type MeaningResolver } from '../meanings/resolveMeaning.ts'
 
 const pool = listStudyItems(createDictionary(testCharacters, testWords))
 
@@ -73,6 +74,40 @@ describe('createSessionExercises meanings', () => {
     }
     createSessionExercises(pool, { size: 2, definitions: [definition], meanings: resolver })
     expect(seen).toEqual([resolver, resolver])
+  })
+})
+
+describe('createSessionExercises set meanings outside the distractor pool', () => {
+  // Words that are not in HSK 1-4 (a topic set of them), with Vietnamese meanings written for the set
+  const outside: StudyItem[] = ['甲', '乙', '丙', '丁', '戊'].map((hanzi, index) => ({
+    kind: 'character',
+    entry: { id: hanzi, hanzi, pinyin: [`p${index}`], meanings: { en: [`outside ${index}`] }, hskLevel: 1 },
+  }))
+  const viMeanings: MeaningResolver = (item) =>
+    outside.includes(item)
+      ? { text: `nghĩa ${item.entry.hanzi}`, source: 'set', lang: 'vi' }
+      : dictionaryMeanings(item)
+
+  it.each([
+    ['meaning-choice', meaningChoiceDefinition],
+    ['match-meaning', matchMeaningDefinition],
+  ] as const)('%s uses the set meanings of the session items when the distractor pool has none', (type, definition) => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const exercises = createSessionExercises(outside, {
+        size: 5,
+        random: seededRandom(seed),
+        distractorPool: hskStudyItems,
+        definitions: [definition],
+        meanings: viMeanings,
+      })
+      expect(exercises).toHaveLength(5)
+      for (const exercise of exercises) {
+        if (exercise.type !== type || !('meaningSource' in exercise)) throw new Error('unexpected type')
+        expect(exercise.meaningSource).toBe('set')
+        const shown = 'items' in exercise ? exercise.items : 'options' in exercise ? exercise.options : []
+        expect(shown.every((item) => outside.includes(item))).toBe(true)
+      }
+    }
   })
 })
 

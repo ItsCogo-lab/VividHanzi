@@ -69,7 +69,7 @@ export function createSessionExercises(
     const definition = pickDefinition(candidates, item, progress, random)
     if (!definition) continue
     const prefersLearned = MATCH_TYPES.has(definition.type) && definition.canBuild(item, learnedPool)
-    exercises.push(definition.build(item, prefersLearned ? learnedPool : distractorPool, random, meanings))
+    exercises.push(definition.build(item, prefersLearned ? learnedPool : distractorPool, random, meanings, pool))
   }
   return exercises
 }
