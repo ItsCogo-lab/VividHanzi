@@ -91,6 +91,29 @@ describe('LessonEditor', () => {
     expect(l.sentences[0].blank).toBe(l.sentences[0].words.findIndex((w: { text: string }) => w.text === '水'))
   })
 
+  it('offers only Han-only words as the blank', async () => {
+    const { user } = await open()
+    await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '我有3个苹果。')
+    const add = screen.getByRole('button', { name: 'Thêm câu' })
+    await waitFor(() => expect(add).toBeEnabled())
+    await user.click(add)
+    const options = within(await screen.findByLabelText('Ô trống câu 1')).getAllByRole('option')
+    expect(options.length).toBeGreaterThan(1)
+    for (const option of options.slice(1)) expect(option.textContent).toMatch(/^\p{Script=Han}+$/u)
+  })
+
+  it('does not hand the open word panel of a deleted sentence to the next one', async () => {
+    const { user } = await open()
+    await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '你好。{Enter}我好。')
+    const add = screen.getByRole('button', { name: 'Thêm câu' })
+    await waitFor(() => expect(add).toBeEnabled())
+    await user.click(add)
+    await user.click(within((await screen.findAllByRole('group', { name: 'Các từ' }))[0]!).getAllByRole('button')[0]!)
+    expect(screen.getAllByLabelText('Pinyin')).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Xoá câu mẫu 1' }))
+    expect(screen.queryByLabelText('Pinyin')).not.toBeInTheDocument()
+  })
+
   it('drafts a dialogue with no questions, and removes it', async () => {
     const { user, fake } = await open()
     await user.click(screen.getByRole('button', { name: 'Thêm hội thoại' }))

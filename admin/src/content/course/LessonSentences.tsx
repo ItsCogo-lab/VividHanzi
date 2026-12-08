@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import type { LessonSentence } from '../../../../src/features/content/course.ts'
 import { useDictionaryStore } from '../../../../src/features/dictionary/dictionaryContext.ts'
@@ -7,7 +7,9 @@ import { draftSentence, type Annotate } from '../reading/readingDraft.ts'
 import { SentenceEditor } from '../reading/SentenceEditor.tsx'
 
 const inputClasses = 'rounded-xl border border-line bg-surface px-3 py-2'
-const HAN = /\p{Script=Han}/u
+// Same rule as the learner's fill-in-the-blank: a word of Han characters only
+const HAN_WORD = /^\p{Script=Han}+$/u
+let keyCount = 0
 
 type Props = {
   sentences: LessonSentence[]
@@ -19,6 +21,10 @@ type Props = {
 export function LessonSentences({ sentences, onChange, annotate }: Props) {
   const { wordIndex } = useDictionaryStore()
   const [lines, setLines] = useState('')
+  // Stable keys, parallel to `sentences`: a deleted sentence must not hand its open panel to the next one
+  const keys = useRef<string[]>([])
+  while (keys.current.length < sentences.length) keys.current.push(`sentence-${++keyCount}`)
+  keys.current.length = sentences.length
 
   const add = () => {
     if (!annotate) return
@@ -47,7 +53,7 @@ export function LessonSentences({ sentences, onChange, annotate }: Props) {
       </div>
       {sentences.map((sentence, i) => (
         <SentenceEditor
-          key={i}
+          key={keys.current[i]}
           label={text.course.lesson.sentence(i + 1)}
           sentence={sentence}
           annotate={annotate}
@@ -58,7 +64,9 @@ export function LessonSentences({ sentences, onChange, annotate }: Props) {
               ...rest,
               words: next.words,
               translation: next.translation,
-              ...(blank !== undefined && next.words.length === rest.words.length && { blank }),
+              ...(blank !== undefined &&
+                next.words.length === rest.words.length &&
+                HAN_WORD.test(next.words[blank]?.text ?? '') && { blank }),
             })
           }}
           actions={
@@ -74,14 +82,19 @@ export function LessonSentences({ sentences, onChange, annotate }: Props) {
               >
                 <option value="">{text.course.lesson.noBlank}</option>
                 {sentence.words.map((word, w) =>
-                  HAN.test(word.text) ? (
+                  HAN_WORD.test(word.text) ? (
                     <option key={w} value={w}>
                       {word.text}
                     </option>
                   ) : null,
                 )}
               </select>
-              <Button onClick={() => onChange(sentences.filter((_, s) => s !== i))}>
+              <Button
+                onClick={() => {
+                  keys.current.splice(i, 1)
+                  onChange(sentences.filter((_, s) => s !== i))
+                }}
+              >
                 {text.course.lesson.removeSentence(i + 1)}
               </Button>
             </>
