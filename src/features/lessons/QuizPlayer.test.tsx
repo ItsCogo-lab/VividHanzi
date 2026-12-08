@@ -92,3 +92,12 @@ describe('QuizPlayer chunk alignment', () => {
     expect(screen.getByText("This lesson doesn't have enough questions for a test.")).toBeInTheDocument()
   })
 })
+
+describe('QuizPlayer too few', () => {
+  it('all-empty chunks: too-few screen and onDone not called', async () => {
+    const onDone = vi.fn()
+    renderWithProviders(<QuizPlayer chunks={[{ lesson: lesson('a', 0), count: 3 }, { lesson: lesson('b', 0), count: 3 }]} onDone={onDone} onExit={() => {}} />)
+    expect(await screen.findByText("This lesson doesn't have enough questions for a test.")).toBeInTheDocument()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+})

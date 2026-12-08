@@ -102,10 +102,10 @@ function QuizBody({ chunks, stopAfter, onDone, onExit, meanings }: QuizPlayerPro
 
   const doneOnce = useRef(false)
   useEffect(() => {
-    if (!done || doneOnce.current) return
+    if (!done || total < MIN_QUIZ_QUESTIONS || doneOnce.current) return
     doneOnce.current = true
     onDone(results)
-  }, [done, results, onDone])
+  }, [done, total, results, onDone])
 
   if (total < MIN_QUIZ_QUESTIONS) return <TooFew onExit={onExit} />
   if (done) return null
