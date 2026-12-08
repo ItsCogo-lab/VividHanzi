@@ -195,7 +195,7 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
   const [failure, setFailure] = useState<Failure | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  const annotate = useAnnotate()
+  const { annotate, failed: engineFailed } = useAnnotate()
 
   const sameWord = (a: ReadingContentWord, b: ReadingContentWord) => a.text === b.text && a.pinyin === b.pinyin
   const isInVocabulary = (word: ReadingContentWord) => fields.vocabulary.some((v) => sameWord(v, word))
@@ -291,10 +291,15 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
               setFields((current) => ({
                 ...current,
                 title: { ...draft.title, translation: current.title.translation },
-                paragraphs: draft.paragraphs,
+                ...(draft.paragraphs && { paragraphs: draft.paragraphs }),
               }))
             }
           />
+          {engineFailed && (
+            <p role="alert" className="text-danger">
+              {text.reading.engineError}
+            </p>
+          )}
           <SentenceEditor
             label={text.reading.sentence.title}
             sentence={fields.title}

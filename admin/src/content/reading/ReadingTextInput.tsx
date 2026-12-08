@@ -15,8 +15,8 @@ type Props = {
   onTitle: (title: string) => void
   onBody: (body: string) => void
   paragraphCount: number
-  /** Gets the drafted title and paragraphs; the rest of the reading is the editor's to keep. */
-  onDraft: (draft: Pick<ReadingContent, 'title' | 'paragraphs'>) => void
+  /** Gets the drafted title, and the paragraphs unless the text is empty (then only the title is redrafted). */
+  onDraft: (draft: Pick<ReadingContent, 'title'> & { paragraphs?: ReadingContent['paragraphs'] }) => void
 }
 
 /** Pasted Chinese text → an automatic draft of the reading (words and pinyin), for the teacher to correct. */
@@ -27,13 +27,16 @@ export function ReadingTextInput({ title, body, onTitle, onBody, paragraphCount,
   const [confirming, setConfirming] = useState(false)
   const [failed, setFailed] = useState(false)
 
+  const bodyEmpty = body.trim() === ''
+
   const make = async () => {
     setBusy(true)
     setFailed(false)
     try {
       // Loaded on demand (see loadAnnotate)
       const annotate = await loadAnnotate()
-      onDraft(draftReading({ title, body }, wordIndex, annotate))
+      const draft = draftReading({ title, body }, wordIndex, annotate)
+      onDraft(bodyEmpty ? { title: draft.title } : draft)
     } catch {
       setFailed(true)
     } finally {
@@ -84,8 +87,8 @@ export function ReadingTextInput({ title, body, onTitle, onBody, paragraphCount,
         ) : (
           <Button
             variant="secondary"
-            disabled={busy}
-            onClick={() => (paragraphCount > 0 ? setConfirming(true) : void make())}
+            disabled={busy || (title.trim() === '' && bodyEmpty)}
+            onClick={() => (!bodyEmpty && paragraphCount > 0 ? setConfirming(true) : void make())}
           >
             {text.reading.makeDraft}
           </Button>

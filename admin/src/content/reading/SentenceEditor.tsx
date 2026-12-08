@@ -78,16 +78,6 @@ export function SentenceEditor({
           )
         })}
       </div>
-      {annotate &&
-        sentence.words.map((current, index) =>
-          wordPinyinProblem(current) === null
-            ? null
-            : pinyinChoices(current.text, annotate).map((choice) => (
-                <Button key={`${index}-${choice}`} variant="secondary" onClick={() => patchWord(index, { pinyin: choice })}>
-                  {text.reading.sentence.choose(choice)}
-                </Button>
-              )),
-        )}
       {word && selected !== null && (
         <div className="flex flex-col gap-2 rounded-xl bg-paper p-3">
           <div className="grid gap-2 sm:grid-cols-3">
@@ -126,6 +116,15 @@ export function SentenceEditor({
               />
             </div>
           </div>
+          {annotate && wordPinyinProblem(word) !== null && (
+            <div className="flex flex-wrap gap-2">
+              {pinyinChoices(word.text, annotate).map((choice) => (
+                <Button key={choice} variant="secondary" onClick={() => patchWord(selected, { pinyin: choice })}>
+                  {text.reading.sentence.choose(choice)}
+                </Button>
+              ))}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button disabled={selected >= sentence.words.length - 1} onClick={() => onChange(mergeWithNext(sentence, selected))}>
               {text.reading.sentence.mergeNext}

@@ -128,6 +128,32 @@ describe('ReadingEditorPage', () => {
     expect(screen.getAllByText('xué xiào').length).toBeGreaterThan(1)
   })
 
+  it('redrafts only the title when the text is empty, keeping the paragraphs', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/r1')
+    await makeDraft(user)
+    await screen.findAllByText('yín háng')
+
+    const title = screen.getByLabelText('Tiêu đề tiếng Trung')
+    await user.clear(title)
+    await user.type(title, '去学校')
+    await user.clear(screen.getByLabelText('Văn bản tiếng Trung'))
+    await user.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
+    await waitFor(() => expect(screen.getAllByText('xué xiào').length).toBeGreaterThan(0))
+    expect(screen.queryByText(/^Thay toàn bộ/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    const draft = saveArgs(fake).p_draft as Draft
+    expect(draft.title.words.map((w) => w.text).join('')).toBe('去学校')
+    expect(draft.paragraphs).toHaveLength(2)
+  })
+
+  it('disables the draft button while the title and the text are both empty', async () => {
+    setup('/content/r1')
+    expect(await screen.findByRole('button', { name: 'Tạo bản nháp' })).toBeDisabled()
+  })
+
   it('blocks submitting while a sentence has no Vietnamese translation', async () => {
     const user = userEvent.setup()
     setup('/content/r1')
@@ -223,11 +249,25 @@ describe('ReadingEditorPage', () => {
       await user.type(screen.getByLabelText('Văn bản tiếng Trung'), '这个长。')
       await user.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
       expect(await screen.findByText('"长" thiếu pinyin')).toBeInTheDocument()
+      // The choices belong to the selected word only
+      expect(screen.queryByRole('button', { name: 'Chọn cháng' })).not.toBeInTheDocument()
+      await user.click(within(screen.getByRole('group', { name: 'Đoạn 1 câu 1' })).getByRole('button', { name: '长' }))
       expect(await screen.findByRole('button', { name: 'Chọn cháng' })).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Chọn zhǎng' }))
       await waitFor(() => expect(screen.queryByText('"长" thiếu pinyin')).not.toBeInTheDocument())
       const draft = await savedDraft(user, fake)
       expect(draft.paragraphs[0]!.sentences[0]!.words).toContainEqual({ text: '长', pinyin: 'zhǎng' })
+    })
+
+    it('removes the paragraph with its last sentence', async () => {
+      const user = userEvent.setup()
+      const { fake } = setup('/content/r1')
+      await makeDraft(user)
+      await screen.findAllByText('yín háng')
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: 'Bỏ câu' }))
+      expect(screen.queryByRole('group', { name: 'Đoạn 2 câu 1' })).not.toBeInTheDocument()
+      const draft = await savedDraft(user, fake)
+      expect(draft.paragraphs).toHaveLength(1)
     })
 
     it('moves the speaker into the first sentence', async () => {

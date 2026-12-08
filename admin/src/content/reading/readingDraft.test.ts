@@ -50,7 +50,7 @@ describe('draftSentence', () => {
     expect(pinyinChoices('长长', annotate)).toEqual([])
   })
 
-  it('writes erhua as the syllable r and starts with an empty translation', () => {
+  it('leaves a lone 儿 without pinyin for the teacher to choose, and starts with an empty translation', () => {
     const sentence = draftSentence('你去哪儿？', index, annotate)
     expect(sentence.translation).toEqual({ vi: '' })
     expect(sentence.words.find((word) => word.text === '儿')).toEqual({ text: '儿' })

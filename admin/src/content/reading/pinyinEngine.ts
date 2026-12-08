@@ -10,18 +10,19 @@ export async function loadAnnotate(): Promise<Annotate> {
   return (chinese) => annotateSentence(chinese, getDatasetReadings)
 }
 
-/** The engine once it has loaded; `null` until then (or if it fails to load). */
-export function useAnnotate(): Annotate | null {
+/** The engine once it has loaded; `annotate` is `null` until then, and `failed` says it could not be loaded. */
+export function useAnnotate(): { annotate: Annotate | null; failed: boolean } {
   const [annotate, setAnnotate] = useState<Annotate | null>(null)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     let cancelled = false
     loadAnnotate().then(
       (loaded) => !cancelled && setAnnotate(() => loaded),
-      () => {},
+      () => !cancelled && setFailed(true),
     )
     return () => {
       cancelled = true
     }
   }, [])
-  return annotate
+  return { annotate, failed }
 }

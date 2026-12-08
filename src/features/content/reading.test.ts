@@ -100,6 +100,12 @@ describe('validateReading', () => {
     ])
   })
 
+  it('reports a paragraph without sentences', () => {
+    const content = valid()
+    content.paragraphs = [{ sentences: [sentence('我忙', 'wǒ máng')] }, { sentences: [] }]
+    expect(validateReading(content).errors).toEqual(['Đoạn 2 chưa có câu nào'])
+  })
+
   it('reports a sentence without vi by paragraph and sentence number', () => {
     const content = valid()
     content.paragraphs = [{ sentences: [sentence('我忙', 'wǒ máng'), sentence('你忙', 'nǐ máng', '')] }]
@@ -169,5 +175,12 @@ describe('fromLegacyReading', () => {
     expect(content.title.translation).toEqual({ vi: '', en: 'I like "fast"' })
     expect(content).toMatchObject({ book: 'Test Book', unit: '2', position: 1, level: 4, tags: [] })
     expect(validateReading(content).errors).toContain('Thiếu bản dịch tiếng Việt của tiêu đề')
+  })
+
+  it('drops a level that is not an integer from 1 to 6', () => {
+    const legacy = parseReadings(TEST_READING_JSON)[0]!
+    expect(fromLegacyReading({ ...legacy, level: 9 }).level).toBeNull()
+    expect(fromLegacyReading({ ...legacy, level: 2.5 }).level).toBeNull()
+    expect(fromLegacyReading({ ...legacy, level: 6 }).level).toBe(6)
   })
 })

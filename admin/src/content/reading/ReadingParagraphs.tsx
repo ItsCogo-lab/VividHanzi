@@ -49,6 +49,14 @@ export function ReadingParagraphs({ paragraphs, onChange, annotate, onAddToVocab
     onChange(paragraphs.map((current, i) => (i === index ? paragraph : current)))
   const shared = { annotate, onAddToVocabulary, isInVocabulary }
 
+  // The last sentence of a paragraph takes the paragraph with it (and its speaker)
+  const removeSentence = (index: number, s: number) => {
+    const paragraph = paragraphs[index]
+    if (!paragraph) return
+    if (paragraph.sentences.length <= 1) onChange(paragraphs.filter((_, i) => i !== index))
+    else change(index, { ...paragraph, sentences: paragraph.sentences.filter((_, i) => i !== s) })
+  }
+
   // The speaker's words and "：" go in front of the first sentence
   const dropSpeaker = (index: number, paragraph: ReadingContentParagraph) => {
     const { speaker, ...rest } = paragraph
@@ -82,7 +90,7 @@ export function ReadingParagraphs({ paragraphs, onChange, annotate, onAddToVocab
               sentence={sentence}
               onChange={(next) => change(p, { ...paragraph, sentences: paragraph.sentences.map((x, i) => (i === s ? next : x)) })}
               actions={
-                <Button onClick={() => change(p, { ...paragraph, sentences: paragraph.sentences.filter((_, i) => i !== s) })}>
+                <Button onClick={() => removeSentence(p, s)}>
                   {text.reading.paragraphs.removeSentence}
                 </Button>
               }

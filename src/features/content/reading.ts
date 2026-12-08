@@ -83,12 +83,16 @@ function parseParagraph(value: unknown): ReadingContentParagraph | null {
   return { ...(speaker && { speaker }), sentences: parseSentences(value.sentences) }
 }
 
+function validLevel(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 6 ? value : null
+}
+
 /** Structure only: never rejects content for a missing `vi`. Malformed words, sentences and paragraphs are dropped. */
 export function parseReadingContent(data: unknown): ReadingContent | null {
   if (!isRecord(data)) return null
   const title = parseSentence(data.title)
   if (!title || !Array.isArray(data.paragraphs)) return null
-  const level = typeof data.level === 'number' && Number.isInteger(data.level) && data.level >= 1 && data.level <= 6 ? data.level : null
+  const level = validLevel(data.level)
   return {
     title,
     level,
@@ -135,6 +139,7 @@ export function validateReading(content: ReadingContent): { errors: string[]; wa
   if (content.paragraphs.length === 0) errors.push('Cần ít nhất một đoạn')
   content.title.words.forEach((word) => checkWord(word, false))
   content.paragraphs.forEach((paragraph, p) => {
+    if (paragraph.sentences.length === 0) errors.push(`Đoạn ${p + 1} chưa có câu nào`)
     paragraph.speaker?.words.forEach((word) => checkWord(word, false))
     paragraph.sentences.forEach((sentence, s) => {
       if (isBlank(sentence.translation)) errors.push(`Đoạn ${p + 1} câu ${s + 1} thiếu bản dịch tiếng Việt`)
@@ -209,7 +214,7 @@ function fromLegacySentence(sentence: ReadingSentence): ReadingContentSentence {
 export function fromLegacyReading(reading: Reading): ReadingContent {
   return {
     title: fromLegacySentence(reading.title),
-    level: reading.level ?? null,
+    level: validLevel(reading.level),
     tags: [],
     ...(reading.book !== undefined && { book: reading.book }),
     ...(reading.unit !== undefined && { unit: reading.unit }),

@@ -1,37 +1,34 @@
-import { useId, useState } from "react";
-import { Button } from "../../../../src/components/ui/Button.tsx";
-import {
-  fromLegacyReading,
-  type ReadingContent,
-} from "../../../../src/features/content/reading.ts";
-import { parseReadings } from "../../../../src/features/readings/reading.ts";
-import { text } from "../../text.ts";
+import { useId, useState } from 'react'
+import { Button } from '../../../../src/components/ui/Button.tsx'
+import { fromLegacyReading, type ReadingContent } from '../../../../src/features/content/reading.ts'
+import { parseReadings } from '../../../../src/features/readings/reading.ts'
+import { text } from '../../text.ts'
 
 type Props = {
   /** Gets the whole reading of the JSON, once the teacher has confirmed the replacement. */
-  onImport: (content: ReadingContent) => void;
-};
+  onImport: (content: ReadingContent) => void
+}
 
 /** The old JSON format of readings, for private drafts: copyrighted textbook text is never submitted. */
 export function ReadingImport({ onImport }: Props) {
-  const id = useId();
-  const [json, setJson] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [parsed, setParsed] = useState<ReadingContent | null>(null);
+  const id = useId()
+  const [json, setJson] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [parsed, setParsed] = useState<ReadingContent | null>(null)
 
   const parse = () => {
-    setParsed(null);
+    setParsed(null)
     try {
-      const readings = parseReadings(json);
-      if (readings.length > 1) setError(text.reading.import.onlyOne);
+      const readings = parseReadings(json)
+      if (readings.length > 1) setError(text.reading.import.onlyOne)
       else {
-        setError(null);
-        setParsed(fromLegacyReading(readings[0]!));
+        setError(null)
+        setParsed(fromLegacyReading(readings[0]!))
       }
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : text.error);
+      setError(failure instanceof Error ? failure.message : text.error)
     }
-  };
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -49,8 +46,8 @@ export function ReadingImport({ onImport }: Props) {
               id={`${id}-json`}
               value={json}
               onChange={(event) => {
-                setJson(event.target.value);
-                setParsed(null);
+                setJson(event.target.value)
+                setParsed(null)
               }}
               rows={6}
               className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-mono text-sm"
@@ -65,11 +62,16 @@ export function ReadingImport({ onImport }: Props) {
               type="file"
               accept=".json,application/json"
               onChange={(event) => {
-                const file = event.target.files?.[0];
+                const file = event.target.files?.[0]
                 if (file)
-                  void file
-                    .text()
-                    .then((content) => (setJson(content), setParsed(null)));
+                  void file.text().then(
+                    (content) => {
+                      setJson(content)
+                      setParsed(null)
+                      setError(null)
+                    },
+                    () => setError(text.reading.import.fileError),
+                  )
               }}
             />
           </div>
@@ -80,9 +82,9 @@ export function ReadingImport({ onImport }: Props) {
                 <Button
                   variant="primary"
                   onClick={() => {
-                    onImport(parsed);
-                    setParsed(null);
-                    setJson("");
+                    onImport(parsed)
+                    setParsed(null)
+                    setJson('')
                   }}
                 >
                   {text.reading.replace}
@@ -94,7 +96,7 @@ export function ReadingImport({ onImport }: Props) {
             ) : (
               <Button
                 variant="secondary"
-                disabled={json.trim() === ""}
+                disabled={json.trim() === ''}
                 onClick={parse}
               >
                 {text.reading.import.run}
@@ -109,5 +111,5 @@ export function ReadingImport({ onImport }: Props) {
         </div>
       </details>
     </div>
-  );
+  )
 }

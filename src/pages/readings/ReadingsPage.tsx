@@ -10,10 +10,11 @@ import { t } from '../../i18n/index.ts'
 /** The published readings, by HSK level, filtered by tag. */
 export function ReadingsPage() {
   const { readings, status } = usePublishedReadings()
-  const [tag, setTag] = useState<string | null>(null)
+  const [selectedTag, setTag] = useState<string | null>(null)
 
   const listed = readings.filter((entry) => !entry.retired)
   const tags = [...new Set(listed.flatMap((entry) => entry.reading.tags ?? []))].sort()
+  const tag = selectedTag !== null && tags.includes(selectedTag) ? selectedTag : null
   const shown = sortReadings(listed.filter((entry) => tag === null || entry.reading.tags?.includes(tag)))
   const levels = [...new Set(shown.map((entry) => entry.reading.level))]
 
