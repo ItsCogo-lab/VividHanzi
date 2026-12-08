@@ -28,7 +28,7 @@ function setup(path: string) {
         content: [
           row('c1', 'topic_set', 'food', { name: { vi: 'Đồ ăn' }, description: { vi: '' }, icon: '', itemIds: [], meanings: {} }),
           row('g1', 'grammar', 'le', { word: '了', pinyin: 'le', title: { vi: 'Trợ từ 了' }, pattern: '', explanation: { vi: '' }, examples: [] }),
-          row('r1', 'reading', 'story', {}),
+          row('r1', 'reading', 'story', { title: { words: [], translation: { vi: '' } }, paragraphs: [] }),
         ],
         content_published: [],
         content_revisions: [],
@@ -59,13 +59,14 @@ describe('ContentEditorRoute', () => {
 
   it('opens the reading editor for a reading', async () => {
     setup('/content/r1')
-    expect(await screen.findByText('Trình soạn bài đọc')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Văn bản tiếng Trung')).toBeInTheDocument()
   })
 
   it('creates a reading from /content/new?kind=reading, not a topic set', async () => {
     setup('/content/new?kind=reading')
-    expect(await screen.findByText('Trình soạn bài đọc')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Slug')).not.toBeInTheDocument()
+    expect(await screen.findByText('Bài đọc mới')).toBeInTheDocument()
+    expect(screen.getByLabelText('Slug')).toBeInTheDocument()
+    expect(screen.queryByText('Bộ từ mới')).not.toBeInTheDocument()
   })
 
   it('creates topic sets and grammar notes from /content/new', async () => {

@@ -6,16 +6,8 @@ import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { text } from '../text.ts'
 import { getContentKind } from './contentApi.ts'
 import { GrammarEditorPage, NewGrammarPage } from './grammar/GrammarEditorPage.tsx'
+import { NewReadingPage, ReadingEditorPage } from './reading/ReadingEditorPage.tsx'
 import { NewTopicSetPage, TopicSetEditorPage } from './topicSet/TopicSetEditorPage.tsx'
-
-/** Placeholders until the reading editor exists. */
-function ReadingEditorPage() {
-  return <p className="text-ink-muted">{text.reading.editor}</p>
-}
-
-function NewReadingPage() {
-  return <p className="text-ink-muted">{text.reading.editor}</p>
-}
 
 type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; kind: ContentKind }
 
