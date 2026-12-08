@@ -2,7 +2,7 @@
  * English UI texts.
  *
  * This is the reference language: the keys that exist here are the only
- * valid ones. Other languages (es.ts) must have exactly the same keys, and
+ * valid ones. Other languages (vi.ts) must have exactly the same keys, and
  * TypeScript checks it.
  */
 export const en = {

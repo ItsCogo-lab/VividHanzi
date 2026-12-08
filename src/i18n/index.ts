@@ -1,11 +1,11 @@
 import { en, type MessageKey } from './en.ts'
-import { es } from './es.ts'
+import { vi } from './vi.ts'
 
 export type { MessageKey }
 
-export type UiLocale = 'en' | 'es'
+export type UiLocale = 'en' | 'vi'
 
-const messages: Record<UiLocale, Record<MessageKey, string>> = { en, es }
+const messages: Record<UiLocale, Record<MessageKey, string>> = { en, vi }
 
 /**
  * Active UI language. Fixed for now; once there is a language picker in
