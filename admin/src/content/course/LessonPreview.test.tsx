@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getUiLocale, setUiLocale, type UiLocale } from '../../../../src/i18n/index.ts'
 import type { LessonContent } from '../../../../src/features/content/course.ts'
 import { DictionaryProvider } from '../../../../src/features/dictionary/DictionaryProvider.tsx'
 import { createMemoryCache } from '../../../../src/features/dictionary/runtime/dictionaryCache.ts'
@@ -28,6 +29,13 @@ const renderPreview = (l: LessonContent) =>
   )
 
 describe('LessonPreview', () => {
+  let locale: UiLocale
+  beforeEach(() => {
+    locale = getUiLocale()
+    setUiLocale('vi')
+  })
+  afterEach(() => setUiLocale(locale))
+
   it('shows a hint instead of the button for a lesson without words', () => {
     renderPreview(lesson([]))
     expect(screen.getByText(text.course.previewEmpty)).toBeInTheDocument()
@@ -39,7 +47,7 @@ describe('LessonPreview', () => {
     const user = userEvent.setup()
     renderPreview(lesson(['char:你']))
     await user.click(screen.getByRole('button', { name: text.course.preview }))
-    const exit = await screen.findByRole('button', { name: /Leave lesson|Thoát bài học/ })
+    const exit = await screen.findByRole('button', { name: 'Thoát bài học' })
     await user.click(exit)
     expect(screen.getByRole('button', { name: text.course.preview })).toBeInTheDocument()
     expect(spy).not.toHaveBeenCalled()

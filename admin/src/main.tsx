@@ -1,7 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
+import { setUiLocale } from '../../src/i18n/index.ts'
 import './admin.css'
+
+// The learner player (lesson preview) reads this; admin text itself is Vietnamese only
+setUiLocale('vi')
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {
