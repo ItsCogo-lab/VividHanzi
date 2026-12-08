@@ -151,3 +151,22 @@
 - Không làm: dịch giao diện app sang tiếng Việt (UI vẫn en/es), dịch CC-CEDICT, nghĩa tiếng Việt trong trang từ điển / tìm kiếm / Today's Word / xuất dữ liệu, gắn ngôn ngữ cho ghi chú bộ tự tạo, câu ví dụ trong bộ chủ đề (spec 5.4, hoãn từ kế hoạch 2).
 - Không có thay đổi SQL, admin hay seed.
 - Sau kế hoạch này, spec admin coi như đủ; các mục còn lại của kế hoạch 2–4 (cuối các file kế hoạch) vẫn chuyển tiếp.
+
+---
+
+## Kết quả và việc chuyển sang kế hoạch sau
+
+Đã làm xong 5 task + một lượt sửa sau review toàn nhánh: mỗi nghĩa mang ngôn ngữ thực sự hiển thị (`lang: 'vi' | 'en' | 'note'`) và nhiễu phải cùng `source` lẫn `lang` với đáp án; phiên dựng khi mở trang chờ nội dung tối đa 3 giây (hoặc tới khi đọc được cache có nội dung), có khoá để đồng bộ lại không làm mất phiên đang chạy; nhiễu nghĩa của bộ lấy cả từ chính phiên học (bộ từ ngoài HSK cũng có trắc nghiệm tiếng Việt); trắc nghiệm chọn chữ không có hai đáp án cùng nghĩa của bộ; thẻ Learn của bộ tự tạo không lặp ghi chú; sửa test chập chờn ở `CustomSetPages.test.tsx` (đọc storage bằng `waitFor`).
+
+Quyết định đáng chú ý: resolver được tạo khi bắt đầu mỗi phiên (đổi ngôn ngữ giữa phiên không đổi câu đang làm; "Practice again" dùng cài đặt mới); danh sách từ của bộ thì đổi ngay; xem trước trong admin luôn tiếng Việt.
+
+Chưa làm, kế hoạch sau cần biết:
+- Phản hồi sau câu thanh điệu vẫn hiện nghĩa từ điển trong phiên của bộ.
+- Danh sách từ của bộ tự tạo (`CustomItemList`) vẫn hiện nghĩa từ điển.
+- Nghĩa của bộ không qua `getMeaningClues`: nghĩa giáo viên viết có chứa chính chữ Hán sẽ lộ đáp án ở câu chọn chữ và bài viết (nên thêm cảnh báo trong admin).
+- Chưa có test cấp trang cho "một từ trong hai bộ có nghĩa khác nhau" (đã có ở `resolveMeaning.test.ts`).
+- Phiên Practice/Difficult bấm Start trước khi nội dung về thì dùng nghĩa từ điển cho cả phiên.
+- Thẻ Learn của bộ tự tạo: ghi chú của bộ tự tạo khác cũng bị ẩn khi bộ đang học không có ghi chú cho từ đó (hiếm).
+- `canBuild` chỉ xét `distractorPool`.
+- Ghi chú bộ tự tạo không gắn ngôn ngữ; ghi chú tiếng Anh (vd. "Book words" từ bài đọc cũ) chỉ làm nhiễu cho ghi chú khác.
+- Các mục còn lại của kế hoạch 2–4 vẫn chuyển tiếp.
