@@ -3,6 +3,7 @@ import type { KeyValueStorage } from '../lib/storage.ts'
 import { AccountProvider } from '../features/account/AccountProvider.tsx'
 import type { SupabaseConfig } from '../features/account/supabase.ts'
 import { ContentProvider } from '../features/content/ContentProvider.tsx'
+import { CourseProgressProvider } from '../features/courses/CourseProgressProvider.tsx'
 import { CustomSetsProvider } from '../features/customSets/CustomSetsProvider.tsx'
 import { DictionaryProvider } from '../features/dictionary/DictionaryProvider.tsx'
 import type { LoadChunk } from '../features/dictionary/dictionaryStore.ts'
@@ -37,7 +38,9 @@ export function AppProviders({ children, storage, loadChunk, cache, fetchFn, con
               <SettingsProvider storage={userStorage}>
                 <ProgressProvider storage={userStorage}>
                   <MyStudiesProvider storage={userStorage}>
-                    <CustomSetsProvider storage={userStorage}>{children}</CustomSetsProvider>
+                    <CustomSetsProvider storage={userStorage}>
+                      <CourseProgressProvider storage={userStorage}>{children}</CourseProgressProvider>
+                    </CustomSetsProvider>
                   </MyStudiesProvider>
                 </ProgressProvider>
               </SettingsProvider>

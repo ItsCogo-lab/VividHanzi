@@ -80,6 +80,9 @@ export function SettingsPage() {
             <ToneLegend className="border-t border-line pt-4" />
           </div>
         </SettingsSection>
+        <SettingsSection title={t('settings.speech')}>
+          <ToggleSetting setting="autoSpeak" label={t('settings.autoSpeak')} hint={t('settings.autoSpeakHint')} />
+        </SettingsSection>
         <SettingsSection title={t('settings.app')}>
           <InstallSetting />
         </SettingsSection>
@@ -229,7 +232,7 @@ function ExerciseTypesSetting() {
 }
 
 type ToggleSettingProps = {
-  setting: 'toneColors' | 'toneNumbers'
+  setting: 'toneColors' | 'toneNumbers' | 'autoSpeak'
   label: string
   hint: string
 }

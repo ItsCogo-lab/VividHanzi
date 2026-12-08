@@ -85,3 +85,19 @@
 
 - Không làm: trang danh sách khoá học, mở khoá theo thứ tự, kiểm tra vượt bài, xếp lớp, thẻ "Hôm nay", tab "Khoá học" trên thanh điều hướng (kế hoạch 4); trình soạn và xem trước trong admin (kế hoạch 5).
 - Cài đặt "tự đọc khi giới thiệu từ" (spec §5.3): thêm vào Settings trong task 3 nếu nhỏ, không thì để kế hoạch 4 — ghi rõ trong báo cáo.
+
+## Kết quả và việc chuyển sang sau
+
+Final whole-branch review (0130511..4078692): ready to merge, no Critical/Important. Suite 150 files / 1287 tests, tsc and build clean.
+
+Carried to plan 4:
+- "Học tiếp" must ignore a `current` whose lesson is already done: a merge can bring back a cleared `current` (`progress.ts` mergeCurrent prefers any `current` over none).
+- Decide what `done.at` means before displaying it (first local completion vs. later one after merge).
+- A sync remount (`key={dataVersion}`) during a lesson loses `missed` and the retry queue; on the summary screen it restarts the lesson. Option: store `missed` in `current`; show the summary for a done lesson with no `current`.
+- Wire `onNext` and send "Để mai" to the course page.
+
+Known, accepted:
+- A failed lesson (< 80%) still creates SRS records for practised words through `recordResult` (same as a review session).
+- A device whose voices take > 1 s to load builds steps without listening steps; the fingerprint then restarts a resumed lesson.
+- iOS Safari may block the auto-play of the first listening question; 🔊 still works.
+- Option lists are not bottom-anchored; feedback has no `aria-live` (Continue is focused and described by the feedback).

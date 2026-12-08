@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import type { StudyItem } from '../dictionary/studyItem.ts'
+import { answerStep, continueStep, isFinished, isGraded, lessonFingerprint, lessonScore, startLessonSession } from './session.ts'
+import type { LessonStep } from './steps.ts'
+
+const item = (id: string) => ({ kind: 'word', entry: { id, hanzi: id, pinyin: id, meanings: { en: [id] } } }) as unknown as StudyItem
+const intro: LessonStep = { kind: 'intro', item: item('a') }
+const drill = (id: string): LessonStep => ({ kind: 'practice', exercise: { type: 'flashcard', item: item(id) } })
+const order: LessonStep = {
+  kind: 'lesson',
+  exercise: { type: 'sentence-order', sentence: { hanzi: '他好', pinyin: 'tā hǎo', meaning: { en: 'x' } }, tiles: ['他', '好'], listen: false },
+} as unknown as LessonStep
+
+describe('lesson session', () => {
+  it('all correct scores 1; intro does not count', () => {
+    let s = startLessonSession([intro, drill('b'), drill('c')])
+    s = continueStep(s)
+    s = answerStep(s, true)
+    s = answerStep(s, true)
+    expect(isFinished(s)).toBe(true)
+    expect(lessonScore(s)).toBe(1)
+  })
+
+  it('a wrong step comes back at the end and the score is first try', () => {
+    let s = startLessonSession([drill('b'), drill('c')])
+    s = answerStep(s, false)
+    expect(s.queue).toHaveLength(3)
+    expect(s.queue[2]?.origin).toBe(0)
+    s = answerStep(s, true)
+    s = answerStep(s, true) // the retry
+    expect(isFinished(s)).toBe(true)
+    expect(lessonScore(s)).toBe(0.5)
+    expect(s.missed.map((m) => m.entry.id)).toEqual(['b'])
+  })
+
+  it('retries a step at most twice, and missed has no duplicates', () => {
+    let s = startLessonSession([drill('b')])
+    for (let i = 0; i < 3; i++) s = answerStep(s, false)
+    expect(s.queue).toHaveLength(3)
+    expect(isFinished(s)).toBe(true)
+    expect(s.firstTry).toEqual({ correct: 0, graded: 1 })
+    expect(s.missed).toHaveLength(1)
+  })
+
+  it('no graded steps scores 1; isGraded', () => {
+    expect(lessonScore(startLessonSession([intro]))).toBe(1)
+    expect([isGraded(intro), isGraded(drill('b')), isGraded(order)]).toEqual([false, true, true])
+  })
+
+  it('wrong lesson exercises without an item miss nothing', () => {
+    const s = answerStep(startLessonSession([order]), false)
+    expect(s.missed).toEqual([])
+    expect(s.queue).toHaveLength(2)
+  })
+
+  it('startAt skips earlier steps', () => {
+    const s = startLessonSession([intro, drill('b')], 1)
+    expect(s.queue[s.index]).toMatchObject({ kind: 'practice', origin: 1 })
+  })
+
+  it('fingerprint differs by canSpeak and by step sequence', () => {
+    const a = [intro, drill('b')]
+    expect(lessonFingerprint(a, true)).not.toBe(lessonFingerprint(a, false))
+    expect(lessonFingerprint(a, true)).not.toBe(lessonFingerprint([intro, order], true))
+    expect(lessonFingerprint(a, true)).toBe(lessonFingerprint([intro, drill('z')], true))
+  })
+
+  it('a resumed session keeps the earlier first-try results', () => {
+    let s = startLessonSession([drill('b'), drill('c')], 1, { correct: 1, graded: 2 })
+    s = answerStep(s, false)
+    expect(s.firstTry).toEqual({ correct: 1, graded: 3 })
+  })
+})

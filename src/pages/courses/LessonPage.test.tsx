@@ -1,0 +1,199 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { LessonPlayer } from '../../features/lessons/LessonPlayer.tsx'
+import { parseCourseContent } from '../../features/content/course.ts'
+import { AppRoutes } from '../../app/AppRoutes.tsx'
+import { hskStudyItems } from '../../features/dictionary/hskDictionary.ts'
+import { getStudyItemId } from '../../features/dictionary/studyItem.ts'
+import { getMeaningLabel } from '../../features/practice/choiceExercises.ts'
+import { loadCourseProgress } from '../../features/courses/progress.ts'
+import { loadProgress } from '../../features/progress/storage.ts'
+import { createFakeFetch, jsonResponse } from '../../test/fakeFetch.ts'
+import { memoryStorage } from '../../test/memoryStorage.ts'
+import { renderWithProviders } from '../../test/renderWithProviders.tsx'
+
+const config = { url: 'https://x.supabase.co', publishableKey: 'k' }
+const MEANINGS: Record<string, string> = { 水: 'nước', 茶: 'trà' }
+const course = {
+  title: { vi: 'Khoá' },
+  description: { vi: '' },
+  level: 1,
+  chapters: [
+    {
+      id: 'c1',
+      title: { vi: 'Chương' },
+      lessons: [
+        {
+          id: 'l1',
+          title: { vi: 'Bài' },
+          words: ['word:水', 'word:茶'],
+          meanings: { 'word:水': { vi: 'nước' }, 'word:茶': { vi: 'trà' } },
+          grammar: [],
+          sentences: [],
+          dialogue: null,
+          questions: [{ prompt: { vi: 'Hỏi' }, options: [{ vi: 'Đúng' }, { vi: 'Sai' }], answer: 0 }],
+        },
+      ],
+    },
+  ],
+}
+const publishedFetch = createFakeFetch([
+  [/select=content_id,kind/, jsonResponse([{ content_id: 'c1', kind: 'course', slug: 'hsk1', version: 1 }])],
+  [/select=content_id,data/, jsonResponse([{ content_id: 'c1', data: course }])],
+]).fetch
+
+const open = (storage: ReturnType<typeof memoryStorage>, path = '/courses/hsk1/lessons/l1', fetchFn = publishedFetch) =>
+  renderWithProviders(<AppRoutes />, { path, storage, contentConfig: config, fetchFn })
+
+type User = ReturnType<typeof userEvent.setup>
+
+/** Plays the lesson to the summary, answering right (or always wrong). */
+async function play(user: User, wrong = false) {
+  for (;;) {
+    const action = await waitFor(() => {
+      if (screen.queryByRole('button', { name: 'Tomorrow' })) return 'done'
+      if (screen.queryByRole('button', { name: 'Skip this one' })) return 'skip'
+      if (screen.queryByRole('button', { name: 'Continue' })) return 'continue'
+      if (screen.queryByRole('list', { name: 'Options' })) return 'choose'
+      throw new Error('waiting')
+    })
+    if (action === 'done') return
+    if (action === 'skip') await user.click(screen.getByRole('button', { name: 'Skip this one' }))
+    else if (action === 'continue') await user.click(screen.getByRole('button', { name: 'Continue' }))
+    else if (screen.queryByRole('heading', { name: 'Hỏi' })) {
+      await user.click(screen.getByRole('button', { name: wrong ? 'Sai' : 'Đúng' }))
+    } else {
+      const hanzi = Object.keys(MEANINGS).find((h) => screen.queryAllByText(h).length > 0)!
+      // With too few words in the lesson the options show dictionary meanings instead of the teacher's
+      const labels = [MEANINGS[hanzi]!, getMeaningLabel(hskStudyItems.find((i) => getStudyItemId(i) === `word:${hanzi}`)!)]
+      const buttons = within(screen.getByRole('list', { name: 'Options' })).getAllByRole('button')
+      const pick = buttons.find((b) => labels.some((label) => b.textContent?.includes(label)) !== wrong)
+      await user.click(pick!)
+    }
+  }
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Lesson page', () => {
+  it('plays every step, shows the summary and saves the lesson as done with its words introduced', async () => {
+    const storage = memoryStorage()
+    open(storage)
+    await play(userEvent.setup())
+
+    expect(screen.getByRole('heading', { name: 'Lesson complete' })).toBeInTheDocument()
+    expect(screen.getByText('Right on the first try: 100%')).toBeInTheDocument()
+    expect(loadCourseProgress(storage).hsk1?.lessons.l1?.score).toBe(1)
+    expect(loadCourseProgress(storage).hsk1?.current).toBeUndefined()
+    expect(Object.keys(loadProgress(storage).items)).toEqual(expect.arrayContaining(['word:水', 'word:茶']))
+  })
+
+  it('below 80% the lesson is not done and can be redone', async () => {
+    const storage = memoryStorage()
+    open(storage)
+    const user = userEvent.setup()
+    await play(user, true)
+
+    expect(screen.getByRole('heading', { name: 'Not quite there yet' })).toBeInTheDocument()
+    expect(loadCourseProgress(storage).hsk1?.lessons.l1).toBeUndefined()
+    expect(loadCourseProgress(storage).hsk1?.current).toBeUndefined()
+    await user.click(screen.getByRole('button', { name: 'Redo lesson' }))
+    expect(await screen.findAllByText(/^Step 1 of \d+$/)).not.toHaveLength(0)
+  })
+
+  it('leaving halfway and coming back resumes at the same step', async () => {
+    const storage = memoryStorage()
+    const first = open(storage)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Continue' }))
+    expect(screen.getAllByText(/^Step 2 of \d+$/)).not.toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Leave lesson' }))
+    expect(loadCourseProgress(storage).hsk1?.current?.step).toBe(1)
+    first.unmount()
+
+    open(storage)
+    expect(await screen.findAllByText(/^Step 2 of \d+$/)).not.toHaveLength(0)
+  })
+
+  it('starts over when the lesson would be built differently (no voice any more)', async () => {
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [{ lang: 'zh-CN' }], addEventListener() {}, removeEventListener() {}, cancel() {}, speak() {} })
+    vi.stubGlobal('SpeechSynthesisUtterance', class {})
+    const storage = memoryStorage()
+    const first = open(storage)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Continue' }))
+    await user.click(screen.getByRole('button', { name: 'Leave lesson' }))
+    expect(loadCourseProgress(storage).hsk1?.current?.step).toBe(1)
+    first.unmount()
+    vi.unstubAllGlobals()
+
+    open(storage)
+    expect(await screen.findAllByText(/^Step 1 of \d+$/)).not.toHaveLength(0)
+  })
+
+  it('waits for the voices to arrive before building the steps', async () => {
+    let voices: { lang: string }[] = []
+    const listeners: (() => void)[] = []
+    vi.stubGlobal('speechSynthesis', {
+      getVoices: () => voices,
+      addEventListener: (_: string, fn: () => void) => listeners.push(fn),
+      removeEventListener() {},
+      cancel() {},
+      speak() {},
+    })
+    vi.stubGlobal('SpeechSynthesisUtterance', class {})
+    open(memoryStorage())
+    await waitFor(() => expect(listeners).not.toHaveLength(0))
+    expect(screen.getByRole('status')).toHaveTextContent('Loading lesson…')
+    voices = [{ lang: 'zh-CN' }]
+    listeners.forEach((fn) => fn())
+    expect(await screen.findByRole('button', { name: 'Continue' })).toBeInTheDocument()
+  })
+
+  it('an unknown course shows the not found page', async () => {
+    open(memoryStorage(), '/courses/nope/lessons/l1')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+  })
+
+  it('shows loading while the content is still syncing', () => {
+    open(memoryStorage(), '/courses/hsk1/lessons/l1', (() => new Promise(() => {})) as unknown as typeof fetch)
+    expect(screen.getByRole('status')).toHaveTextContent('Loading lesson…')
+  })
+
+  it('a comprehension question runs through the player', async () => {
+    open(memoryStorage())
+    await play(userEvent.setup())
+    expect(screen.getByText('Right on the first try: 100%')).toBeInTheDocument()
+  })
+
+  it('with persist off nothing is saved, not even SRS', async () => {
+    const storage = memoryStorage()
+    const lesson = parseCourseContent(course)!.chapters[0]!.lessons[0]!
+    const onFinished = vi.fn()
+    renderWithProviders(<LessonPlayer lesson={lesson} courseSlug="hsk1" persist={false} onExit={() => {}} onFinished={onFinished} />, { storage })
+    await play(userEvent.setup())
+    expect(onFinished).toHaveBeenCalledWith(1)
+    expect(loadCourseProgress(storage)).toEqual({})
+    expect(loadProgress(storage).items).toEqual({})
+    expect(loadProgress(storage).writing).toEqual({})
+  })
+
+  it('a double tap on Continue counts the answer once', async () => {
+    const storage = memoryStorage()
+    open(storage)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Continue' })) // intro
+    const hanzi = Object.keys(MEANINGS).find((h) => screen.queryAllByText(h).length > 0)!
+    const label = getMeaningLabel(hskStudyItems.find((i) => getStudyItemId(i) === `word:${hanzi}`)!)
+    const options = within(screen.getByRole('list', { name: 'Options' })).getAllByRole('button')
+    await user.click(options.find((b) => b.textContent?.includes(label) || b.textContent?.includes(MEANINGS[hanzi]!))!)
+    const next = screen.getByRole('button', { name: 'Continue' })
+    act(() => {
+      next.click()
+      next.click()
+    })
+    expect(loadProgress(storage).items[`word:${hanzi}`]?.timesSeen).toBe(1)
+    expect(loadCourseProgress(storage).hsk1?.current?.step).toBe(2)
+  })
+})
