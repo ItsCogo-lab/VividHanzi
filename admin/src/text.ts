@@ -30,6 +30,7 @@ export const text = {
   kindNames: { topic_set: 'Bộ từ', grammar: 'Ngữ pháp', reading: 'Bài đọc' } satisfies Record<ContentKind, string>,
   newTopicSet: 'Tạo bộ từ mới',
   newGrammar: 'Tạo ghi chú ngữ pháp mới',
+  newReading: 'Tạo bài đọc mới',
   contentEmpty: 'Chưa có nội dung nào.',
   contentNoMatch: 'Không có nội dung nào khớp.',
   contentSearch: 'Tìm theo tiêu đề hoặc slug',
@@ -125,6 +126,10 @@ export const text = {
     conflict: 'Bản nháp vừa thay đổi. Tải lại để xem bản mới nhất.',
     edit: 'Mở trình soạn',
     unsupportedKind: 'Chưa hỗ trợ loại nội dung này.',
+  },
+  reading: {
+    editor: 'Trình soạn bài đọc',
+    noContent: 'Chưa có nội dung để xem trước.',
   },
   grammar: {
     examples: 'Ví dụ',

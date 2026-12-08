@@ -114,6 +114,9 @@ export function ContentListPage() {
         <Link to="/content/new?kind=grammar" className="text-accent-strong hover:underline">
           {text.newGrammar}
         </Link>
+        <Link to="/content/new?kind=reading" className="text-accent-strong hover:underline">
+          {text.newReading}
+        </Link>
       </div>
       {loadFailed && (
         <div className="mb-4 flex items-center gap-3">

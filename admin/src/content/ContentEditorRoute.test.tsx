@@ -57,9 +57,15 @@ describe('ContentEditorRoute', () => {
     expect(await screen.findByText('Không tìm thấy nội dung.')).toBeInTheDocument()
   })
 
-  it('has no editor for readings yet', async () => {
+  it('opens the reading editor for a reading', async () => {
     setup('/content/r1')
-    expect(await screen.findByText('Chưa có trình soạn cho loại nội dung này.')).toBeInTheDocument()
+    expect(await screen.findByText('Trình soạn bài đọc')).toBeInTheDocument()
+  })
+
+  it('creates a reading from /content/new?kind=reading, not a topic set', async () => {
+    setup('/content/new?kind=reading')
+    expect(await screen.findByText('Trình soạn bài đọc')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Slug')).not.toBeInTheDocument()
   })
 
   it('creates topic sets and grammar notes from /content/new', async () => {

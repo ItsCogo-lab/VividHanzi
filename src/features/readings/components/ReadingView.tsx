@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, use, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { HanziText } from '../../../components/ui/HanziText.tsx'
 import { t } from '../../../i18n/index.ts'
@@ -8,7 +8,7 @@ import { useDictionary, useDictionaryStore, useLoadText } from '../../dictionary
 import { getEntryPath } from '../../dictionary/entryPaths.ts'
 import { TONE_TEXT_CLASSES } from '../../dictionary/toneClasses.ts'
 import type { Hsk5Word } from '../../dictionary/types.ts'
-import { useSettings } from '../../settings/settingsContext.ts'
+import { SettingsContext } from '../../settings/settingsContext.ts'
 import { displayPinyin, getWordTones, groupWords, findSentenceWith, listSentences, readingText, sentenceText } from '../reading.ts'
 import type { Reading, ReadingSentence, ReadingWord } from '../types.ts'
 import { findWordEntry, getWordHskLevel } from '../wordEntry.ts'
@@ -41,8 +41,11 @@ const HSK_BG_CLASSES: Record<number, string> = {
  * the panel that stays on top, the sentence's translation and the word's
  * meaning, HSK level and characters, with a button to add it to the words
  * to learn.
+ *
+ * `preview` (the admin's): without that button and the dictionary link, which
+ * need the learner app's providers and routes.
  */
-export function ReadingView({ reading }: { reading: Reading }) {
+export function ReadingView({ reading, preview = false }: { reading: Reading; preview?: boolean }) {
   const [selected, setSelected] = useState<Selection>()
   const [showTranslation, setShowTranslation] = useState(true)
   const [allPinyin, setAllPinyin] = useState(false)
@@ -127,7 +130,13 @@ export function ReadingView({ reading }: { reading: Reading }) {
             <h2 className="mt-3 border-t border-line pt-3 text-xs font-medium tracking-wide text-ink-muted uppercase">
               {t('readings.wordMeaning')}
             </h2>
-            <WordDetails word={selectedWord} sentence={sentence} level={reading.level} hsk5Words={hsk5Words} />
+            <WordDetails
+              word={selectedWord}
+              sentence={sentence}
+              level={reading.level}
+              hsk5Words={hsk5Words}
+              preview={preview}
+            />
           </>
         )}
       </div>
@@ -289,15 +298,18 @@ function WordDetails({
   sentence,
   level: bookLevel,
   hsk5Words,
+  preview,
 }: {
   word: ReadingWord
   sentence: ReadingSentence | undefined
   level: number | undefined
   hsk5Words: readonly Hsk5Word[]
+  preview: boolean
 }) {
   const store = useDictionaryStore()
   const dictionary = useDictionary()
-  const { toneColors } = useSettings().settings
+  // Not useSettings(): the admin's preview has no SettingsProvider
+  const toneColors = use(SettingsContext)?.settings.toneColors ?? true
   const entry = findWordEntry(store.wordIndex, word)
   const level = getWordHskLevel(store.wordIndex, word, hsk5Words)
   const tones = getWordTones(word)
@@ -351,7 +363,7 @@ function WordDetails({
           })}
         </ul>
       )}
-      {entry && (
+      {entry && !preview && (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <LearnWordButton entry={entry} word={word} sentence={sentence} level={bookLevel} />
           <Link to={getEntryPath(entry)} className="text-accent-strong hover:underline">

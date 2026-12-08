@@ -144,3 +144,24 @@ describe('contentTitle for grammar', () => {
     expect(contentTitle('grammar', { ...note, word: '', title: { vi: '' } })).toBe('(chưa có tiêu đề)')
   })
 })
+
+describe('contentTitle for readings', () => {
+  const reading = {
+    title: { words: [{ text: '学习', pinyin: 'xué xí' }, { text: '。' }], translation: { vi: 'Học tập', en: 'Study' } },
+    level: null,
+    tags: [],
+    paragraphs: [],
+    questions: [],
+    vocabulary: [],
+  }
+
+  it('joins the title words and their Vietnamese translation', () => {
+    expect(contentTitle('reading', reading)).toBe('学习。 · Học tập')
+    expect(contentTitle('reading', { ...reading, title: { ...reading.title, translation: { vi: '' } } })).toBe('学习。')
+  })
+
+  it('has a placeholder for a broken reading', () => {
+    expect(contentTitle('reading', {})).toBe('(chưa có tiêu đề)')
+    expect(contentTitle('reading', { ...reading, title: { words: [], translation: { vi: '' } } })).toBe('(chưa có tiêu đề)')
+  })
+})
