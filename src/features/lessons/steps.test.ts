@@ -17,6 +17,7 @@ const items = new Map<string, StudyItem>(
     { kind: 'word', entry: { id, hanzi, pinyin, meanings: { en: [meaning] } } } as unknown as StudyItem,
   ]),
 )
+items.set('word:nomean', { kind: 'word', entry: { id: 'nomean', hanzi: '无', pinyin: 'wú', meanings: { en: [] } } } as unknown as StudyItem)
 const pool = [...items.values()]
 const ids = (n: number) => WORDS.slice(0, n).map(([id]) => `word:${id}` as StudyItemId)
 
@@ -40,15 +41,14 @@ const full: LessonContent = {
 const run = (lesson: LessonContent, canSpeak = true, seed = 1): LessonStep[] =>
   buildLessonSteps(lesson, {
     items: (id) => items.get(id),
-    grammar: (slug) => (slug === 'g1' ? note : undefined),
+    grammar: (slug) => (slug === 'g1' || slug === 'g2' ? note : undefined),
     pool,
     canSpeak,
     random: seededRandom(seed),
     meanings: dictionaryMeanings,
   })
 const kinds = (steps: LessonStep[]) => new Set(steps.map((s) => s.kind))
-const lessonTypes = (steps: LessonStep[]) =>
-  steps.flatMap((s) => (s.kind === 'lesson' ? [s.exercise.type] : s.kind === 'practice' ? [s.exercise.type] : []))
+const lessonTypes = (steps: LessonStep[]) => steps.flatMap((s) => (s.kind === 'lesson' || s.kind === 'practice' ? [s.exercise.type] : []))
 
 describe('buildLessonSteps', () => {
   it('is deterministic for the same seed', () => {
@@ -85,5 +85,27 @@ describe('buildLessonSteps', () => {
     const steps = run({ ...full, words: ['word:zzz' as StudyItemId, ...ids(2)] })
     expect(steps.filter((s) => s.kind === 'grammar')).toHaveLength(1)
     expect(steps.filter((s) => s.kind === 'intro')).toHaveLength(2)
+  })
+  it('keeps the writing step when exercises are cut', () => {
+    const steps = run({ ...full, words: ids(11) })
+    expect(steps).toHaveLength(15)
+    expect(kinds(steps)).toContain('writing')
+  })
+  it('falls back to listen-choice when the meaning drill cannot be built', () => {
+    const only = { ...full, words: ['word:nomean' as StudyItemId], grammar: [], sentences: [], dialogue: null, questions: [] }
+    expect(lessonTypes(run(only, true))).toEqual(['listen-choice'])
+    expect(lessonTypes(run(only, false))).toEqual([])
+  })
+  it('uses a different blank sentence for each grammar note', () => {
+    const steps = run({ ...full, words: ids(4), dialogue: null, grammar: ['g1', 'g2'], sentences: full.sentences.slice(0, 2).map((s) => ({ ...s, blank: 1 })) })
+    const blanks = steps.flatMap((s) => (s.kind === 'lesson' && s.exercise.type === 'fill-blank' ? [s.exercise.sentence] : []))
+    expect(blanks).toHaveLength(2)
+    expect(blanks[0]).not.toBe(blanks[1])
+  })
+  it('adds listen sentence-orders for at most 2 sentences', () => {
+    const steps = run({ ...full, words: ids(1), grammar: [], dialogue: null, questions: [] })
+    const orders = steps.flatMap((s) => (s.kind === 'lesson' && s.exercise.type === 'sentence-order' ? [s.exercise] : []))
+    expect(orders.filter((o) => o.listen)).toHaveLength(2)
+    expect(orders.filter((o) => !o.listen)).toHaveLength(3)
   })
 })

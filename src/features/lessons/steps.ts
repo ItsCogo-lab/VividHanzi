@@ -33,7 +33,7 @@ const MAX_LISTEN_ORDERS = 2
 const HAN = /\p{Script=Han}/u
 
 /** Intros are never dropped, then the dialogue, then grammar; exercises go last-first. */
-const PRIORITY: Record<LessonStep['kind'], number> = { intro: 0, dialogue: 1, grammar: 2, practice: 3, lesson: 3, writing: 3 }
+const PRIORITY: Record<LessonStep['kind'], number> = { intro: 0, dialogue: 1, grammar: 2, writing: 3, practice: 4, lesson: 4 }
 
 export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): LessonStep[] {
   const { pool, canSpeak, random, meanings } = deps
