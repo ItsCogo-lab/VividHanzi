@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { getUiLocale } from '../../i18n/index.ts'
 import { getBrowserStorage, type KeyValueStorage } from '../../lib/storage.ts'
+import { loadSettings } from '../settings/settings.ts'
 import { observeStorage } from '../sync/observeStorage.ts'
 import { isSyncedKey } from '../sync/snapshot.ts'
 import { syncUserData } from '../sync/sync.ts'
@@ -62,7 +64,14 @@ export function AccountProvider({ children, storage, config = DEFAULT_CONFIG }: 
           storage: baseStorage,
           changeCount: () => changes.current,
         })
-        if (localChanged) setDataVersion((version) => version + 1)
+        if (localChanged) {
+          // The UI language is fixed at startup: one that arrived through sync needs a reload to apply
+          if (loadSettings(baseStorage).uiLanguage !== getUiLocale()) {
+            window.location.reload()
+            return
+          }
+          setDataVersion((version) => version + 1)
+        }
         setSyncStatus('synced')
       } while (runAgain.current)
     } catch (error) {

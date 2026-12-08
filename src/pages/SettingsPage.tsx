@@ -291,7 +291,8 @@ function ResetProgress() {
   )
 }
 
-const MEANING_LANGUAGE_OPTIONS = [
+/** Shared by the interface language and the meaning language. */
+const LANGUAGE_OPTIONS = [
   { value: 'vi', label: 'Tiếng Việt' },
   { value: 'en', label: 'English' },
 ] as const
@@ -302,7 +303,7 @@ function UiLanguageSetting() {
     <fieldset>
       <legend className="mb-2 text-ink-muted">{t('settings.uiLanguage')}</legend>
       <div className="flex flex-wrap gap-2">
-        {MEANING_LANGUAGE_OPTIONS.map(({ value, label }) => (
+        {LANGUAGE_OPTIONS.map(({ value, label }) => (
           <label key={value} className={SEGMENTED_OPTION_CLASSES}>
             <input
               type="radio"
@@ -329,7 +330,7 @@ function MeaningLanguageSetting() {
     <fieldset>
       <legend className="mb-2 text-ink-muted">{t('settings.meaningLanguage')}</legend>
       <div className="flex flex-wrap gap-2">
-        {MEANING_LANGUAGE_OPTIONS.map(({ value, label }) => (
+        {LANGUAGE_OPTIONS.map(({ value, label }) => (
           <label key={value} className={SEGMENTED_OPTION_CLASSES}>
             <input
               type="radio"
