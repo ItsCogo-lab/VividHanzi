@@ -29,6 +29,7 @@ function setup(path: string) {
           row('c1', 'topic_set', 'food', { name: { vi: 'Đồ ăn' }, description: { vi: '' }, icon: '', itemIds: [], meanings: {} }),
           row('g1', 'grammar', 'le', { word: '了', pinyin: 'le', title: { vi: 'Trợ từ 了' }, pattern: '', explanation: { vi: '' }, examples: [] }),
           row('r1', 'reading', 'story', { title: { words: [], translation: { vi: '' } }, paragraphs: [] }),
+          row('k1', 'course', 'hsk1', { title: { vi: 'Khoá một' }, description: { vi: '' }, level: null, chapters: [] }),
         ],
         content_published: [],
         content_revisions: [],
@@ -62,6 +63,11 @@ describe('ContentEditorRoute', () => {
     expect(await screen.findByLabelText('Văn bản tiếng Trung')).toBeInTheDocument()
   })
 
+  it('opens the course editor for a course', async () => {
+    setup('/content/k1')
+    expect(await screen.findByLabelText('Tên khoá học (tiếng Việt)')).toHaveValue('Khoá một')
+  })
+
   it('creates a reading from /content/new?kind=reading, not a topic set', async () => {
     setup('/content/new?kind=reading')
     expect(await screen.findByText('Bài đọc mới')).toBeInTheDocument()
@@ -73,6 +79,11 @@ describe('ContentEditorRoute', () => {
     setup('/content/new?kind=grammar')
     expect(await screen.findByText('Ghi chú ngữ pháp mới')).toBeInTheDocument()
     expect(screen.getByLabelText('Slug')).toBeInTheDocument()
+  })
+
+  it('creates a course from /content/new?kind=course', async () => {
+    setup('/content/new?kind=course')
+    expect(await screen.findByRole('heading', { name: 'Khoá học mới' })).toBeInTheDocument()
   })
 
   it('creates a topic set when no kind is given', async () => {

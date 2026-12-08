@@ -44,6 +44,7 @@ describe('ContentListPage', () => {
     expect(screen.getByRole('link', { name: text.newTopicSet })).toHaveAttribute('href', '/content/new?kind=topic_set')
     expect(screen.getByRole('link', { name: 'Tạo ghi chú ngữ pháp mới' })).toHaveAttribute('href', '/content/new?kind=grammar')
     expect(screen.getByRole('link', { name: 'Tạo bài đọc mới' })).toHaveAttribute('href', '/content/new?kind=reading')
+    expect(screen.getByRole('link', { name: 'Khoá học mới' })).toHaveAttribute('href', '/content/new?kind=course')
   })
 
   it('shows teachers the Nội dung nav item', async () => {

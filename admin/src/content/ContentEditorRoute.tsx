@@ -5,6 +5,7 @@ import type { ContentKind } from '../../../src/features/content/types.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { text } from '../text.ts'
 import { getContentKind } from './contentApi.ts'
+import { CourseEditorPage, NewCoursePage } from './course/CourseEditorPage.tsx'
 import { GrammarEditorPage, NewGrammarPage } from './grammar/GrammarEditorPage.tsx'
 import { NewReadingPage, ReadingEditorPage } from './reading/ReadingEditorPage.tsx'
 import { NewTopicSetPage, TopicSetEditorPage } from './topicSet/TopicSetEditorPage.tsx'
@@ -21,6 +22,7 @@ export function ContentEditorRoute() {
   if (id === undefined) {
     const kind = params.get('kind')
     if (kind === 'reading') return <NewReadingPage />
+    if (kind === 'course') return <NewCoursePage />
     return kind === 'grammar' ? <NewGrammarPage /> : <NewTopicSetPage />
   }
   // A new key per id: never show the editor of the previous item's kind
@@ -80,6 +82,8 @@ function ExistingContentEditor({ id }: { id: string }) {
           return <GrammarEditorPage />
         case 'reading':
           return <ReadingEditorPage />
+        case 'course':
+          return <CourseEditorPage />
       }
   }
 }

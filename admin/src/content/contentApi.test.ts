@@ -165,3 +165,14 @@ describe('contentTitle for readings', () => {
     expect(contentTitle('reading', { ...reading, title: { words: [], translation: { vi: '' } } })).toBe('(chưa có tiêu đề)')
   })
 })
+
+describe('contentTitle for course', () => {
+  it('shows the Vietnamese title', () => {
+    expect(contentTitle('course', { title: { vi: 'HSK 1' }, description: { vi: '' }, level: null, chapters: [] })).toBe('HSK 1')
+  })
+
+  it('falls back when blank or unreadable', () => {
+    expect(contentTitle('course', { title: { vi: ' ' }, chapters: [] })).toBe('(chưa có tiêu đề)')
+    expect(contentTitle('course', null)).toBe('(chưa có tiêu đề)')
+  })
+})

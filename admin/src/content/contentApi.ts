@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { parseCourseContent } from '../../../src/features/content/course.ts'
 import { parseGrammarContent } from '../../../src/features/content/grammar.ts'
 import { parseReadingContent } from '../../../src/features/content/reading.ts'
 import { parseLocalizedText, pickLocalized } from '../../../src/features/content/localized.ts'
@@ -248,6 +249,10 @@ export function contentTitle(kind: ContentKind, draft: unknown): string {
         .join(' · ')
       if (title !== '') return title
     }
+  }
+  if (kind === 'course') {
+    const title = parseCourseContent(draft)?.title.vi.trim()
+    if (title) return title
   }
   return NO_TITLE
 }

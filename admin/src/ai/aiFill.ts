@@ -1,8 +1,10 @@
 import type { GrammarContent, GrammarContentExample } from '../../../src/features/content/grammar.ts'
 import type { StudyItemId } from '../../../src/features/dictionary/studyItem.ts'
+import type { CourseContent, LessonContent } from '../../../src/features/content/course.ts'
 import type { ReadingContent, ReadingContentSentence } from '../../../src/features/content/reading.ts'
 import type { TopicSetContent } from '../../../src/features/content/topicSet.ts'
 import { LIMITS, type AiFillItem } from '../../../supabase/functions/ai-fill/request.ts'
+import { ordered } from '../content/course/LessonEditor.tsx'
 import { getSentence, meaningWith, setWord, updateSentence, type SentenceKey } from '../content/reading/readingEdits.ts'
 
 export type AiFillResult = { id: string; vi: string }
@@ -161,4 +163,66 @@ export function applyGrammarFill(state: GrammarFillState, results: AiFillResult[
     return true
   })
   return { state: { fields, examples }, filled }
+}
+
+const sentenceText = (words: { text: string }[]) => words.map((w) => w.text).join('')
+
+/** Blank word meanings, sentence translations and dialogue cells; ids start with `L<lessonId>:`. */
+export function courseBlanks(course: CourseContent, hanziOf: (id: StudyItemId) => string | undefined): AiFillItem[] {
+  const items: AiFillItem[] = []
+  for (const lesson of course.chapters.flatMap((c) => c.lessons)) {
+    for (const id of lesson.words) {
+      const zh = hanziOf(id)
+      if (zh && zh.length <= LIMITS.zh && isBlank(lesson.meanings?.[id]?.vi)) items.push({ id: `L${lesson.id}:w:${id}`, zh })
+    }
+    lesson.sentences.forEach((sentence, i) => {
+      const zh = sentenceText(sentence.words)
+      if (zh.trim() !== '' && zh.length <= LIMITS.zh && isBlank(sentence.translation.vi)) items.push({ id: `L${lesson.id}:s${i}`, zh })
+    })
+    if (lesson.dialogue) items.push(...readingBlanks(lesson.dialogue).map((item) => ({ ...item, id: `L${lesson.id}:d:${item.id}` })))
+  }
+  return items
+}
+
+export function applyCourseFill(course: CourseContent, results: AiFillResult[]): { content: CourseContent; filled: number } {
+  let next = course
+  const edit = (lessonId: string, change: (lesson: LessonContent) => LessonContent | null) => {
+    let done = false
+    next = {
+      ...next,
+      chapters: next.chapters.map((c) => ({
+        ...c,
+        lessons: c.lessons.map((l) => {
+          const changed = l.id === lessonId ? change(l) : null
+          if (!changed) return l
+          done = true
+          return ordered(changed)
+        }),
+      })),
+    }
+    return done
+  }
+  const filled = applyEach(results, (id, vi) => {
+    const lesson = next.chapters.flatMap((c) => c.lessons).find((l) => id.startsWith(`L${l.id}:`))
+    if (!lesson) return false
+    const rest = id.slice(lesson.id.length + 2)
+    if (rest.startsWith('w:')) {
+      const itemId = rest.slice(2) as StudyItemId
+      if (!lesson.words.includes(itemId) || !isBlank(lesson.meanings?.[itemId]?.vi)) return false
+      return edit(lesson.id, (l) => ({ ...l, meanings: { ...l.meanings, [itemId]: { ...l.meanings?.[itemId], vi } } }))
+    }
+    if (rest.startsWith('d:')) {
+      if (!lesson.dialogue) return false
+      const result = applyReadingFill(lesson.dialogue, [{ id: rest.slice(2), vi }])
+      return result.filled > 0 && edit(lesson.id, (l) => ({ ...l, dialogue: result.content }))
+    }
+    const index = /^s(\d+)$/.exec(rest) ? Number(rest.slice(1)) : -1
+    const sentence = lesson.sentences[index]
+    if (!sentence || !isBlank(sentence.translation.vi)) return false
+    return edit(lesson.id, (l) => ({
+      ...l,
+      sentences: l.sentences.map((s, i) => (i === index ? { ...s, translation: { ...s.translation, vi } } : s)),
+    }))
+  })
+  return { content: next, filled }
 }

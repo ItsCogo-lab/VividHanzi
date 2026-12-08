@@ -1,0 +1,158 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { createFakeSupabase, type FakeCall } from '../../test/fakeSupabase.ts'
+import { renderAdmin } from '../../test/renderAdmin.tsx'
+
+const lesson = {
+  id: 'l1',
+  title: { vi: 'Bài một' },
+  words: [] as string[],
+  grammar: [] as string[],
+  sentences: [] as unknown[],
+  dialogue: null,
+  questions: [] as unknown[],
+}
+const draft = {
+  title: { vi: 'Khoá' },
+  description: { vi: '' },
+  level: 1,
+  chapters: [{ id: 'ch1', title: { vi: 'Chương' }, lessons: [lesson] }],
+}
+const row = {
+  id: 'c1',
+  kind: 'course',
+  slug: 'hsk1',
+  draft: draft as Record<string, unknown>,
+  status: 'draft',
+  review_note: null,
+  source: '',
+  source_confirmed: false,
+  author_id: 'me',
+  updated_by: 'me',
+  created_at: '2026-12-01T00:00:00.000001+00:00',
+  updated_at: '2026-12-05T10:00:00.123456+00:00',
+}
+
+async function open(listError = false) {
+  const tableErrors: Record<string, { code: string; message: string }> = {}
+  const user = userEvent.setup()
+  const fake = createFakeSupabase({
+    session: { userId: 'me', email: 'me@example.com' },
+    role: 'teacher',
+    tables: { content: [row], content_published: [], content_revisions: [] },
+    tableErrors,
+    rpc: {
+      save_content: (args) => ({
+        data: { ...row, draft: (args as { p_draft: unknown }).p_draft },
+      }),
+    },
+  })
+  renderAdmin('/content/c1', fake)
+  const lessonButton = await screen.findByRole('button', { name: 'Bài một' })
+  if (listError) tableErrors.content = { code: 'X', message: 'down' }
+  await user.click(lessonButton)
+  return { user, fake }
+}
+
+async function saved(user: ReturnType<typeof userEvent.setup>, fake: { calls: FakeCall[] }) {
+  await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+  await waitFor(() => expect(fake.calls.some((c) => c.type === 'rpc' && c.name === 'save_content')).toBe(true))
+  const call = fake.calls.find((c) => c.type === 'rpc' && c.name === 'save_content')!
+  const d = (call.args as { p_draft: typeof draft }).p_draft
+  return d.chapters[0]!.lessons[0] as Record<string, any>
+}
+
+describe('LessonEditor', () => {
+  it('adds a word and its meaning', async () => {
+    const { user, fake } = await open()
+    await user.type(await screen.findByRole('searchbox', { name: 'Tìm từ' }), '水')
+    const results = await screen.findByRole('list', {
+      name: 'Kết quả tìm kiếm',
+    })
+    await user.click((await within(results).findAllByRole('button', { name: /^Thêm 水 / }))[0]!)
+    await user.type(await screen.findByLabelText(/^Nghĩa tiếng Việt: /), 'nước')
+    const saved1 = await saved(user, fake)
+    expect(saved1.words).toHaveLength(1)
+    expect(Object.values(saved1.meanings)).toEqual([{ vi: 'nước' }])
+    expect(Object.keys(saved1)).toEqual(['id', 'title', 'words', 'meanings', 'grammar', 'sentences', 'dialogue', 'questions'])
+  })
+
+  it('drafts a sentence with pinyin and sets its blank', async () => {
+    const { user, fake } = await open()
+    const add = screen.getByRole('button', { name: 'Thêm câu' })
+    expect(add).toBeDisabled()
+    await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '我喝水。')
+    await waitFor(() => expect(add).toBeEnabled())
+    await user.click(add)
+    await user.selectOptions(await screen.findByLabelText('Ô trống câu 1'), '水')
+    const l = await saved(user, fake)
+    expect(l.sentences[0].words).toContainEqual({ text: '水', pinyin: 'shuǐ' })
+    expect(l.sentences[0].blank).toBe(l.sentences[0].words.findIndex((w: { text: string }) => w.text === '水'))
+  })
+
+  it('offers only Han-only words as the blank', async () => {
+    const { user } = await open()
+    await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '我有3个苹果。')
+    const add = screen.getByRole('button', { name: 'Thêm câu' })
+    await waitFor(() => expect(add).toBeEnabled())
+    await user.click(add)
+    const options = within(await screen.findByLabelText('Ô trống câu 1')).getAllByRole('option')
+    expect(options.length).toBeGreaterThan(1)
+    for (const option of options.slice(1)) expect(option.textContent).toMatch(/^\p{Script=Han}+$/u)
+  })
+
+  it('does not hand the open word panel of a deleted sentence to the next one', async () => {
+    const { user } = await open()
+    await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '你好。{Enter}我好。')
+    const add = screen.getByRole('button', { name: 'Thêm câu' })
+    await waitFor(() => expect(add).toBeEnabled())
+    await user.click(add)
+    await user.click(within((await screen.findAllByRole('group', { name: 'Các từ' }))[0]!).getAllByRole('button')[0]!)
+    expect(screen.getAllByLabelText('Pinyin')).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Xoá câu mẫu 1' }))
+    expect(screen.queryByLabelText('Pinyin')).not.toBeInTheDocument()
+  })
+
+  it('drafts a dialogue with no questions, and removes it', async () => {
+    const { user, fake } = await open()
+    await user.click(screen.getByRole('button', { name: 'Thêm hội thoại' }))
+    await user.type(screen.getByLabelText('Văn bản tiếng Trung'), '小王：你去哪儿？')
+    await user.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
+    await screen.findByRole('button', { name: 'Bỏ người nói' })
+    const l = await saved(user, fake)
+    expect(l.dialogue.questions).toEqual([])
+    expect(l.dialogue.paragraphs).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Xoá hội thoại' }))
+    expect(screen.queryByLabelText('Văn bản tiếng Trung')).not.toBeInTheDocument()
+  })
+
+  it('adds a question and picks the second option', async () => {
+    const { user, fake } = await open()
+    await user.click(screen.getByRole('button', { name: 'Thêm câu hỏi' }))
+    await user.type(screen.getByLabelText('Câu hỏi 1 (tiếng Việt)'), 'Ai?')
+    await user.type(screen.getByLabelText('Câu hỏi 1 đáp án 1 (tiếng Việt)'), 'A')
+    await user.type(screen.getByLabelText('Câu hỏi 1 đáp án 2 (tiếng Việt)'), 'B')
+    await user.click(screen.getByLabelText('Câu hỏi 1: chọn đáp án 2 là đúng'))
+    const l = await saved(user, fake)
+    expect(l.questions).toEqual([{ prompt: { vi: 'Ai?' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 1 }])
+  })
+
+  it('warns about an unknown grammar slug only', async () => {
+    const { user } = await open()
+    await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'de-possession, khong-co')
+    expect(screen.getByText('Chưa có ghi chú ngữ pháp: khong-co')).toBeInTheDocument()
+  })
+
+  it('shows an invalid grammar slug as an error', async () => {
+    const { user } = await open()
+    await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'Ba ba')
+    expect(screen.getByRole('alert')).toHaveTextContent('Slug không hợp lệ')
+    expect(screen.getByRole('alert')).toHaveTextContent('Ba ba')
+  })
+
+  it('still opens when the grammar list fails to load', async () => {
+    await open(true)
+    expect(screen.getByLabelText(/^Ghi chú ngữ pháp/)).toBeInTheDocument()
+  })
+})

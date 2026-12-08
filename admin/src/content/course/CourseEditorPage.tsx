@@ -1,0 +1,360 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { Button } from '../../../../src/components/ui/Button.tsx'
+import { PageHeader } from '../../../../src/components/ui/PageHeader.tsx'
+import { emptyCourse, parseCourseContent, type CourseContent } from '../../../../src/features/content/course.ts'
+import { useDictionary, useLoadItems } from '../../../../src/features/dictionary/dictionaryContext.ts'
+import { getStudyItem } from '../../../../src/features/dictionary/studyItem.ts'
+import { isValidSlug } from '../../../../src/features/content/localized.ts'
+import { useAdminAuth } from '../../auth/adminAuthContext.ts'
+import { AdminApiError } from '../../lib/apiError.ts'
+import { text } from '../../text.ts'
+import { toFailure, type Failure } from '../contentFailure.ts'
+import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
+import { courseKind } from '../kinds.tsx'
+import { SourceFields } from '../SourceFields.tsx'
+import { StatusBadge } from '../StatusBadge.tsx'
+import { AiFillButton } from '../../ai/AiFillButton.tsx'
+import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
+import { LessonPreview } from './LessonPreview.tsx'
+import { CoursePreview } from './CoursePreview.tsx'
+import { LessonEditor } from './LessonEditor.tsx'
+import { CourseTree } from './CourseTree.tsx'
+import { publishedLessonIds, updateLesson } from './courseEdits.ts'
+
+const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
+
+/** `/content/new?kind=course`: picks the slug and creates an empty course draft. */
+export function NewCoursePage() {
+  const auth = useAdminAuth()
+  const navigate = useNavigate()
+  const id = useId()
+  const [slug, setSlug] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+
+  if (auth.status !== 'ready') return null
+  const client = auth.client
+  const invalid = slug !== '' && !isValidSlug(slug)
+
+  const create = async () => {
+    setBusy(true)
+    setFailure(null)
+    try {
+      const row = await createContent(client, 'course', slug, emptyCourse(), '')
+      navigate(`/content/${row.id}`)
+    } catch (error) {
+      setFailure(error instanceof AdminApiError && error.kind === 'duplicate' ? text.topicSet.slugTaken : text.error)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <PageHeader title={text.newCourse} />
+      <form
+        className="flex max-w-md flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void create()
+        }}
+      >
+        <label htmlFor={`${id}-slug`} className="font-medium">
+          {text.topicSet.slug}
+        </label>
+        <input
+          id={`${id}-slug`}
+          value={slug}
+          onChange={(event) => setSlug(event.target.value)}
+          aria-invalid={invalid}
+          aria-describedby={`${id}-slug-hint`}
+          autoComplete="off"
+          className={inputClasses}
+        />
+        <p id={`${id}-slug-hint`} className={`text-sm ${invalid ? 'text-danger' : 'text-ink-muted'}`}>
+          {invalid ? text.topicSet.slugInvalid : text.topicSet.slugHint}
+        </p>
+        {failure && (
+          <p role="alert" className="text-danger">
+            {failure}
+          </p>
+        )}
+        <div className="flex items-center gap-3">
+          <Button type="submit" variant="primary" disabled={busy || !isValidSlug(slug)}>
+            {text.topicSet.create}
+          </Button>
+          <Link to="/content" className="text-accent-strong hover:underline">
+            {text.topicSet.back}
+          </Link>
+        </div>
+      </form>
+    </>
+  )
+}
+
+type Loaded =
+  | { state: 'loading' }
+  | { state: 'error' }
+  | { state: 'missing' }
+  | { state: 'ready'; row: ContentRow; published: CourseContent | null }
+
+/** `/content/:id` for a course: loads the row and opens the editor. */
+export function CourseEditorPage() {
+  const auth = useAdminAuth()
+  const { id = '' } = useParams()
+  const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
+  const [loadCount, setLoadCount] = useState(0)
+  const client = auth.status === 'ready' ? auth.client : null
+
+  useEffect(() => {
+    if (!client) return
+    let cancelled = false
+    getContent(client, id).then(
+      (result) =>
+        !cancelled &&
+        setLoaded(
+          result
+            ? { state: 'ready', row: result.row, published: result.published ? parseCourseContent(result.published.data) : null }
+            : { state: 'missing' },
+        ),
+      () => !cancelled && setLoaded({ state: 'error' }),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [client, id, loadCount])
+
+  if (!client) return null
+  const reload = () => {
+    setLoaded({ state: 'loading' })
+    setLoadCount((n) => n + 1)
+  }
+
+  switch (loaded.state) {
+    case 'loading':
+      return (
+        <p role="status" className="text-ink-muted">
+          {text.loading}
+        </p>
+      )
+    case 'error':
+      return (
+        <div className="flex items-center gap-3">
+          <p role="alert" className="text-danger">
+            {text.topicSet.loadError}
+          </p>
+          <Button onClick={reload}>{text.retry}</Button>
+        </div>
+      )
+    case 'missing':
+      return <p className="text-ink-muted">{text.topicSet.notFound}</p>
+    case 'ready':
+      if (loaded.row.kind !== 'course') return <p className="text-ink-muted">{text.topicSet.unsupportedKind}</p>
+      // Never open a malformed draft as an empty course: saving would overwrite it
+      if (parseCourseContent(loaded.row.draft) === null) {
+        return (
+          <p role="alert" className="text-danger">
+            {text.course.unreadableDraft}
+          </p>
+        )
+      }
+      return (
+        <CourseEditor
+          key={`${loadCount}-${loaded.row.updatedAt}`}
+          client={client}
+          initialRow={loaded.row}
+          published={loaded.published}
+          canReview={auth.status === 'ready' && auth.role === 'admin'}
+          onReload={reload}
+        />
+      )
+  }
+}
+
+type CourseEditorProps = {
+  client: SupabaseClient
+  initialRow: ContentRow
+  published: CourseContent | null
+  canReview: boolean
+  onReload: () => void
+}
+
+function CourseEditor({ client, initialRow, published, canReview, onReload }: CourseEditorProps) {
+  const id = useId()
+  const dictionary = useDictionary()
+  const [row, setRow] = useState(initialRow)
+  const [content, setContent] = useState<CourseContent>(() => parseCourseContent(initialRow.draft) ?? emptyCourse())
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [source, setSource] = useState(initialRow.source)
+  const [sourceConfirmed, setSourceConfirmed] = useState(initialRow.sourceConfirmed)
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<Failure | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const publishedIds = publishedLessonIds(published)
+  // Validation needs the dictionary items the draft uses
+  const entries = useLoadItems(courseKind.itemIds(content))
+  // Until the entries are in, a word is not missing yet: no false "not in the dictionary" errors
+  const { errors } = courseKind.validate(content, (itemId) => entries !== 'ready' || getStudyItem(dictionary, itemId) !== undefined)
+  const canSubmit = !busy && entries === 'ready' && errors.length === 0 && sourceConfirmed && source.trim() !== ''
+  const selected = content.chapters.flatMap((c) => c.lessons).find((l) => l.id === selectedId)
+
+  const latest = useRef(content)
+  useEffect(() => {
+    latest.current = content
+  })
+  // Applied to the content as it is when the reply arrives, so text typed meanwhile survives
+  const applyAiFill = (results: { id: string; vi: string }[]) => {
+    const { filled } = applyCourseFill(latest.current, results)
+    setContent((current) => applyCourseFill(current, results).content)
+    return filled
+  }
+
+  const run = async (submit: boolean) => {
+    setBusy(true)
+    setFailure(null)
+    setNotice(null)
+    try {
+      let next = await saveContent(client, row, content, source, sourceConfirmed)
+      setRow(next)
+      if (submit) {
+        next = await submitContent(client, next)
+        setRow(next)
+      }
+      setNotice(submit ? text.topicSet.submitted : text.topicSet.saved)
+    } catch (error) {
+      setFailure(toFailure(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const setLocalized = (key: 'title' | 'description', language: 'vi' | 'en', value: string) => {
+    const current = content[key]
+    const vi = language === 'vi' ? value : current.vi
+    const en = language === 'en' ? value : current.en
+    setContent({ ...content, [key]: { vi, ...(en && { en }) } })
+  }
+
+  const field = (key: string, label: string, value: string, onValue: (value: string) => void) => (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={`${id}-${key}`} className="font-medium">
+        {label}
+      </label>
+      <input id={`${id}-${key}`} value={value} onChange={(event) => onValue(event.target.value)} className={inputClasses} />
+    </div>
+  )
+
+  return (
+    <>
+      <PageHeader title={contentTitle(row.kind, content)} />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <StatusBadge status={row.status} />
+        <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
+        <AiFillButton
+          kind="reading"
+          blanks={courseBlanks(content, (itemId) => {
+            const item = getStudyItem(dictionary, itemId)
+            return item?.entry.hanzi
+          })}
+          onResults={applyAiFill}
+        />
+        {canReview && (
+          <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
+            {text.topicSet.review}
+          </Link>
+        )}
+        <Link to="/content" className={`${canReview ? '' : 'ml-auto '}text-accent-strong hover:underline`}>
+          {text.topicSet.back}
+        </Link>
+      </div>
+      {row.status === 'changes_requested' && row.reviewNote && (
+        <p className="mb-4 rounded-xl border border-line bg-paper p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
+      )}
+      {failure?.kind === 'conflict' && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-danger">
+            {text.topicSet.conflict}
+          </p>
+          <Button onClick={onReload}>{text.topicSet.reload}</Button>
+        </div>
+      )}
+      {failure?.kind === 'message' && (
+        <p role="alert" className="mb-4 text-danger">
+          {failure.message}
+        </p>
+      )}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}
+            {field('title-en', text.course.titleEn, content.title.en ?? '', (v) => setLocalized('title', 'en', v))}
+            {field('desc-vi', text.course.descriptionVi, content.description.vi, (v) => setLocalized('description', 'vi', v))}
+            {field('desc-en', text.course.descriptionEn, content.description.en ?? '', (v) => setLocalized('description', 'en', v))}
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-level`} className="font-medium">
+                {text.course.levelLabel}
+              </label>
+              <select
+                id={`${id}-level`}
+                value={content.level ?? ''}
+                onChange={(event) => setContent({ ...content, level: event.target.value === '' ? null : Number(event.target.value) })}
+                className={inputClasses}
+              >
+                <option value="">{text.course.noLevel}</option>
+                {[1, 2, 3, 4, 5, 6].map((level) => (
+                  <option key={level} value={level}>
+                    {text.course.level(level)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <CourseTree
+            course={content}
+            selectedId={selectedId}
+            publishedIds={publishedIds}
+            onChange={setContent}
+            onSelect={setSelectedId}
+          />
+          {selected && <LessonPreview key={selected.id} lesson={selected} />}
+          {selected && (
+            <LessonEditor key={selected.id} lesson={selected} client={client} onChange={(update) =>
+                setContent((current) => {
+                  const lesson = current.chapters.flatMap((c) => c.lessons).find((l) => l.id === selected.id)
+                  return lesson ? updateLesson(current, update(lesson)) : current
+                })
+              } />
+          )}
+          <SourceFields
+            source={source}
+            confirmed={sourceConfirmed}
+            onSourceChange={setSource}
+            onConfirmedChange={setSourceConfirmed}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
+              {text.topicSet.save}
+            </Button>
+            <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
+              {text.topicSet.submit}
+            </Button>
+            {notice && (
+              <p role="status" className="text-ink-muted">
+                {notice}
+              </p>
+            )}
+          </div>
+        </div>
+        <aside>
+          <CoursePreview slug={row.slug} content={content} errors={errors} />
+          {entries === 'error' && (
+            <p role="alert" className="mt-4 text-danger">
+              {text.topicSet.entriesUnavailable}
+            </p>
+          )}
+        </aside>
+      </div>
+    </>
+  )
+}
