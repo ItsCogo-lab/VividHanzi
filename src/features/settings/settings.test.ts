@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { memoryStorage } from '../../test/memoryStorage.ts'
 import { EXERCISE_TYPES } from '../practice/exerciseDefinitions.ts'
 import { DEFAULT_SETTINGS, defaultMeaningLanguage, isSessionSize, loadSettings, saveSettings } from './settings.ts'
@@ -66,5 +66,14 @@ describe('meaning language', () => {
     const saved = (value: string) => memoryStorage({ 'hanzivocab.settings': JSON.stringify({ version: 1, meaningLanguage: value }) })
     expect(loadSettings(saved('en'), ['vi']).meaningLanguage).toBe('en')
     expect(loadSettings(saved('fr'), ['vi']).meaningLanguage).toBe('vi')
+  })
+
+  it('reads the browser language when navigator.languages is missing', () => {
+    vi.stubGlobal('navigator', { language: 'vi-VN' })
+    try {
+      expect(loadSettings(memoryStorage()).meaningLanguage).toBe('vi')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

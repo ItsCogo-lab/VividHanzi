@@ -501,6 +501,7 @@ function LearnPractice({ set }: { set: StudySet }) {
         }}
         onExcluded={(item) => setItemExcluded(getStudyItemId(item), true)}
         renderExtra={customSet && ((item) => <CustomNotesView set={customSet} item={item} />)}
+        extraShowsNotes={customSet !== undefined}
         summaryActions={
           <>
             <ButtonLink to={getSetSessionPath(set, 'study')} variant="secondary">

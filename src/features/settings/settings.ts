@@ -89,7 +89,7 @@ export function defaultMeaningLanguage(languages: readonly string[]): MeaningLan
 
 function browserLanguages(): readonly string[] {
   if (typeof navigator === 'undefined') return []
-  if (navigator.languages.length > 0) return navigator.languages
+  if (navigator.languages?.length > 0) return navigator.languages
   return navigator.language ? [navigator.language] : []
 }
 

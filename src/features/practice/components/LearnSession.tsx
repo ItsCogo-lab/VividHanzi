@@ -30,6 +30,8 @@ type LearnSessionProps = {
   summaryActions: ReactNode
   /** Extra content below the entry, e.g. the user's notes in a custom set. */
   renderExtra?: (item: StudyItem) => ReactNode
+  /** `renderExtra` already shows the learner's notes: a note is not repeated as the set meaning. */
+  extraShowsNotes?: boolean
 }
 
 /**
@@ -48,6 +50,7 @@ export function LearnSession({
   onExcluded,
   summaryActions,
   renderExtra,
+  extraShowsNotes = false,
 }: LearnSessionProps) {
   const { progress, restoreProgress } = useProgress()
   const meanings = useMeaning()
@@ -125,7 +128,7 @@ export function LearnSession({
             item={item}
             dictionary={dictionary}
             opener={{ onOpen: lookUp }}
-            setMeaning={setMeaningOf(item, meanings)}
+            setMeaning={extraShowsNotes && meanings(item).lang === 'note' ? undefined : setMeaningOf(item, meanings)}
           />
           {renderExtra?.(item)}
           <LearnActions onChoice={next} />
