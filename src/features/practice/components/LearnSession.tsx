@@ -120,7 +120,13 @@ export function LearnSession({
             {t(item.kind === 'word' ? 'learn.newWord' : 'learn.newCharacter')}
           </p>
           {/* key: each item starts with its entry scrolled to the top */}
-          <EntryDetails key={getStudyItemId(item)} item={item} dictionary={dictionary} opener={{ onOpen: lookUp }} />
+          <EntryDetails
+            key={getStudyItemId(item)}
+            item={item}
+            dictionary={dictionary}
+            opener={{ onOpen: lookUp }}
+            setMeaning={setMeaningOf(item, meanings)}
+          />
           {renderExtra?.(item)}
           <LearnActions onChoice={next} />
         </>

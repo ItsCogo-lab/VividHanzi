@@ -9,6 +9,7 @@ import { buildMeaningIndex, createMeaningResolver, type MeaningResolver } from '
  * restart), so changing the language later never alters a session in
  * progress; the next session uses the new one.
  */
+// Call the returned function only when a session is created (initializer or event handler), never during render for display.
 export function useMeaningResolverFactory(setId: string | null): () => MeaningResolver {
   const studySets = useStudySets()
   const { meaningLanguage } = useSettings().settings

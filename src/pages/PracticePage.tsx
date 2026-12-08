@@ -39,6 +39,19 @@ import { NotFoundPage } from './NotFoundPage.tsx'
 
 let nextSessionId = 0
 
+/** Sessions that build on mount wait for published content, so they don't fix dictionary meanings for good. */
+function WaitForContent({ children }: { children: ReactNode }) {
+  const { status } = usePublishedContent()
+  if (status !== 'ready') {
+    return (
+      <p role="status" className="text-ink-muted">
+        {t('dictionary.loadingEntries')}
+      </p>
+    )
+  }
+  return children
+}
+
 /**
  * A session with the Settings exercise types. With writing alone, the items
  * of the pool that can be written (none if nothing is known well enough to
@@ -106,7 +119,9 @@ export function PracticePage() {
       {/* A custom set can have non-HSK words: the session starts once they are loaded */}
       <LoadEntries itemIds={set.itemIds}>
         {mode === 'learn' ? (
-          <LearnPractice key={`${set.id}:learn`} set={set} />
+          <WaitForContent>
+            <LearnPractice key={`${set.id}:learn`} set={set} />
+          </WaitForContent>
         ) : (
           <StudyPractice key={`${set.id}:study:${reviewAll}`} set={set} reviewAll={reviewAll} />
         )}
@@ -177,9 +192,11 @@ function TypePractice({ definition }: { definition: ExerciseDefinition }) {
     <>
       <PageHeader title={t('practice.typeTitle', { type: name })} description={t('practice.typeDescription')} />
       {/* A custom set item can be non-HSK: its entry is loaded first */}
-      <LoadEntries itemIds={itemIds}>
-        <TypeSession itemIds={itemIds} definition={definition} />
-      </LoadEntries>
+      <WaitForContent>
+        <LoadEntries itemIds={itemIds}>
+          <TypeSession itemIds={itemIds} definition={definition} />
+        </LoadEntries>
+      </WaitForContent>
     </>
   )
 }
@@ -311,9 +328,11 @@ function WritingPractice() {
   return (
     <>
       <PageHeader title={t('practice.writingTitle')} description={t('practice.writingDescription')} />
-      <LoadEntries itemIds={itemIds}>
-        <WritingSession itemIds={itemIds} />
-      </LoadEntries>
+      <WaitForContent>
+        <LoadEntries itemIds={itemIds}>
+          <WritingSession itemIds={itemIds} />
+        </LoadEntries>
+      </WaitForContent>
     </>
   )
 }
