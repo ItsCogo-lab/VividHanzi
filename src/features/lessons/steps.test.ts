@@ -138,3 +138,14 @@ describe('quizSteps', () => {
     expect(canTestOut({ ...full, words: ids(1), sentences: [], questions: [] })).toBe(false)
   })
 })
+
+describe('quizSteps with many words', () => {
+  const deps = () => ({ items: (id: StudyItemId) => items.get(id), grammar: () => note, pool, canSpeak: true, random: seededRandom(2), meanings: dictionaryMeanings })
+  it('intros do not use up the question slots', () => {
+    expect(quizSteps({ ...full, words: ids(12), grammar: [] }, deps(), 10).length).toBeGreaterThanOrEqual(10)
+    expect(quizSteps({ ...full, words: ids(13), grammar: [] }, deps(), 10).length).toBeGreaterThan(0)
+  })
+  it('a lesson is still capped at 15 steps', () => {
+    expect(buildLessonSteps({ ...full, words: ids(12), grammar: [] }, deps()).length).toBeLessThanOrEqual(15)
+  })
+})

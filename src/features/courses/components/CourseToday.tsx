@@ -22,7 +22,7 @@ export function CourseToday({ dueCount }: { dueCount: number }) {
   const { settings, updateSettings } = useSettings()
   const navigate = useNavigate()
   const language = settings.meaningLanguage
-  const lowest = courses.find((c) => !c.retired)
+  const lowest = courses.find((c) => !c.retired && c.course.chapters.some((ch) => ch.lessons.length > 0))
   if (courses.length === 0 || !lowest) return null
 
   const review = dueCount > 0 && (

@@ -108,6 +108,10 @@ describe('placementChunks', () => {
     const six = course(['a', 'b', 'c', 'd', 'e', 'f'].map((x) => [x]))
     expect(placementChunks(six).map((k) => k.count)).toEqual([3, 3, 3, 3, 3])
   })
+  it('takes 4 chunks of 3 from 4 chapters', () => {
+    const four = course(['a', 'b', 'c', 'd'].map((x) => [x]))
+    expect(placementChunks(four).map((k) => k.count)).toEqual([3, 3, 3, 3])
+  })
   it('skips chapters without lessons', () => {
     const chunks = placementChunks(course([[], ['a'], ['b']]))
     expect(chunks.map((k) => [k.chapterIndex, k.count])).toEqual([[1, 7], [2, 7]])

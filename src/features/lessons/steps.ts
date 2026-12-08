@@ -35,7 +35,7 @@ const HAN = /\p{Script=Han}/u
 /** Lower is kept first. Intros are never dropped; teacher-written content outranks per-word drills. */
 const RANK = { intro: 0, teacher: 1, grammar: 2, writing: 3, order: 4, drill: 5 } as const
 
-export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): LessonStep[] {
+export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps, maxSteps = MAX_STEPS): LessonStep[] {
   const { pool, canSpeak, random, meanings } = deps
   const words = lesson.words.flatMap((id) => deps.items(id) ?? [])
   const hanzi = words.map((item) => item.entry.hanzi)
@@ -103,7 +103,7 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps): L
     .map((priority, index) => ({ index, priority }))
     .sort((a, b) => a.priority - b.priority || a.index - b.index)
     .forEach(({ index, priority }) => {
-      if (priority === 0 || keep.size < MAX_STEPS) keep.add(index)
+      if (priority === 0 || keep.size < maxSteps) keep.add(index)
     })
   return steps.filter((_, index) => keep.has(index))
 }
@@ -113,7 +113,7 @@ export const MIN_QUIZ_QUESTIONS = 5
 
 /** Only the graded question steps (no intro, grammar, dialogue, writing), shuffled. */
 export function quizSteps(lesson: LessonContent, deps: LessonStepDeps, count: number): LessonStep[] {
-  const questions = buildLessonSteps(lesson, deps).filter((step) => step.kind === 'practice' || step.kind === 'lesson')
+  const questions = buildLessonSteps(lesson, deps, Infinity).filter((step) => step.kind === 'practice' || step.kind === 'lesson')
   return shuffle(questions, deps.random).slice(0, count)
 }
 

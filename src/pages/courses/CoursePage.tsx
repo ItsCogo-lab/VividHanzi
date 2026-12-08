@@ -62,7 +62,7 @@ function CourseView({ slug, course }: { slug: string; course: Parameters<typeof 
                       </Link>
                     )}
                     {status !== 'done' && canTestOut(lesson) && (
-                      <Link to={`${base}/lessons/${lesson.id}/test`} className="text-sm text-ink-muted hover:underline">
+                      <Link to={`${base}/lessons/${lesson.id}/test`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:underline">
                         {t('courses.testOut')}
                       </Link>
                     )}
