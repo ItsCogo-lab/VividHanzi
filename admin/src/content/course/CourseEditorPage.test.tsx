@@ -126,3 +126,24 @@ describe('CourseEditorPage', () => {
     expect(await screen.findByText('Không đọc được bản nháp khoá học này.')).toBeInTheDocument()
   })
 })
+
+describe('CourseEditorPage tree', () => {
+  it('opens the editor of a newly added lesson', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    await user.click(await screen.findByRole('button', { name: 'Thêm bài' }))
+    expect(screen.getByLabelText('Tên bài (tiếng Việt)')).toHaveValue('')
+  })
+
+  it('disables the moves that go nowhere', async () => {
+    const draft = { ...liveDraft, chapters: [...liveDraft.chapters, { id: 'ch2', title: { vi: 'Chương B' }, lessons: [lesson('l3', 'Bài ba')] }] }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    expect(await screen.findByRole('button', { name: 'Lên Chương A' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Xuống Chương A' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Xuống Chương B' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Lên Bài đã xuất bản' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Xuống Bài đã xuất bản' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Lên Bài ba' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Xuống Bài ba' })).toBeDisabled()
+  })
+})

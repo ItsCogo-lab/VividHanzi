@@ -1,0 +1,88 @@
+import { useState } from 'react'
+import { Button } from '../../../../src/components/ui/Button.tsx'
+import type { LessonSentence } from '../../../../src/features/content/course.ts'
+import { useDictionaryStore } from '../../../../src/features/dictionary/dictionaryContext.ts'
+import { text } from '../../text.ts'
+import { draftSentence, type Annotate } from '../reading/readingDraft.ts'
+import { SentenceEditor } from '../reading/SentenceEditor.tsx'
+
+const inputClasses = 'rounded-xl border border-line bg-surface px-3 py-2'
+const HAN = /\p{Script=Han}/u
+
+type Props = {
+  sentences: LessonSentence[]
+  onChange: (sentences: LessonSentence[]) => void
+  annotate: Annotate | null
+}
+
+/** Example sentences: one per line of the box, then each is edited like a reading sentence, with its blank. */
+export function LessonSentences({ sentences, onChange, annotate }: Props) {
+  const { wordIndex } = useDictionaryStore()
+  const [lines, setLines] = useState('')
+
+  const add = () => {
+    if (!annotate) return
+    const drafted = lines
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line !== '')
+      .map((line) => draftSentence(line, wordIndex, annotate))
+    onChange([...sentences, ...drafted])
+    setLines('')
+  }
+
+  const change = (index: number, next: LessonSentence) => onChange(sentences.map((s, i) => (i === index ? next : s)))
+
+  return (
+    <section aria-label={text.course.lesson.sentences} className="flex flex-col gap-3">
+      <h3 className="text-lg font-semibold">{text.course.lesson.sentences}</h3>
+      <label className="flex flex-col gap-1 font-medium">
+        {text.course.lesson.sentenceLines}
+        <textarea value={lines} onChange={(event) => setLines(event.target.value)} rows={3} className={inputClasses} />
+      </label>
+      <div>
+        <Button variant="secondary" disabled={!annotate || lines.trim() === ''} onClick={add}>
+          {text.course.lesson.addSentences}
+        </Button>
+      </div>
+      {sentences.map((sentence, i) => (
+        <SentenceEditor
+          key={i}
+          label={text.course.lesson.sentence(i + 1)}
+          sentence={sentence}
+          annotate={annotate}
+          // Merging or splitting words shifts the indexes: the blank would point at the wrong word
+          onChange={(next) => {
+            const { blank, ...rest } = next
+            change(i, blank !== undefined && next.words.length === sentence.words.length ? next : rest)
+          }}
+          actions={
+            <>
+              <select
+                aria-label={text.course.lesson.blank(i + 1)}
+                value={sentence.blank ?? ''}
+                onChange={(event) => {
+                  const { blank: _blank, ...rest } = sentence
+                  change(i, event.target.value === '' ? rest : { ...rest, blank: Number(event.target.value) })
+                }}
+                className={inputClasses}
+              >
+                <option value="">{text.course.lesson.noBlank}</option>
+                {sentence.words.map((word, w) =>
+                  HAN.test(word.text) ? (
+                    <option key={w} value={w}>
+                      {word.text}
+                    </option>
+                  ) : null,
+                )}
+              </select>
+              <Button onClick={() => onChange(sentences.filter((_, s) => s !== i))}>
+                {text.course.lesson.removeSentence(i + 1)}
+              </Button>
+            </>
+          }
+        />
+      ))}
+    </section>
+  )
+}

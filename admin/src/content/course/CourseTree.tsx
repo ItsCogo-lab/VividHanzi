@@ -44,10 +44,10 @@ export function CourseTree({ course, selectedId, publishedIds, onChange, onSelec
                 onChange={(event) => onChange(renameChapter(course, chapter.id, 'en', event.target.value))}
                 className={`${inputClasses} min-w-0 flex-1`}
               />
-              <Button aria-label={`${text.course.moveUp} ${name}`} onClick={() => onChange(moveChapter(course, chapter.id, -1))}>
+              <Button aria-label={`${text.course.moveUp} ${name}`} disabled={ci === 0} onClick={() => onChange(moveChapter(course, chapter.id, -1))}>
                 ↑
               </Button>
-              <Button aria-label={`${text.course.moveDown} ${name}`} onClick={() => onChange(moveChapter(course, chapter.id, 1))}>
+              <Button aria-label={`${text.course.moveDown} ${name}`} disabled={ci === course.chapters.length - 1} onClick={() => onChange(moveChapter(course, chapter.id, 1))}>
                 ↓
               </Button>
               <Button
@@ -59,7 +59,7 @@ export function CourseTree({ course, selectedId, publishedIds, onChange, onSelec
               </Button>
             </div>
             <ul className="flex flex-col gap-1">
-              {chapter.lessons.map((lesson) => {
+              {chapter.lessons.map((lesson, li) => {
                 const lessonName = lesson.title.vi || text.course.untitled
                 const published = publishedIds.has(lesson.id)
                 return (
@@ -74,10 +74,13 @@ export function CourseTree({ course, selectedId, publishedIds, onChange, onSelec
                     >
                       {lessonName}
                     </button>
-                    <Button aria-label={`${text.course.moveUp} ${lessonName}`} onClick={() => onChange(moveLesson(course, lesson.id, -1))}>
+                    <Button aria-label={`${text.course.moveUp} ${lessonName}`} disabled={ci === 0 && li === 0} onClick={() => onChange(moveLesson(course, lesson.id, -1))}>
                       ↑
                     </Button>
-                    <Button aria-label={`${text.course.moveDown} ${lessonName}`} onClick={() => onChange(moveLesson(course, lesson.id, 1))}>
+                    <Button
+                      aria-label={`${text.course.moveDown} ${lessonName}`}
+                      disabled={ci === course.chapters.length - 1 && li === chapter.lessons.length - 1}
+                      onClick={() => onChange(moveLesson(course, lesson.id, 1))}>
                       ↓
                     </Button>
                     <Button
@@ -96,7 +99,13 @@ export function CourseTree({ course, selectedId, publishedIds, onChange, onSelec
               })}
             </ul>
             <div>
-              <Button onClick={() => onChange(addLesson(course, chapter.id))}>{text.course.addLesson}</Button>
+              <Button
+                onClick={() => {
+                  const next = addLesson(course, chapter.id)
+                  onChange(next)
+                  onSelect(next.chapters[ci]!.lessons.at(-1)!.id)
+                }}
+              >{text.course.addLesson}</Button>
             </div>
           </div>
         )

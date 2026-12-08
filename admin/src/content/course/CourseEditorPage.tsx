@@ -16,6 +16,7 @@ import { courseKind } from '../kinds.tsx'
 import { SourceFields } from '../SourceFields.tsx'
 import { StatusBadge } from '../StatusBadge.tsx'
 import { CoursePreview } from './CoursePreview.tsx'
+import { LessonEditor } from './LessonEditor.tsx'
 import { CourseTree } from './CourseTree.tsx'
 import { publishedLessonIds, updateLesson } from './courseEdits.ts'
 
@@ -294,15 +295,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
             onSelect={setSelectedId}
           />
           {selected && (
-            // Task 3 replaces this with the full lesson editor
-            <section className="grid gap-4 sm:grid-cols-2">
-              {field('lesson-title-vi', text.course.lessonTitleVi, selected.title.vi, (vi) =>
-                setContent(updateLesson(content, { ...selected, title: { ...selected.title, vi } })),
-              )}
-              {field('lesson-title-en', text.course.lessonTitleEn, selected.title.en ?? '', (en) => {
-                setContent(updateLesson(content, { ...selected, title: { vi: selected.title.vi, ...(en && { en }) } }))
-              })}
-            </section>
+            <LessonEditor key={selected.id} lesson={selected} client={client} onChange={(lesson) => setContent(updateLesson(content, lesson))} />
           )}
           <SourceFields
             source={source}
