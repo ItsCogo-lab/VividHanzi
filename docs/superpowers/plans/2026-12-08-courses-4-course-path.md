@@ -160,3 +160,23 @@ Behaviour:
 - [ ] **Step 3:** Implement; update existing nav/dashboard test expectations that relied on the old 5 items (Readings → Courses).
 - [ ] **Step 4:** Run `npx vitest run --maxWorkers=4` (whole suite) — PASS; `npx tsc -b` clean; `npm run build` ok.
 - [ ] **Step 5:** Commit: `Courses tab, Readings under Study, Today card with day one`.
+
+## Kết quả và việc chuyển sang sau
+
+Final whole-branch review (7c299de..294a029) found one Important issue: quiz questions were limited by the lesson's 15-step cap. Fixed in bace386 (`buildLessonSteps(…, maxSteps)`, quizzes use `Infinity`). Suite: 154 files / 1339 tests; tsc and build clean.
+
+Decisions taken during execution:
+- Test-out and placement never write SRS (no `recordResult`, no `introduceItem`).
+- Day-one goal: 5 / 10 / 15 phút map to `dailyGoal` 10 / 20 / 30 answers.
+- The test-out button uses an estimate (words + sentences + questions ≥ 5); the quiz page re-checks the real count.
+- Placement is per course. Day one uses the lowest-level non-retired course that has lessons.
+- A chunk with no questions yields `{0,0}` and stops placement there.
+- A retired course is hidden from the list but still opens by URL and can still be continued.
+
+Carried / accepted:
+- With 3–4 chapters placement asks 9–12 questions, not 15 (plan formula `max(3, floor(15/N))`).
+- `activeCourseSlug` treats a course with only `startCourse` state as oldest: after a failed placement in course B, Home keeps showing course A until a step in B is answered.
+- `continueLesson` can return a saved `current` that is locked (URL or reorder); LessonPage does no lock check.
+- `/readings` has no Study tab strip (the route lives outside StudyLayout).
+- Summary-after-sync-remount from plan 3 still open (rare).
+- For plan 5 (admin): there is no word limit per lesson; quizzes now cope, but the lesson itself shows at most 15 steps.
