@@ -2,87 +2,132 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { AppRoutes } from '../../app/AppRoutes.tsx'
-import { parseReadings } from '../../features/readings/reading.ts'
-import { createMemoryReadings, TEST_READING_JSON } from '../../features/readings/testReading.ts'
-import { ReadingsStoreContext } from '../../features/readings/useReadings.ts'
+import type { ReadingContent } from '../../features/content/reading.ts'
+import { createMemoryCache } from '../../features/dictionary/runtime/dictionaryCache.ts'
+import { TEST_READING_CONTENT } from '../../features/readings/testReading.ts'
+import { createFakeFetch, jsonResponse } from '../../test/fakeFetch.ts'
 import { renderWithProviders } from '../../test/renderWithProviders.tsx'
 
+const config = { url: 'https://x.supabase.co', publishableKey: 'k' }
+
+const hsk1: ReadingContent = { ...TEST_READING_CONTENT, level: 1, tags: ['daily life'] }
+const hsk3: ReadingContent = {
+  ...TEST_READING_CONTENT,
+  level: 3,
+  tags: ['shopping'],
+  title: { words: [{ text: '价格', pinyin: 'jià gé', meaning: { vi: 'giá' } }], translation: { vi: 'Giá cả' } },
+}
+const old: ReadingContent = {
+  ...TEST_READING_CONTENT,
+  level: 1,
+  title: { words: [{ text: '再见' }], translation: { vi: 'Tạm biệt' } },
+}
+
+function publishedFetch(rows: [slug: string, data: ReadingContent][]) {
+  return createFakeFetch([
+    [
+      /select=content_id,kind/,
+      jsonResponse(rows.map(([slug], index) => ({ content_id: `c${index}`, kind: 'reading', slug, version: 1 }))),
+    ],
+    [/select=content_id,data/, jsonResponse(rows.map(([, data], index) => ({ content_id: `c${index}`, data })))],
+  ]).fetch
+}
+
+/** A cache where `old` was published and has been unpublished since. */
+async function cacheWithRetired() {
+  const cache = createMemoryCache()
+  await cache.set({
+    key: 'content:manifest',
+    data: [{ contentId: 'old', kind: 'reading', slug: 'old', version: 1, data: old, retired: false }],
+    fetchedAt: 1,
+    source: 'vividhanzi-content-v1',
+  })
+  return cache
+}
+
+const twoReadings = () => publishedFetch([['uno', hsk1], ['tres', hsk3]])
+
 describe('Readings', () => {
-  it('is not there for other accounts', async () => {
-    renderWithProviders(<AppRoutes />, { path: '/readings' })
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Readings/ })).not.toBeInTheDocument()
+  it('lists the published readings by HSK level, without the retired ones, and filters by tag', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<AppRoutes />, {
+      path: '/readings',
+      contentConfig: config,
+      cache: await cacheWithRetired(),
+      fetchFn: twoReadings(),
+    })
+    expect(await screen.findByRole('heading', { name: 'HSK 1' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'HSK 3' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /我喜欢“快”/ })).toBeInTheDocument()
+    expect(screen.getByText('I like "fast" (vi)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /价格/ })).toBeInTheDocument()
+    expect(screen.queryByText(/再见/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Add readings/)).not.toBeInTheDocument()
+
+    const filter = screen.getByRole('group', { name: 'Filter by tag' })
+    expect(within(filter).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(filter).getByRole('button', { name: 'shopping' }))
+    expect(within(filter).getByRole('button', { name: 'shopping' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('link', { name: /我喜欢“快”/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /价格/ })).toBeInTheDocument()
+    await user.click(within(filter).getByRole('button', { name: 'All' }))
+    expect(screen.getByRole('link', { name: /我喜欢“快”/ })).toBeInTheDocument()
   })
 
-  it('adds a reading and reads it word by word', async () => {
+  it('opens a reading and reads it word by word, in Vietnamese', async () => {
     const user = userEvent.setup()
-    const store = createMemoryReadings()
-    renderWithProviders(
-      <ReadingsStoreContext value={store}>
-        <AppRoutes />
-      </ReadingsStoreContext>,
-      { path: '/readings' },
-    )
-    expect(await screen.findByText('No readings yet. Add one below.')).toBeInTheDocument()
-
-    await user.click(screen.getByLabelText('Or paste the JSON'))
-    await user.paste(TEST_READING_JSON)
-    await user.click(screen.getByRole('button', { name: 'Add' }))
-    expect(await screen.findByText('Added 1 reading.')).toBeInTheDocument()
-
-    expect(screen.getByRole('heading', { name: 'Test Book' })).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: /我喜欢“快”/ }))
+    renderWithProviders(<AppRoutes />, { path: '/readings', contentConfig: config, fetchFn: twoReadings() })
+    await user.click(await screen.findByRole('link', { name: /我喜欢“快”/ }))
 
     expect(await screen.findByText(/Tap a word/)).toBeInTheDocument()
-    // Underline color by HSK level
-    expect(screen.getByRole('button', { name: /很/ })).toHaveAttribute('data-hsk', '1')
-    expect(screen.getAllByRole('button', { name: /价格/ })[0]).toHaveAttribute('data-hsk', '4')
+    expect(screen.getByRole('link', { name: '← Readings' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /很/ }))
-    expect(screen.getByText('I am very busy.')).toBeInTheDocument()
-    expect(screen.getByText('very')).toBeInTheDocument()
-    expect(screen.getAllByText('HSK 1')).toHaveLength(2) // legend and badge
-    expect(screen.getByRole('button', { name: /很/ })).toHaveAttribute('aria-pressed', 'true')
-
-    await user.click(screen.getByRole('button', { name: 'Hide' }))
-    expect(screen.queryByText('I am very busy.')).not.toBeInTheDocument()
-
-    // An erhua word: its characters, without the 儿
-    await user.click(screen.getByRole('button', { name: /快点儿/ }))
-    const details = screen.getByText('hurry up').parentElement!.parentElement!
-    expect(within(details).getByText('diǎn')).toBeInTheDocument()
-    expect(within(details).getAllByRole('listitem')).toHaveLength(2)
-
-    // A dialogue line and the questions
-    expect(screen.getByRole('button', { name: /老师/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Questions' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Copy questions' })).toBeInTheDocument()
-
-    // The new words, apart from the text
-    const newWords = screen.getByRole('heading', { name: 'New words' }).parentElement!
-    expect(within(newWords).getByText('n. price')).toBeInTheDocument()
-    // Its sentence meaning is the sentence of the text that uses it
-    await user.click(within(newWords).getByRole('button', { name: /价格/ }))
-    await user.click(screen.getByRole('button', { name: 'Show' }))
-    expect(screen.getByText('How is the price?')).toBeInTheDocument()
+    expect(screen.getByText('I am very busy. (vi)')).toBeInTheDocument()
+    expect(screen.getByText('very (vi)')).toBeInTheDocument()
   })
 
   it('adds a word to learn to the book set of its HSK level', async () => {
     const user = userEvent.setup()
-    const store = createMemoryReadings()
-    await store.save(parseReadings(TEST_READING_JSON))
-    renderWithProviders(
-      <ReadingsStoreContext value={store}>
-        <AppRoutes />
-      </ReadingsStoreContext>,
-      { path: '/readings/reading-1' },
-    )
+    renderWithProviders(<AppRoutes />, { path: '/readings/tres', contentConfig: config, fetchFn: twoReadings() })
     await user.click((await screen.findAllByRole('button', { name: /价格/ }))[0]!)
-    await user.click(screen.getByRole('button', { name: '+ Learn: add to Book words · HSK 4' }))
-    expect(screen.getByRole('button', { name: '✓ In Book words · HSK 4 (remove)' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '+ Learn: add to Book words · HSK 3' }))
+    expect(screen.getByRole('button', { name: '✓ In Book words · HSK 3 (remove)' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Study' }))
-    const [setLink] = await screen.findAllByRole('link', { name: /Book words · HSK 4/ })
+    const [setLink] = await screen.findAllByRole('link', { name: /Book words · HSK 3/ })
     await user.click(setLink!)
-    expect((await screen.findAllByText('price')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('giá')).length).toBeGreaterThan(0)
+  })
+
+  it('a retired reading is not listed but still opens', async () => {
+    renderWithProviders(<AppRoutes />, {
+      path: '/readings/old',
+      contentConfig: config,
+      cache: await cacheWithRetired(),
+      fetchFn: twoReadings(),
+    })
+    expect(await screen.findByRole('heading', { name: /再见/ })).toBeInTheDocument()
+  })
+
+  it('a deep link shows loading, not Not found, while the sync is pending; then Not found', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const inner = twoReadings()
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      await gate
+      return inner(input, init)
+    }) as typeof fetch
+    renderWithProviders(<AppRoutes />, { path: '/readings/khong-co', contentConfig: config, fetchFn })
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading readings…')
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).not.toBeInTheDocument()
+    release()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+  })
+
+  it('shows that there are no readings without Supabase, and Readings is in the navigation for everyone', async () => {
+    renderWithProviders(<AppRoutes />, { path: '/readings' })
+    expect(await screen.findByText('No readings yet.')).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: /Readings/ })).toBeInTheDocument()
   })
 })

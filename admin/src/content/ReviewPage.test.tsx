@@ -287,21 +287,52 @@ describe('ReviewPage for a grammar note', () => {
   })
 })
 
-describe('ReviewPage for a kind without an adapter', () => {
-  it('says the kind is not supported', async () => {
-    renderAdmin(
-      '/content/r1/review',
-      createFakeSupabase({
-        session: { userId: 'a1', email: 'admin@example.com' },
-        role: 'admin',
-        tables: {
-          content: [{ ...baseRow, id: 'r1', kind: 'reading', slug: 'story', draft: {} }],
-          content_published: [],
-          content_revisions: [],
-        },
-        rpc: { staff_names: () => ({ data: [] }) },
-      }),
-    )
-    expect(await screen.findByText('Chưa hỗ trợ loại nội dung này.')).toBeInTheDocument()
+const sentenceOf = (text: string, pinyin: string, vi: string) => ({
+  words: [{ text, pinyin, meaning: { vi: 'học' } }, { text: '。' }],
+  translation: { vi },
+})
+
+const readingPublished = {
+  title: sentenceOf('学习', 'xué xí', 'Học tập'),
+  level: 1,
+  tags: [],
+  paragraphs: [{ sentences: [sentenceOf('学习', 'xué xí', 'Học đi.')] }],
+  questions: [],
+  vocabulary: [],
+}
+
+function setupReading(draft: unknown) {
+  const fake = createFakeSupabase({
+    session: { userId: 'a1', email: 'admin@example.com' },
+    role: 'admin',
+    tables: {
+      content: [{ ...baseRow, id: 'r1', kind: 'reading', slug: 'story', draft }],
+      content_published: [{ content_id: 'r1', version: 1, data: readingPublished, published_at: '2026-12-03T08:00:00.5+00:00' }],
+      content_revisions: [],
+    },
+    rpc: { staff_names: () => ({ data: [] }) },
+  })
+  renderAdmin('/content/r1/review', fake)
+}
+
+describe('ReviewPage for a reading', () => {
+  const draft = { ...readingPublished, paragraphs: [{ sentences: [sentenceOf('学习', 'xué xí', 'Học nào.')] }] }
+
+  it('previews the reading with only the admin providers, and what changed', async () => {
+    const user = userEvent.setup()
+    setupReading(draft)
+    const preview = await screen.findByRole('region', { name: 'Bản nháp' })
+    expect((await within(preview).findAllByRole('button', { name: /学习/ })).length).toBeGreaterThan(0)
+    await user.click(within(preview).getAllByRole('button', { name: /学习/ })[1]!)
+    expect(within(preview).getAllByText('Học nào.').length).toBeGreaterThan(0)
+    expect(within(preview).queryByRole('link', { name: 'Open in the dictionary' })).not.toBeInTheDocument()
+    const changes = screen.getByRole('list', { name: 'Thay đổi' })
+    expect(within(changes).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Sửa 1 câu'])
+  })
+
+  it('blocks publishing a reading with a sentence missing its Vietnamese', async () => {
+    setupReading({ ...draft, paragraphs: [{ sentences: [sentenceOf('学习', 'xué xí', ' ')] }] })
+    expect(await screen.findByText('Đoạn 1 câu 1 thiếu bản dịch tiếng Việt')).toBeInTheDocument()
+    expect(await publishButton()).toBeDisabled()
   })
 })

@@ -6,6 +6,12 @@ import {
   type GrammarContent,
 } from '../../../src/features/content/grammar.ts'
 import {
+  emptyReading,
+  parseReadingContent,
+  validateReading,
+  type ReadingContent,
+} from '../../../src/features/content/reading.ts'
+import {
   emptyTopicSet,
   parseTopicSetContent,
   validateTopicSet,
@@ -15,6 +21,8 @@ import type { ContentKind } from '../../../src/features/content/types.ts'
 import type { StudyItemId } from '../../../src/features/dictionary/studyItem.ts'
 import { diffGrammar } from './grammar/grammarDiff.ts'
 import { GrammarPreview } from './grammar/GrammarPreview.tsx'
+import { diffReading } from './reading/readingDiff.ts'
+import { ReadingPreview } from './reading/ReadingPreview.tsx'
 import { diffTopicSet } from './topicSet/topicSetDiff.ts'
 import { TopicSetPreview } from './topicSet/TopicSetPreview.tsx'
 
@@ -53,8 +61,19 @@ export const grammarKind: ContentKindAdapter<GrammarContent> = {
   Preview: GrammarPreview,
 }
 
+export const readingKind: ContentKindAdapter<ReadingContent> = {
+  kind: 'reading',
+  parse: parseReadingContent,
+  empty: emptyReading,
+  itemIds: () => [],
+  // Readings reference no dictionary items
+  validate: (content) => validateReading(content),
+  diff: diffReading,
+  Preview: ReadingPreview,
+}
+
 /**
- * The adapter for `kind`, or `null` if the admin can't handle it yet.
+ * The adapter for `kind`, or `null` if the admin can't handle it.
  *
  * The cast forgets `T`: every value an adapter's functions receive comes from
  * its own `parse`/`empty`, so they never see another kind's content.
@@ -66,6 +85,6 @@ export function getKindAdapter(kind: ContentKind): ContentKindAdapter<unknown> |
     case 'grammar':
       return grammarKind as ContentKindAdapter<unknown>
     case 'reading':
-      return null
+      return readingKind as ContentKindAdapter<unknown>
   }
 }

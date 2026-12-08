@@ -1,6 +1,6 @@
 import { isRecord } from '../../lib/storage.ts'
 import { getSyllableTone, splitSyllables, type Tone } from '../../lib/tones.ts'
-import type { Reading, ReadingParagraph, ReadingSentence, ReadingSummary, ReadingWord } from './types.ts'
+import type { Reading, ReadingParagraph, ReadingSentence, ReadingWord } from './types.ts'
 
 const HAN = /\p{Script=Han}/u
 
@@ -193,44 +193,4 @@ function parseWord(word: unknown, where: string): ReadingWord {
 function requireText(value: unknown, what: string): string {
   if (typeof value !== 'string' || value.trim() === '') throw new Error(`${what} must be a non-empty text.`)
   return value.trim()
-}
-
-export interface BookShelf {
-  book: string
-  units: { unit: string; readings: ReadingSummary[] }[]
-}
-
-/** The library: books by name, units in numeric order (2 before 10), readings by position. */
-export function groupReadings(readings: readonly ReadingSummary[]): BookShelf[] {
-  const compare = new Intl.Collator(undefined, { numeric: true }).compare
-  const sorted = [...readings].sort(
-    (a, b) =>
-      compare(a.book, b.book) ||
-      compare(a.unit, b.unit) ||
-      (a.position ?? Infinity) - (b.position ?? Infinity) ||
-      compare(a.title, b.title),
-  )
-  const shelves: BookShelf[] = []
-  for (const reading of sorted) {
-    let shelf = shelves.at(-1)
-    if (shelf?.book !== reading.book) shelves.push((shelf = { book: reading.book, units: [] }))
-    let unit = shelf.units.at(-1)
-    if (unit?.unit !== reading.unit) shelf.units.push((unit = { unit: reading.unit, readings: [] }))
-    unit.readings.push(reading)
-  }
-  return shelves
-}
-
-/**
- * SHA-256 of the email of the only account that sees Readings. It's a hash
- * so the owner's email isn't published with the code. This only hides the
- * section: what keeps the texts private are the table's policies.
- */
-const OWNER_EMAIL_SHA256 = '5d424e597b57020c0c323c0ef22761df8c9b269694bc630fce1a64b96e126c82'
-
-export async function isReadingsOwner(email: string | null): Promise<boolean> {
-  if (!email) return false
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase()))
-  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
-  return hex === OWNER_EMAIL_SHA256
 }

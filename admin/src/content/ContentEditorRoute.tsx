@@ -6,6 +6,7 @@ import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { text } from '../text.ts'
 import { getContentKind } from './contentApi.ts'
 import { GrammarEditorPage, NewGrammarPage } from './grammar/GrammarEditorPage.tsx'
+import { NewReadingPage, ReadingEditorPage } from './reading/ReadingEditorPage.tsx'
 import { NewTopicSetPage, TopicSetEditorPage } from './topicSet/TopicSetEditorPage.tsx'
 
 type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; kind: ContentKind }
@@ -18,7 +19,9 @@ export function ContentEditorRoute() {
   const { id } = useParams()
   const [params] = useSearchParams()
   if (id === undefined) {
-    return params.get('kind') === 'grammar' ? <NewGrammarPage /> : <NewTopicSetPage />
+    const kind = params.get('kind')
+    if (kind === 'reading') return <NewReadingPage />
+    return kind === 'grammar' ? <NewGrammarPage /> : <NewTopicSetPage />
   }
   // A new key per id: never show the editor of the previous item's kind
   return <ExistingContentEditor key={id} id={id} />
@@ -76,7 +79,7 @@ function ExistingContentEditor({ id }: { id: string }) {
         case 'grammar':
           return <GrammarEditorPage />
         case 'reading':
-          return <p className="text-ink-muted">{text.topicSet.unsupportedKind}</p>
+          return <ReadingEditorPage />
       }
   }
 }

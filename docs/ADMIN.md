@@ -77,6 +77,9 @@ npx supabase migration repair --status applied 20261207000001 20261207000002
 npx supabase db push
 ```
 
+Migration `20261209000001_drop_readings.sql` drops the old private `readings`
+table, irreversibly: export any old readings before running `db push`.
+
 `admin-users` is the Edge Function that bans and unbans accounts. It is the
 only place that uses the service role key, which Supabase provides to the
 function itself as `SUPABASE_SERVICE_ROLE_KEY`. Never put that key in a `.env`
@@ -137,6 +140,35 @@ text, because the Tatoeba license (CC BY 2.0 FR) requires attribution; a
 teacher only adds the Vietnamese translation. Examples a teacher writes
 themselves need a Vietnamese translation too. Unpublishing a built-in grammar
 note brings back the app's original version.
+
+### Readings
+
+A reading is written by pasting its Chinese text, not by typing every word:
+
+1. Type the Chinese title and paste the text (one paragraph per line; a line
+   written `Name: speech` becomes a speaker and their sentence), then press
+   "Tạo bản nháp". The editor splits the sentences and words and fills in the
+   pinyin it is sure of.
+2. Check the pinyin of the words the editor flags (outlined in red). A word
+   with several possible readings (长 cháng / zhǎng, a lone 儿) shows one
+   button per reading; the editor never guesses. Words can be merged with the
+   next one or split into single characters, and added to the new words.
+3. Write the Vietnamese translation of the title and of every sentence; they
+   are required. Vietnamese meanings of words, the English texts and the
+   questions' translations are recommended and only show as warnings. The
+   dictionary's English meaning appears as a hint in the field, but is never
+   saved.
+4. Save, then submit for review, like any other content. Published readings
+   are what learners see in the app.
+
+"Nhập từ JSON (định dạng cũ)" loads a reading in the old JSON format into
+the draft, replacing its whole content after a confirmation. Text taken from
+a textbook is copyrighted: use the import only for a private draft and never
+submit or publish it.
+
+Switching to the new reading storage drops the old `readings` table. If your
+Supabase project still has readings you want to keep, export them to JSON
+before running `supabase db push`.
 
 ## Redirect URLs and Google sign-in
 

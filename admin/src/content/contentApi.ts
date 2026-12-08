@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { parseGrammarContent } from '../../../src/features/content/grammar.ts'
+import { parseReadingContent } from '../../../src/features/content/reading.ts'
 import { parseLocalizedText, pickLocalized } from '../../../src/features/content/localized.ts'
 import type { ContentKind, ContentStatus } from '../../../src/features/content/types.ts'
 import { isRecord } from '../../../src/lib/storage.ts'
@@ -233,6 +234,18 @@ export function contentTitle(kind: ContentKind, draft: unknown): string {
     const note = parseGrammarContent(draft)
     if (note) {
       const title = [note.word.trim(), pickLocalized(note.title, 'vi').trim()].filter((part) => part !== '').join(' · ')
+      if (title !== '') return title
+    }
+  }
+  if (kind === 'reading') {
+    const reading = parseReadingContent(draft)
+    if (reading) {
+      const title = [
+        reading.title.words.map((word) => word.text).join('').trim(),
+        pickLocalized(reading.title.translation, 'vi').trim(),
+      ]
+        .filter((part) => part !== '')
+        .join(' · ')
       if (title !== '') return title
     }
   }

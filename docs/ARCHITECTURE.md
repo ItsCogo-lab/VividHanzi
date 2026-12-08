@@ -68,7 +68,7 @@ src/
     srs/            Spaced repetition (simple, replaceable algorithm)
     settings/       User settings (session, theme, tone colors and numbers)
     install/        Installing the app on the home screen (banner and Settings section)
-    content/        Published content (topic sets, grammar notes) fetched from Supabase and cached for offline
+    content/        Published content (topic sets, grammar notes, readings) fetched from Supabase and cached for offline
     account/        Optional account with Supabase (login and Profile card)
     sync/           Syncing the user's data with the cloud (merge, plan)
     audio/          (Future) pronunciation service + reusable button
@@ -81,6 +81,7 @@ src/
 admin/              Separate admin app (own Vite root, built by build:admin into dist-admin/); src/ never imports from it
   admin/src/content/  Admin content screens: list, topic set editor, review and publish
   admin/src/content/grammar/  Grammar note editor, Tatoeba example search and previews
+  admin/src/content/reading/  Reading editor: pasted text → draft, sentence and word editing, new words, questions, legacy JSON import
 supabase/
   migrations/       Database schema, RLS policies and SQL functions (applied by db push)
   functions/        Edge Functions (admin-users: ban and unban accounts)
@@ -89,6 +90,8 @@ supabase/
 ```
 
 The admin area is described in [`ADMIN.md`](ADMIN.md).
+Learner readings (`/readings`) come from published content, not from bundled files; they
+are written in the admin's reading editor (`admin/src/content/reading/`).
 
 Rule of thumb: `pages` → `features` → `lib`/`data`. A feature does not import from
 `pages`, and `lib` does not import from anything else in the project.
