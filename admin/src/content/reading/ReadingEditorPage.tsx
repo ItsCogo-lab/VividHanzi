@@ -8,6 +8,7 @@ import {
   parseReadingContent,
   validateReading,
   type ReadingContent,
+  type ReadingContentWord,
 } from '../../../../src/features/content/reading.ts'
 import { isValidSlug } from '../../../../src/features/content/localized.ts'
 import { useAdminAuth } from '../../auth/adminAuthContext.ts'
@@ -20,7 +21,13 @@ import { StatusBadge } from '../StatusBadge.tsx'
 import { ReadingGeneralFields } from './ReadingGeneralFields.tsx'
 import { parsePosition, parseTags } from './readingFields.ts'
 import { ReadingPreview } from './ReadingPreview.tsx'
+import { ReadingImport } from './ReadingImport.tsx'
+import { ReadingParagraphs } from './ReadingParagraphs.tsx'
+import { ReadingQuestions } from './ReadingQuestions.tsx'
 import { ReadingTextInput } from './ReadingTextInput.tsx'
+import { ReadingVocabulary } from './ReadingVocabulary.tsx'
+import { SentenceEditor } from './SentenceEditor.tsx'
+import { useAnnotate } from './pinyinEngine.ts'
 
 const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
 
@@ -188,6 +195,21 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
   const [failure, setFailure] = useState<Failure | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
+  const annotate = useAnnotate()
+
+  const sameWord = (a: ReadingContentWord, b: ReadingContentWord) => a.text === b.text && a.pinyin === b.pinyin
+  const isInVocabulary = (word: ReadingContentWord) => fields.vocabulary.some((v) => sameWord(v, word))
+  const addToVocabulary = (word: ReadingContentWord) =>
+    setFields((current) =>
+      current.vocabulary.some((v) => sameWord(v, word)) ? current : { ...current, vocabulary: [...current.vocabulary, word] },
+    )
+  const importReading = (imported: ReadingContent) => {
+    setFields(imported)
+    setTags(imported.tags.join(', '))
+    setPosition(imported.position === undefined ? '' : String(imported.position))
+    setTitleZh(titleText(imported))
+  }
+
   const { position: _position, ...rest } = fields
   const parsedPosition = parsePosition(position)
   const content: ReadingContent = {
@@ -273,6 +295,34 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
               }))
             }
           />
+          <SentenceEditor
+            label={text.reading.sentence.title}
+            sentence={fields.title}
+            onChange={(title) => setFields((current) => ({ ...current, title: { ...title, translation: current.title.translation } }))}
+            annotate={annotate}
+            onAddToVocabulary={addToVocabulary}
+            isInVocabulary={isInVocabulary}
+            hideTranslation
+          />
+          <ReadingParagraphs
+            paragraphs={fields.paragraphs}
+            onChange={(paragraphs) => setFields((current) => ({ ...current, paragraphs }))}
+            annotate={annotate}
+            onAddToVocabulary={addToVocabulary}
+            isInVocabulary={isInVocabulary}
+          />
+          <ReadingVocabulary
+            vocabulary={fields.vocabulary}
+            onChange={(vocabulary) => setFields((current) => ({ ...current, vocabulary }))}
+          />
+          <ReadingQuestions
+            questions={fields.questions}
+            onChange={(questions) => setFields((current) => ({ ...current, questions }))}
+            annotate={annotate}
+            onAddToVocabulary={addToVocabulary}
+            isInVocabulary={isInVocabulary}
+          />
+          <ReadingImport onImport={importReading} />
           <SourceFields
             source={source}
             confirmed={sourceConfirmed}

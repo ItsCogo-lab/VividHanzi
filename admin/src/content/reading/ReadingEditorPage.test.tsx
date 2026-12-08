@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
+import { TEST_READING_JSON } from '../../../../src/features/readings/testReading.ts'
 import { renderAdmin } from '../../test/renderAdmin.tsx'
 
 const LOADED_AT = '2026-12-05T10:00:00.123456+00:00'
@@ -180,5 +181,135 @@ describe('ReadingEditorPage', () => {
     expect(screen.queryByLabelText('Bản dịch tiêu đề (tiếng Việt)')).not.toBeInTheDocument()
     release()
     expect(await screen.findByLabelText('Bản dịch tiêu đề (tiếng Việt)')).toHaveValue('Đi ngân hàng')
+  })
+
+  describe('words, vocabulary, questions and import', () => {
+    const group = (name: string) => within(screen.getByRole('group', { name }))
+    const savedDraft = async (user: ReturnType<typeof userEvent.setup>, fake: { calls: FakeCall[] }) => {
+      await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+      await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+      return saveArgs(fake).p_draft as Draft & {
+        vocabulary: Word[]
+        questions: { words: Word[] }[]
+      }
+    }
+
+    it('splits a word into characters and merges it back', async () => {
+      const user = userEvent.setup()
+      const { fake } = setup('/content/r1')
+      await makeDraft(user)
+      await screen.findAllByText('yín háng')
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: '银行' }))
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: 'Tách thành từng chữ' }))
+      expect(group('Đoạn 2 câu 1').queryByRole('button', { name: '银行' })).not.toBeInTheDocument()
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: '银' }))
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: 'Gộp với từ sau' }))
+      expect(group('Đoạn 2 câu 1').getByRole('button', { name: '银行' })).toBeInTheDocument()
+      // The merged word stays selected: split it once more, to see the saved characters
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: 'Tách thành từng chữ' }))
+      const draft = await savedDraft(user, fake)
+      expect(draft.paragraphs[1]!.sentences[0]!.words).toEqual(
+        expect.arrayContaining([
+          { text: '银', pinyin: 'yín' },
+          { text: '行', pinyin: 'háng' },
+        ]),
+      )
+    })
+
+    it('lets the teacher choose the reading of an uncertain character', async () => {
+      const user = userEvent.setup()
+      const { fake } = setup('/content/r1')
+      await user.type(await screen.findByLabelText('Tiêu đề tiếng Trung'), '去')
+      await user.type(screen.getByLabelText('Văn bản tiếng Trung'), '这个长。')
+      await user.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
+      expect(await screen.findByText('"长" thiếu pinyin')).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'Chọn cháng' })).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Chọn zhǎng' }))
+      await waitFor(() => expect(screen.queryByText('"长" thiếu pinyin')).not.toBeInTheDocument())
+      const draft = await savedDraft(user, fake)
+      expect(draft.paragraphs[0]!.sentences[0]!.words).toContainEqual({ text: '长', pinyin: 'zhǎng' })
+    })
+
+    it('moves the speaker into the first sentence', async () => {
+      const user = userEvent.setup()
+      const { fake } = setup('/content/r1')
+      await makeDraft(user)
+      await screen.findAllByText('yín háng')
+      await user.click(screen.getByRole('button', { name: 'Bỏ người nói' }))
+      const draft = await savedDraft(user, fake)
+      expect(draft.paragraphs[0]!.speaker).toBeUndefined()
+      const first = draft.paragraphs[0]!.sentences[0]!.words
+      expect(first.map((w) => w.text).join('')).toMatch(/^小王：/)
+      expect(first.find((w) => w.text === '：')).toEqual({ text: '：' })
+    })
+
+    it('counts Vietnamese meanings, keeps the dictionary hint out of the draft', async () => {
+      const user = userEvent.setup()
+      const { fake } = setup('/content/r1')
+      await makeDraft(user)
+      await screen.findAllByText('yín háng')
+      const before = Number(/^(\d+) từ chưa có nghĩa tiếng Việt$/.exec((await screen.findByText(/từ chưa có nghĩa tiếng Việt$/)).textContent ?? '')?.[1])
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: '银行' }))
+      const english = group('Đoạn 2 câu 1').getByLabelText('Nghĩa (tiếng Anh)')
+      expect((english as HTMLInputElement).placeholder).not.toBe('')
+      await user.type(group('Đoạn 2 câu 1').getByLabelText('Nghĩa (tiếng Việt)'), 'ngân hàng')
+      expect(await screen.findByText(`${before - 1} từ chưa có nghĩa tiếng Việt`)).toBeInTheDocument()
+      const draft = await savedDraft(user, fake)
+      const word = draft.paragraphs[1]!.sentences[0]!.words.find((w) => w.text === '银行') as { meaning?: Record<string, string> }
+      expect(word.meaning).toEqual({ vi: 'ngân hàng' })
+    })
+
+    it('adds a word to the new words once', async () => {
+      const user = userEvent.setup()
+      const { fake } = setup('/content/r1')
+      await makeDraft(user)
+      await screen.findAllByText('yín háng')
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: '银行' }))
+      await user.click(group('Đoạn 2 câu 1').getByRole('button', { name: 'Thêm vào từ mới' }))
+      expect(group('Đoạn 2 câu 1').getByRole('button', { name: 'Đã có trong từ mới' })).toBeDisabled()
+      const draft = await savedDraft(user, fake)
+      expect(draft.vocabulary).toEqual([{ text: '银行', pinyin: 'yín háng' }])
+    })
+
+    it('makes questions from lines; a question without Vietnamese is only a warning', async () => {
+      const user = userEvent.setup()
+      const { fake } = setup('/content/r1')
+      await makeDraft(user)
+      await screen.findAllByText('yín háng')
+      await user.type(screen.getByLabelText('Câu hỏi (mỗi dòng một câu)'), '你去哪儿？{Enter}他去银行吗？')
+      await user.click(screen.getByRole('button', { name: 'Tạo câu hỏi' }))
+      expect(await screen.findByRole('group', { name: 'Câu hỏi 2' })).toBeInTheDocument()
+      expect(screen.getByText('2 câu hỏi chưa có bản dịch tiếng Việt')).toBeInTheDocument()
+      expect(screen.queryByText(/^Câu hỏi \d+ thiếu/)).not.toBeInTheDocument()
+      const draft = await savedDraft(user, fake)
+      expect(draft.questions).toHaveLength(2)
+    })
+
+    it('imports a legacy JSON reading after a confirmation', async () => {
+      const user = userEvent.setup()
+      setup('/content/r1')
+      await user.click(await screen.findByText('Nhập từ JSON (định dạng cũ)'))
+      expect(screen.getByText(/^Văn bản từ giáo trình có bản quyền/)).toBeInTheDocument()
+      const box = screen.getByLabelText('JSON bài đọc')
+      await user.click(box)
+      await user.paste(TEST_READING_JSON)
+      await user.click(screen.getByRole('button', { name: 'Nhập' }))
+      expect(await screen.findByText('Thay toàn bộ nội dung bài đọc bằng bản nhập?')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Thay' }))
+      expect(await screen.findByLabelText('Bản dịch tiêu đề (tiếng Anh)')).toHaveValue('I like "fast"')
+      expect(screen.getByText('Thiếu bản dịch tiếng Việt của tiêu đề')).toBeInTheDocument()
+      expect(screen.getByLabelText('Tiêu đề tiếng Trung')).toHaveValue('我喜欢“快”')
+      expect(screen.getByText(/^Văn bản từ giáo trình có bản quyền/)).toBeInTheDocument()
+    })
+
+    it('shows the parser message for broken JSON', async () => {
+      const user = userEvent.setup()
+      setup('/content/r1')
+      await user.click(await screen.findByText('Nhập từ JSON (định dạng cũ)'))
+      await user.click(screen.getByLabelText('JSON bài đọc'))
+      await user.paste('{oops')
+      await user.click(screen.getByRole('button', { name: 'Nhập' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('This is not valid JSON.')
+    })
   })
 })

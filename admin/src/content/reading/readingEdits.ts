@@ -99,3 +99,10 @@ export function setWord(
   if (next.meaning && next.meaning.vi === '' && !next.meaning.en) delete next.meaning
   return withWords(sentence, sentence.words.map((w, i) => (i === index ? next : w)))
 }
+
+/** The meaning of a word with one language changed; an emptied English text is dropped. */
+export function meaningWith(word: ReadingContentWord, language: 'vi' | 'en', value: string): ReadingContentWord['meaning'] {
+  const vi = language === 'vi' ? value : (word.meaning?.vi ?? '')
+  const en = language === 'en' ? value : word.meaning?.en
+  return en === undefined || en === '' ? { vi } : { vi, en }
+}

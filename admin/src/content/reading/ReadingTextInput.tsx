@@ -3,6 +3,7 @@ import { Button } from '../../../../src/components/ui/Button.tsx'
 import type { ReadingContent } from '../../../../src/features/content/reading.ts'
 import { useDictionaryStore } from '../../../../src/features/dictionary/dictionaryContext.ts'
 import { text } from '../../text.ts'
+import { loadAnnotate } from './pinyinEngine.ts'
 import { draftReading } from './readingDraft.ts'
 
 const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
@@ -30,12 +31,9 @@ export function ReadingTextInput({ title, body, onTitle, onBody, paragraphCount,
     setBusy(true)
     setFailed(false)
     try {
-      // The pinyin engine is large: loaded only when a draft is made
-      const [{ annotateSentence }, { getDatasetReadings }] = await Promise.all([
-        import('../../../../src/features/customSets/pinyinEngine.ts'),
-        import('../../../../src/features/customSets/sentenceProcessing.ts'),
-      ])
-      onDraft(draftReading({ title, body }, wordIndex, (chinese) => annotateSentence(chinese, getDatasetReadings)))
+      // Loaded on demand (see loadAnnotate)
+      const annotate = await loadAnnotate()
+      onDraft(draftReading({ title, body }, wordIndex, annotate))
     } catch {
       setFailed(true)
     } finally {
