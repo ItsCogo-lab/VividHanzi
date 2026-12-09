@@ -3,7 +3,7 @@ import { seededRandom } from '../../lib/random.ts'
 import type { LessonContent, LessonSentence } from '../content/course.ts'
 import type { StudyItem, StudyItemId } from '../dictionary/studyItem.ts'
 import type { GrammarNote } from '../grammar/types.ts'
-import { dictionaryMeanings } from '../meanings/resolveMeaning.ts'
+import { dictionaryMeanings, type MeaningResolver } from '../meanings/resolveMeaning.ts'
 import { buildLessonSteps, canTestOut, quizSteps, type LessonStep } from './steps.ts'
 
 const WORDS: [string, string, string, string][] = [
@@ -76,6 +76,30 @@ describe('buildLessonSteps', () => {
     const steps = run(full, false)
     expect(lessonTypes(steps)).not.toContain('listen-choice')
     expect(steps.some((s) => s.kind === 'lesson' && s.exercise.type === 'sentence-order' && s.exercise.listen)).toBe(false)
+  })
+  it('draws drill options from the lesson words first, mixing words and characters, in the lesson language', () => {
+    const char = (id: string, hanzi: string): StudyItem =>
+      ({ kind: 'character', entry: { id, hanzi, pinyin: [id], meanings: { en: [`${id} en`] } } }) as unknown as StudyItem
+    const local = [...ids(3).map((id) => items.get(id)!), char('wo', '我'), char('shi', '是')]
+    const lessonIds = local.map((item) => (item.kind === 'word' ? `word:${item.entry.id}` : `char:${item.entry.id}`)) as StudyItemId[]
+    const byId = new Map(lessonIds.map((id, i) => [id, local[i]!]))
+    const vi: MeaningResolver = (item) =>
+      local.includes(item) ? { text: `${item.entry.hanzi} vi`, source: 'set', lang: 'vi' } : dictionaryMeanings(item)
+    const steps = buildLessonSteps({ ...full, words: lessonIds, sentences: [], grammar: [], dialogue: null, questions: [] }, {
+      items: (id) => byId.get(id),
+      grammar: () => undefined,
+      pool: [...pool, ...local],
+      canSpeak: true,
+      random: seededRandom(3),
+      meanings: vi,
+    })
+    const drills = steps.flatMap((s) => (s.kind === 'practice' || s.kind === 'lesson' ? [s.exercise] : []))
+    expect(drills.length).toBeGreaterThan(0)
+    for (const exercise of drills) {
+      const options = 'options' in exercise ? exercise.options : 'items' in exercise ? exercise.items : []
+      expect(options.every((option) => local.includes(option as StudyItem))).toBe(true)
+      if ('meaningSource' in exercise) expect(exercise.meaningSource).toBe('set')
+    }
   })
   it('gives at least one step for a lesson with only words', () => {
     const steps = run({ ...full, grammar: [], sentences: [], dialogue: null, questions: [], words: ids(1) })

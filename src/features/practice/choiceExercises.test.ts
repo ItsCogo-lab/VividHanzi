@@ -89,6 +89,11 @@ describe('pickDistractors', () => {
     expect(hanziOf(distractors)).not.toContain('好')
   })
 
+  it('falls back to the other item kind when its own kind runs short', () => {
+    const small = [word('老师', 'lǎo shī', ['teacher']), word('学生', 'xué sheng', ['student']), character('好', ['hǎo'], ['good'])]
+    expect(hanziOf(pickDistractors('meaning-choice', small[0]!, small))).toEqual(['学生', '好'])
+  })
+
   it('prefers distractors with the same number of characters', () => {
     // 爱 has a single character: it goes to the end and is not needed
     expect(hanziOf(pickDistractors('meaning-choice', pool[0]!, pool))).toEqual(['喜欢', '老师', '医生'])

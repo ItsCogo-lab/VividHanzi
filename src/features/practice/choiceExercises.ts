@@ -121,10 +121,11 @@ function hanziLength(item: StudyItem): number {
 }
 
 /**
- * Picks the distractors (wrong answers) walking `pool` in order. It only uses
- * items of the same kind (character or word) that cannot be confused with the
- * answer or with each other. It prefers ones of the same length: a
- * two-character word among one-character options could be guessed without knowing it.
+ * Picks the distractors (wrong answers) walking `pool` in order. It uses items
+ * that cannot be confused with the answer or with each other, preferring the
+ * same kind (character or word), then the same length: a two-character word
+ * among one-character options could be guessed without knowing it. The other
+ * kind fills in only when a small pool (a lesson) runs short.
  */
 export function pickDistractors(
   type: ChoiceExerciseType,
@@ -138,11 +139,12 @@ export function pickDistractors(
   const itemId = getStudyItemId(item)
   const length = hanziLength(item)
 
+  const rank = (candidate: StudyItem) => (candidate.kind === item.kind ? 0 : 1000) + Math.abs(hanziLength(candidate) - length)
   const candidates = pool
-    .filter((candidate) => candidate.kind === item.kind && getStudyItemId(candidate) !== itemId)
+    .filter((candidate) => getStudyItemId(candidate) !== itemId)
     .filter((candidate) => isUsable(candidate) && !conflict(item, candidate))
-    // sort is stable: among equal lengths the `pool` order is kept
-    .sort((a, b) => Math.abs(hanziLength(a) - length) - Math.abs(hanziLength(b) - length))
+    // sort is stable: among equal ranks the `pool` order is kept
+    .sort((a, b) => rank(a) - rank(b))
 
   const distractors: StudyItem[] = []
   for (const candidate of candidates) {

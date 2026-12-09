@@ -49,22 +49,28 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps, ma
     if (exercise) add({ kind: 'lesson', exercise }, rank)
   }
 
+  // Options come from the lesson's own words (in its language) when there are enough, else from the whole pool
+  const poolFor = (canBuild: (from: readonly StudyItem[]) => boolean) => (canBuild(words) ? words : pool)
+
   words.forEach((item, index) => {
     add({ kind: 'intro', item }, RANK.intro)
-    const practice = (): LessonStep | null =>
-      meaningChoiceDefinition.canBuild(item, pool)
-        ? { kind: 'practice', exercise: meaningChoiceDefinition.build(item, pool, random, meanings) }
+    const practice = (): LessonStep | null => {
+      const from = poolFor((p) => meaningChoiceDefinition.canBuild(item, p))
+      return meaningChoiceDefinition.canBuild(item, from)
+        ? { kind: 'practice', exercise: meaningChoiceDefinition.build(item, from, random, meanings) }
         : null
+    }
     const listen = (): LessonStep | null => {
-      const exercise = canSpeak ? buildListenChoice(item, pool, random) : null
+      const exercise = canSpeak ? (buildListenChoice(item, words, random) ?? buildListenChoice(item, pool, random)) : null
       return exercise && { kind: 'lesson', exercise }
     }
     // Alternate meaning and listening; the other one is the fallback.
     const [first, second] = canSpeak && index % 2 === 1 ? [listen, practice] : [practice, listen]
     const step = first() ?? second()
     if (step) add(step, RANK.drill)
-    if ((index + 1) % MATCH_EVERY === 0 && matchMeaningDefinition.canBuild(item, pool)) {
-      add({ kind: 'practice', exercise: matchMeaningDefinition.build(item, pool, random, meanings) }, RANK.drill)
+    const matchFrom = poolFor((p) => matchMeaningDefinition.canBuild(item, p))
+    if ((index + 1) % MATCH_EVERY === 0 && matchMeaningDefinition.canBuild(item, matchFrom)) {
+      add({ kind: 'practice', exercise: matchMeaningDefinition.build(item, matchFrom, random, meanings) }, RANK.drill)
     }
   })
 
