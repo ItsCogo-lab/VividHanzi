@@ -163,3 +163,6 @@ data-release
 supabase/.temp
 supabase/.branches
 dist-admin
+
+# graphify knowledge graph output (local)
+graphify-out/
