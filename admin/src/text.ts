@@ -21,6 +21,13 @@ export const text = {
   navUsers: 'Người dùng',
   navContent: 'Nội dung',
   navAi: 'AI',
+  navCourses: 'Khoá học',
+  navTopicSets: 'Bộ chủ đề',
+  navGrammar: 'Ngữ pháp',
+  navReadings: 'Bài đọc',
+  navReviewQueue: 'Chờ duyệt',
+  navGroupContent: 'Nội dung',
+  navGroupSystem: 'Hệ thống',
   statusNames: {
     draft: 'Nháp',
     in_review: 'Chờ duyệt',

@@ -93,13 +93,35 @@ Chủ dự án chọn bố cục A.
 - **Duyệt:** hai cột "Đang xuất bản" / "Bản nháp" giữ nguyên ý; nút "Xuất bản" là nút chính, "Yêu cầu sửa" và "Gỡ xuất bản" là nút phụ / xoá.
 - **Người dùng, Chi tiết người dùng, AI, Đăng nhập, các trang lỗi:** đổi theo phong cách mục 4, không đổi bố cục lớn.
 
-## 8. Phần do chủ dự án quyết
+## 7b. Điều hướng chia theo loại việc (bổ sung 2026-12-09, chủ dự án yêu cầu)
+
+Mục "Nội dung" gộp chung được tách ra. Thanh bên trái:
+
+```
+Tổng quan
+NỘI DUNG
+  Khoá học          /courses
+  Bộ chủ đề         /topic-sets
+  Ngữ pháp          /grammar
+  Bài đọc           /readings
+  Chờ duyệt (n)     /review-queue   (chỉ admin; n = số nội dung đang chờ duyệt)
+HỆ THỐNG
+  Người dùng        /users          (chỉ admin)
+  AI                /ai             (chỉ admin)
+```
+
+- Mỗi trang loại nội dung là trang danh sách sẵn có, khoá cứng bộ lọc loại; nút chính tạo thẳng loại đó ("+ Khoá học mới"...), không cần menu. Trang "Chờ duyệt" khoá cứng trạng thái chờ duyệt và hiện mọi loại.
+- `/content` (danh sách gộp, có menu "+ Tạo mới") vẫn mở được cho link cũ và các thẻ số ở Tổng quan, nhưng không còn trên thanh bên.
+- Trình soạn và trang duyệt vẫn ở `/content/:id`, `/content/:id/review`.
+
+
 
 - Làm lại giao diện admin trước dự án nhập PDF.
 - Bố cục A cho trình soạn khoá học.
 - Phong cách 1: giữ màu VividHanzi, tiết chế lại.
 - Cả bốn trình soạn dùng chung khung.
 - Cột phải có hai tab "Kiểm tra" / "Xem trước".
+- Thanh bên chia theo loại việc (mục 7b).
 - Cách 1: làm trên code hiện có, không thêm thư viện giao diện.
 
 ## 9. Để lại cho builder quyết định

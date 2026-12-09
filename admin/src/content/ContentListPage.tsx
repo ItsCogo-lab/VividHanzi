@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { Button } from '../../../src/components/ui/Button.tsx'
 import { ButtonLink } from '../../../src/components/ui/ButtonLink.tsx'
 import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
@@ -11,7 +11,15 @@ import { CreateMenu } from './CreateMenu.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
 
 const STATUSES: ContentStatus[] = ['draft', 'in_review', 'changes_requested', 'published', 'archived']
-const KINDS: ContentKind[] = ['topic_set', 'grammar', 'reading']
+const KINDS: ContentKind[] = ['course', 'topic_set', 'grammar', 'reading']
+
+/** The create link of a page that lists one kind. */
+const NEW_LABEL: Record<ContentKind, string> = {
+  course: text.newCourse,
+  topic_set: text.newTopicSet,
+  grammar: text.newGrammar,
+  reading: text.newReading,
+}
 
 const asStatus = (value: string | null) => STATUSES.find((s) => s === value)
 const asKind = (value: string | null) => KINDS.find((k) => k === value)
@@ -34,12 +42,17 @@ interface Loaded {
   names: Map<string, string>
 }
 
-export function ContentListPage() {
+/**
+ * Content list. `kind` or `status` given: that filter is fixed by the page
+ * (sidebar pages such as /courses or /review-queue) and the address can't change it.
+ */
+export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = text.navContent }: { kind?: ContentKind; status?: ContentStatus; title?: string } = {}) {
   const auth = useAdminAuth()
   const id = useId()
   const [params, setParams] = useSearchParams()
-  const status = asStatus(params.get('status'))
-  const kind = asKind(params.get('kind'))
+  const { pathname } = useLocation()
+  const status = fixedStatus ?? asStatus(params.get('status'))
+  const kind = fixedKind ?? asKind(params.get('kind'))
   const author = params.get('author') ?? ''
   const [search, setSearch] = useState('')
   const key = `${kind ?? ''}|${status ?? ''}`
@@ -73,11 +86,11 @@ export function ContentListPage() {
 
   const filterLink = (next: { kind?: ContentKind; status?: ContentStatus }) => {
     const query = new URLSearchParams()
-    if (next.kind) query.set('kind', next.kind)
+    if (next.kind && !fixedKind) query.set('kind', next.kind)
     if (next.status) query.set('status', next.status)
     if (author) query.set('author', author)
     const qs = query.toString()
-    return qs ? `/content?${qs}` : '/content'
+    return qs ? `${pathname}?${qs}` : pathname
   }
 
   const setAuthor = (value: string) => {
@@ -98,7 +111,19 @@ export function ContentListPage() {
 
   return (
     <>
-      <PageHeader title={text.navContent} actions={<CreateMenu />} />
+      <PageHeader
+        title={title}
+        actions={
+          fixedKind ? (
+            <ButtonLink to={`/content/new?kind=${fixedKind}`}>
+              <span aria-hidden="true">+</span> {NEW_LABEL[fixedKind]}
+            </ButtonLink>
+          ) : (
+            <CreateMenu />
+          )
+        }
+      />
+      {!fixedStatus && (
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {STATUSES.map((s) => (
           <Link
@@ -111,6 +136,7 @@ export function ContentListPage() {
           </Link>
         ))}
       </div>
+      )}
       {loadFailed && (
         <div className="mb-4 flex items-center gap-3">
           <p role="alert" className="text-danger">

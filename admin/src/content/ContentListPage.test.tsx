@@ -93,9 +93,55 @@ describe('ContentListPage', () => {
     expect(primaryButtons()).toHaveLength(1)
   })
 
-  it('shows teachers the Nội dung nav item', async () => {
-    setup()
-    expect(await screen.findByRole('link', { name: text.navContent })).toBeInTheDocument()
+  it('sidebar groups content by kind and marks the current page', async () => {
+    setup('teacher', {}, '/grammar')
+    const nav = await screen.findByRole('navigation')
+    for (const name of [text.navCourses, text.navTopicSets, text.navGrammar, text.navReadings]) {
+      expect(within(nav).getByRole('link', { name })).toBeInTheDocument()
+    }
+    expect(within(nav).getByRole('link', { name: text.navGrammar })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).queryByRole('link', { name: text.navContent })).not.toBeInTheDocument()
+  })
+
+  it('teachers do not see the review queue, users or AI', async () => {
+    setup('teacher')
+    const nav = await screen.findByRole('navigation')
+    expect(within(nav).queryByRole('link', { name: new RegExp(text.navReviewQueue) })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: text.navUsers })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: text.navAi })).not.toBeInTheDocument()
+  })
+
+  it('the review queue link shows the pending count', async () => {
+    const waiting = { ...content[1]!, id: 'c3', slug: 'y', status: 'in_review' }
+    setup('admin', { tables: { content: [...content, waiting] } })
+    const nav = await screen.findByRole('navigation')
+    expect(await within(nav).findByRole('link', { name: `${text.navReviewQueue} (2)` })).toHaveAttribute('href', '/review-queue')
+  })
+
+  it('lists only the kind of its page and creates that kind', async () => {
+    const course = { ...content[0]!, id: 'k1', kind: 'course', slug: 'hsk1', draft: { title: { vi: 'HSK 1' }, description: { vi: '' }, level: 1, chapters: [] } }
+    setup('teacher', { tables: { content: [...content, course] } }, '/courses')
+    expect(await screen.findByRole('link', { name: 'HSK 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Đồ ăn' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: text.navCourses })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: text.newCourse })).toHaveAttribute('href', '/content/new?kind=course')
+    expect(screen.queryByRole('button', { name: text.createNew })).not.toBeInTheDocument()
+    expect(primaryButtons()).toHaveLength(1)
+  })
+
+  it('the review queue lists only items waiting for review', async () => {
+    setup('admin', {}, '/review-queue')
+    expect(await screen.findByRole('heading', { name: text.navReviewQueue })).toBeInTheDocument()
+    await screen.findByRole('table')
+    expect(screen.queryByRole('link', { name: 'Đồ ăn' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+  })
+
+  it('/content?kind=course filters courses', async () => {
+    const course = { ...content[0]!, id: 'k1', kind: 'course', slug: 'hsk1', draft: { title: { vi: 'HSK 1' }, description: { vi: '' }, level: 1, chapters: [] } }
+    setup('teacher', { tables: { content: [...content, course] } }, '/content?kind=course')
+    expect(await screen.findByRole('link', { name: 'HSK 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Đồ ăn' })).not.toBeInTheDocument()
   })
 
   it('filters by ?status=', async () => {

@@ -131,3 +131,19 @@ Cấp độ nút đã chốt cho từng trang:
 - [ ] **Step 4:** Chạy `npx vitest run admin/src` — PASS.
 - [ ] **Step 5: Kiểm tra toàn bộ:** `npx tsc -b` sạch; `npm run lint` không lỗi; `npx vitest run --maxWorkers=4` đạt; `npm run build` và `npm run build:admin` thành công. Mở admin local (`npm run dev:admin`), xem trang Tổng quan, Nội dung (mở menu "+ Tạo mới"), Duyệt: mỗi trang một nút đỏ, huy hiệu có màu.
 - [ ] **Step 6:** Commit: `Admin: button levels and cards on non-editor pages`.
+
+### Task 5: Thanh bên chia theo loại việc (spec mục 7b, bổ sung)
+
+**Files:**
+- Modify: `admin/src/content/ContentListPage.tsx`, `admin/src/layout/AdminLayout.tsx`, `admin/src/AdminRoutes.tsx`, `admin/src/text.ts`
+- Test: `admin/src/content/ContentListPage.test.tsx`, `admin/src/App.test.tsx` (hoặc file test điều hướng sẵn có)
+
+**Interfaces:**
+- Produces: `ContentListPage({ kind?: ContentKind; status?: ContentStatus; title?: string })` — `kind`/`status` truyền vào thì khoá cứng bộ lọc đó (bỏ qua tham số URL tương ứng, ẩn hàng chip trạng thái khi `status` cố định); không truyền thì như cũ. Khi `kind` cố định, nút chính là `ButtonLink` "+ {text.newX}" tới `/content/new?kind=…` thay cho `CreateMenu`. `KINDS` thêm `'course'`.
+- Routes: `/courses`, `/topic-sets`, `/grammar`, `/readings` (kind cố định), `/review-queue` (status `in_review` cố định, chỉ admin như `/users`).
+
+- [ ] **Step 1: Test** — `'lists only the kind of its page and creates that kind'` (render `/courses` với một khoá học và một bộ chủ đề: chỉ thấy khoá học; link "+ Khoá học mới" tới `/content/new?kind=course`; `primaryButtons()` dài 1); `'the review queue lists only items waiting for review'`; `'sidebar groups content by kind and marks the current page'` (có link Khoá học, Bộ chủ đề, Ngữ pháp, Bài đọc; ở `/grammar` link Ngữ pháp có `aria-current="page"`; không còn link "Nội dung"); `'teachers do not see the review queue, users or AI'`; `'the review queue link shows the pending count'` (admin, 2 nội dung chờ duyệt → tên link chứa "2"); `/content?kind=course` lọc được khoá học.
+- [ ] **Step 2:** Chạy — FAIL.
+- [ ] **Step 3:** Thêm props, routes, nhóm thanh bên (tiêu đề nhóm "Nội dung", "Hệ thống" là chữ nhỏ `text-ink-muted`, không phải link). Số chờ duyệt lấy bằng `countContentByStatus` một lần khi layout mở (chỉ admin); lỗi thì không hiện số.
+- [ ] **Step 4:** Test PASS; toàn bộ admin đạt; build admin.
+- [ ] **Step 5:** Commit: `Admin: sidebar split by content kind`.
