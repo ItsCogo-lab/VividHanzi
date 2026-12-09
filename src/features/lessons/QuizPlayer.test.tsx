@@ -2,20 +2,21 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { LessonContent } from '../content/course.ts'
+import { emptyReading } from '../content/reading.ts'
 import { loadCourseProgress } from '../courses/progress.ts'
 import { loadProgress } from '../progress/storage.ts'
 import { memoryStorage } from '../../test/memoryStorage.ts'
 import { renderWithProviders } from '../../test/renderWithProviders.tsx'
 import { QuizPlayer } from './QuizPlayer.tsx'
 
-/** Only comprehension questions: no dictionary needed, every question has the right answer "Đúng". */
+/** Only comprehension questions (and the dialogue they are about): no dictionary needed, every question has the right answer "Đúng". */
 const lesson = (id: string, n: number): LessonContent => ({
   id,
   title: { vi: id },
   words: [],
   grammar: [],
   sentences: [],
-  dialogue: null,
+  dialogue: emptyReading(),
   questions: Array.from({ length: n }, () => ({ prompt: { vi: 'Hỏi' }, options: [{ vi: 'Đúng' }, { vi: 'Sai' }], answer: 0 })),
 })
 

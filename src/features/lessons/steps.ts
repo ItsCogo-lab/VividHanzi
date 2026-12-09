@@ -101,7 +101,8 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps, ma
   const writing = words.find((item) => HAN.test(item.entry.hanzi))
   if (writing) add({ kind: 'writing', item: writing }, RANK.writing)
   if (lesson.dialogue) add({ kind: 'dialogue', reading: lesson.dialogue }, RANK.teacher)
-  for (const question of lesson.questions) {
+  // Questions are about the dialogue: without one there is nothing to read
+  for (const question of lesson.dialogue ? lesson.questions : []) {
     // Two identical options would both be right
     if (!hasDuplicateOptions(question)) lessonStep({ type: 'comprehension', question }, RANK.teacher)
   }
@@ -128,4 +129,4 @@ export function quizSteps(lesson: LessonContent, deps: LessonStepDeps, count: nu
 
 /** A cheap estimate to show the button; the quiz page still checks the real count. */
 export const canTestOut = (lesson: LessonContent): boolean =>
-  lesson.words.length + lesson.sentences.length + lesson.questions.length >= MIN_QUIZ_QUESTIONS
+  lesson.words.length + lesson.sentences.length + (lesson.dialogue ? lesson.questions.length : 0) >= MIN_QUIZ_QUESTIONS

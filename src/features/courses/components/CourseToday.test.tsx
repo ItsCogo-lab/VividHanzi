@@ -1,3 +1,4 @@
+import { emptyReading } from '../../content/reading.ts'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -16,7 +17,7 @@ const lesson = (id: string) => ({
   words: [],
   grammar: [],
   sentences: [],
-  dialogue: null,
+  dialogue: emptyReading(),
   questions: Array.from({ length: 6 }, () => ({ prompt: { vi: 'Hỏi' }, options: [{ vi: 'Đúng' }, { vi: 'Sai' }], answer: 0 })),
 })
 const course = (title: string, level: number, ids: string[]) => ({
@@ -63,9 +64,11 @@ describe('CourseToday', () => {
   it('day one: beginner starts the lowest-level course at lesson 1', async () => {
     const storage = memoryStorage()
     open(storage)
-    await userEvent.setup().click(await screen.findByRole('button', { name: "I'm a beginner" }))
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: "I'm a beginner" }))
     await waitFor(() => expect(loadCourseProgress(storage).hsk1).toBeDefined())
-    // landed on lesson 1: the lesson page shows its first question
+    // landed on lesson 1: its dialogue, then the first question
+    await user.click(await screen.findByRole('button', { name: 'Continue' }))
     expect(await screen.findByRole('button', { name: 'Đúng' })).toBeInTheDocument()
     expect(loadCourseProgress(storage).hsk2).toBeUndefined()
   })

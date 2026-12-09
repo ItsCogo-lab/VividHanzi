@@ -1,3 +1,4 @@
+import { emptyReading } from '../../features/content/reading.ts'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -17,7 +18,7 @@ const lesson = (id: string) => ({
   words: [],
   grammar: [],
   sentences: [],
-  dialogue: null,
+  dialogue: emptyReading(),
   questions: Array.from({ length: 6 }, () => ({ prompt: { vi: 'Hỏi' }, options: [{ vi: 'Đúng' }, { vi: 'Sai' }], answer: 0 })),
 })
 const course = {

@@ -161,8 +161,13 @@ describe('quizSteps', () => {
     expect(steps.every((s) => s.kind === 'practice' || s.kind === 'lesson')).toBe(true)
     expect(quizSteps(full, deps(3), 4)).toEqual(steps)
   })
+  it('shows comprehension questions only with a dialogue to read', () => {
+    expect(lessonTypes(run(full))).toContain('comprehension')
+    expect(lessonTypes(run({ ...full, dialogue: null }))).not.toContain('comprehension')
+  })
   it('canTestOut needs 5 items of content', () => {
     expect(canTestOut(full)).toBe(true)
+    expect(canTestOut({ ...full, words: ids(1), sentences: [sentence(['他', '大'])], dialogue: null, questions: full.questions.concat(full.questions, full.questions) })).toBe(false)
     expect(canTestOut({ ...full, words: ids(1), sentences: [], questions: [] })).toBe(false)
   })
 })

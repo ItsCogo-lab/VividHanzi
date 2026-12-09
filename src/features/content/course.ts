@@ -207,6 +207,8 @@ export function validateCourse(content: CourseContent): { errors: string[]; warn
         if (noVi(question.prompt) || question.options.some(noVi)) errors.push(`${at} câu hỏi ${qi + 1} thiếu nội dung tiếng Việt`)
         if (hasDuplicateOptions(question)) errors.push(`${at} câu hỏi ${qi + 1}: hai lựa chọn trùng nhau`)
       })
+      // The learner app shows them after the dialogue, and drops them without one
+      if (lesson.questions.length > 0 && !lesson.dialogue) errors.push(`${at} có câu hỏi đọc hiểu nhưng chưa có hội thoại`)
       if (lesson.dialogue) {
         for (const error of validateReading(lesson.dialogue).errors) errors.push(`${at} hội thoại: ${error}`)
       }

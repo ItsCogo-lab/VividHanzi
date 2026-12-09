@@ -11,7 +11,7 @@ function lesson(id: string, extra: Partial<LessonContent> = {}): LessonContent {
     grammar: ['le-completion'],
     sentences: [{ words: [{ text: '你好', pinyin: 'nǐ hǎo' }, { text: '。' }], translation: { vi: 'Xin chào.' }, blank: 0 }],
     dialogue: null,
-    questions: [{ prompt: { vi: 'Hỏi' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 1 }],
+    questions: [],
     ...extra,
   }
 }
@@ -22,7 +22,7 @@ function course(l: LessonContent = lesson('l1')): CourseContent {
 
 describe('parseCourseContent', () => {
   it('keeps a full course unchanged', () => {
-    const full = course(lesson('l1', { dialogue: { ...emptyReading(), title: { words: [], translation: { vi: 'T' } } } }))
+    const full = course(lesson('l1', { dialogue: { ...emptyReading(), title: { words: [], translation: { vi: 'T' } } }, questions: [{ prompt: { vi: 'Hỏi' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 1 }] }))
     expect(parseCourseContent(JSON.parse(JSON.stringify(full)))).toEqual(full)
   })
   it('parses without vi text', () => {
@@ -109,6 +109,9 @@ describe('parseCourseContent', () => {
 describe('validateCourse', () => {
   it('accepts a valid course', () => {
     expect(validateCourse(course())).toEqual({ errors: [], warnings: [] })
+  })
+  it('reports comprehension questions without a dialogue', () => {
+    expect(validateCourse(course(lesson('l1', { questions: [{ prompt: { vi: 'Hỏi' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 1 }] }))).errors).toEqual(['Chương 1 bài 1 có câu hỏi đọc hiểu nhưng chưa có hội thoại'])
   })
   it('reports missing course parts', () => {
     expect(validateCourse(emptyCourse()).errors).toEqual(['Thiếu tên khoá học tiếng Việt', 'Cần ít nhất một chương'])

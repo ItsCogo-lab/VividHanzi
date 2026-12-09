@@ -30,6 +30,7 @@ export function LessonQuestions({ questions, onChange }: Props) {
   return (
     <section aria-label={t.questions} className="flex flex-col gap-3">
       <h3 className="text-lg font-semibold">{t.questions}</h3>
+      <p className="text-sm text-ink-muted">{t.questionsHint}</p>
       {questions.map((question, q) => (
         <fieldset key={q} className="flex flex-col gap-2 rounded-xl border border-line p-3">
           <legend className="px-1 font-medium">{t.question(q + 1)}</legend>
