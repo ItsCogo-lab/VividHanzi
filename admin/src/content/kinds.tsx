@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { emptyCourse, parseCourseContent, validateCourse, type CourseContent } from '../../../src/features/content/course.ts'
+import { emptyCourse, parseCourseContent, validateCourse, validateCourseLocated, type CourseContent, type CourseIssue } from '../../../src/features/content/course.ts'
 import {
   emptyGrammar,
   parseGrammarContent,
@@ -75,22 +75,30 @@ export const readingKind: ContentKindAdapter<ReadingContent> = {
   Preview: ReadingPreview,
 }
 
-export const courseKind: ContentKindAdapter<CourseContent> = {
+/** Course errors located on their chapter and lesson, dictionary misses included. */
+function locateCourse(content: CourseContent, hasItem: (id: StudyItemId) => boolean): CourseIssue[] {
+  const { errors } = validateCourseLocated(content)
+  for (const chapter of content.chapters) {
+    for (const lesson of chapter.lessons) {
+      for (const id of lesson.words) {
+        if (!hasItem(id)) {
+          errors.push({ message: `Bài «${lesson.title.vi}»: từ "${id}" không có trong từ điển`, chapterId: chapter.id, lessonId: lesson.id })
+        }
+      }
+    }
+  }
+  return errors
+}
+
+export const courseKind: ContentKindAdapter<CourseContent> & { locate: typeof locateCourse } = {
   kind: 'course',
   parse: parseCourseContent,
   empty: emptyCourse,
   itemIds: (content) => [...new Set(content.chapters.flatMap((c) => c.lessons.flatMap((l) => l.words)))],
   validate(content, hasItem) {
-    const { errors, warnings } = validateCourse(content)
-    for (const chapter of content.chapters) {
-      for (const lesson of chapter.lessons) {
-        for (const id of lesson.words) {
-          if (!hasItem(id)) errors.push(`Bài «${lesson.title.vi}»: từ "${id}" không có trong từ điển`)
-        }
-      }
-    }
-    return { errors, warnings }
+    return { errors: locateCourse(content, hasItem).map((issue) => issue.message), warnings: validateCourse(content).warnings }
   },
+  locate: locateCourse,
   diff: diffCourse,
   Preview: CoursePreview,
 }

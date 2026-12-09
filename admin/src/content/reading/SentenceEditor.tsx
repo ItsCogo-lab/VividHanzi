@@ -68,6 +68,7 @@ export function SentenceEditor({
           return (
             <Button
               key={index}
+              variant="secondary"
               aria-invalid={problem}
               aria-pressed={selected === index}
               onClick={() => setSelected(selected === index ? null : index)}
@@ -126,10 +127,11 @@ export function SentenceEditor({
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button disabled={selected >= sentence.words.length - 1} onClick={() => onChange(mergeWithNext(sentence, selected))}>
+            <Button variant="secondary" disabled={selected >= sentence.words.length - 1} onClick={() => onChange(mergeWithNext(sentence, selected))}>
               {text.reading.sentence.mergeNext}
             </Button>
             <Button
+              variant="secondary"
               disabled={Array.from(word.text).length < 2}
               onClick={() => {
                 onChange(splitWord(sentence, selected))
@@ -140,9 +142,11 @@ export function SentenceEditor({
             </Button>
             {onAddToVocabulary &&
               (isInVocabulary?.(word) ? (
-                <Button disabled>{text.reading.sentence.inVocabulary}</Button>
+                <Button variant="secondary" disabled>
+                  {text.reading.sentence.inVocabulary}
+                </Button>
               ) : (
-                <Button onClick={() => onAddToVocabulary(word)}>{text.reading.sentence.addToVocabulary}</Button>
+                <Button variant="secondary" onClick={() => onAddToVocabulary(word)}>{text.reading.sentence.addToVocabulary}</Button>
               ))}
           </div>
         </div>

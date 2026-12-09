@@ -12,6 +12,7 @@ import { useAnnotate } from '../reading/pinyinEngine.ts'
 import { ReadingParagraphs } from '../reading/ReadingParagraphs.tsx'
 import { ReadingTextInput } from '../reading/ReadingTextInput.tsx'
 import { TopicSetItems } from '../topicSet/TopicSetItems.tsx'
+import { Tabs } from '../../components/Tabs.tsx'
 import { LessonQuestions } from './LessonQuestions.tsx'
 import { LessonSentences } from './LessonSentences.tsx'
 
@@ -49,6 +50,7 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
   const [adding, setAdding] = useState(false)
   const [titleZh, setTitleZh] = useState('')
   const [body, setBody] = useState('')
+  const [tab, setTab] = useState('words')
   const known = useMemo(() => new Set([...bundledSlugs, ...extraSlugs]), [extraSlugs])
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
   }
 
   return (
-    <section aria-label={text.course.lessonEditor} className="flex flex-col gap-6 rounded-xl border border-line p-4">
+    <section aria-label={text.course.lessonEditor} className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-vi`} className="font-medium">
@@ -124,11 +126,90 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
         </p>
       )}
 
+      <Tabs
+        label={text.course.lessonEditor}
+        selected={tab}
+        onSelect={setTab}
+        tabs={[
+          { id: 'words', label: `${text.course.lesson.words} (${lesson.words.length})`, panel: (
+            <>
       <section aria-label={text.course.lesson.words} className="flex flex-col gap-3">
         <h3 className="text-lg font-semibold">{text.course.lesson.words}</h3>
         <TopicSetItems content={wordSet} onChange={(next) => patch({ words: next.itemIds, meanings: next.meanings })} />
       </section>
-
+            </>
+          ) },
+          { id: 'sentences', label: `${text.course.lesson.sentences} (${lesson.sentences.length})`, panel: (
+            <>
+      <LessonSentences sentences={lesson.sentences} onChange={(sentences) => patch({ sentences })} annotate={annotate} />
+            </>
+          ) },
+          { id: 'dialogue', label: dialogue ? `${text.course.lesson.dialogue} ✓` : text.course.lesson.dialogue, panel: (
+            <>
+      <section aria-label={text.course.lesson.dialogue} className="flex flex-col gap-3">
+        <h3 className="text-lg font-semibold">{text.course.lesson.dialogue}</h3>
+        {showInput ? (
+          <>
+            <ReadingTextInput
+              title={titleZh}
+              body={body}
+              onTitle={setTitleZh}
+              onBody={setBody}
+              paragraphCount={dialogue?.paragraphs.length ?? 0}
+              onDraft={(draft) => {
+                // Applied to the lesson as it is now: the draft arrives after the engine has loaded
+                patch((current) => {
+                  const base = current.dialogue ?? emptyReading()
+                  return {
+                    dialogue: {
+                      ...base,
+                      title: { ...draft.title, translation: base.title.translation },
+                      ...(draft.paragraphs && { paragraphs: draft.paragraphs }),
+                    },
+                  }
+                })
+              }}
+            />
+            {dialogue && (
+              <ReadingParagraphs
+                paragraphs={dialogue.paragraphs}
+                onChange={(paragraphs) => patch((current) => (current.dialogue ? { dialogue: { ...current.dialogue, paragraphs } } : {}))}
+                annotate={annotate}
+                onAddToVocabulary={addToVocabulary}
+                isInVocabulary={(word) => dialogue.vocabulary.some((v) => sameWord(v, word))}
+              />
+            )}
+            {dialogue && (
+              <div>
+                <Button
+                  variant="danger-quiet"
+                  onClick={() => {
+                    setAdding(false)
+                    patch({ dialogue: null })
+                  }}
+                >
+                  {text.course.lesson.removeDialogue}
+                </Button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div>
+            <Button variant="secondary" onClick={() => setAdding(true)}>
+              {text.course.lesson.addDialogue}
+            </Button>
+          </div>
+        )}
+      </section>
+            </>
+          ) },
+          { id: 'questions', label: `${text.course.lesson.questionsTab} (${lesson.questions.length})`, panel: (
+            <>
+      <LessonQuestions questions={lesson.questions} onChange={(questions) => patch({ questions })} />
+            </>
+          ) },
+          { id: 'grammar', label: `${text.course.lesson.grammar} (${lesson.grammar.length})`, panel: (
+            <>
       <section aria-label={text.course.lesson.grammar} className="flex flex-col gap-1">
         <h3 className="text-lg font-semibold">{text.course.lesson.grammar}</h3>
         <label htmlFor={`${id}-grammar`} className="font-medium">
@@ -166,63 +247,10 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
         )}
         {unknown.length > 0 && <p className="text-sm text-ink-muted">{text.course.lesson.grammarUnknown(unknown.join(', '))}</p>}
       </section>
-
-      <LessonSentences sentences={lesson.sentences} onChange={(sentences) => patch({ sentences })} annotate={annotate} />
-
-      <section aria-label={text.course.lesson.dialogue} className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold">{text.course.lesson.dialogue}</h3>
-        {showInput ? (
-          <>
-            <ReadingTextInput
-              title={titleZh}
-              body={body}
-              onTitle={setTitleZh}
-              onBody={setBody}
-              paragraphCount={dialogue?.paragraphs.length ?? 0}
-              onDraft={(draft) => {
-                // Applied to the lesson as it is now: the draft arrives after the engine has loaded
-                patch((current) => {
-                  const base = current.dialogue ?? emptyReading()
-                  return {
-                    dialogue: {
-                      ...base,
-                      title: { ...draft.title, translation: base.title.translation },
-                      ...(draft.paragraphs && { paragraphs: draft.paragraphs }),
-                    },
-                  }
-                })
-              }}
-            />
-            {dialogue && (
-              <ReadingParagraphs
-                paragraphs={dialogue.paragraphs}
-                onChange={(paragraphs) => patch((current) => (current.dialogue ? { dialogue: { ...current.dialogue, paragraphs } } : {}))}
-                annotate={annotate}
-                onAddToVocabulary={addToVocabulary}
-                isInVocabulary={(word) => dialogue.vocabulary.some((v) => sameWord(v, word))}
-              />
-            )}
-            {dialogue && (
-              <div>
-                <Button
-                  onClick={() => {
-                    setAdding(false)
-                    patch({ dialogue: null })
-                  }}
-                >
-                  {text.course.lesson.removeDialogue}
-                </Button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div>
-            <Button onClick={() => setAdding(true)}>{text.course.lesson.addDialogue}</Button>
-          </div>
-        )}
-      </section>
-
-      <LessonQuestions questions={lesson.questions} onChange={(questions) => patch({ questions })} />
+            </>
+          ) },
+        ]}
+      />
     </section>
   )
 }

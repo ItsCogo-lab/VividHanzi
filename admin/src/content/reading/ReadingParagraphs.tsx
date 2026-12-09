@@ -36,7 +36,7 @@ function AddSentence({ number, annotate, onAdd }: { number: number; annotate: An
         onChange={(event) => setChinese(event.target.value)}
         className={`${inputClasses} max-w-sm`}
       />
-      <Button disabled={!annotate || chinese.trim() === ''} onClick={add}>
+      <Button variant="secondary" disabled={!annotate || chinese.trim() === ''} onClick={add}>
         {text.reading.paragraphs.addSentence}
       </Button>
     </div>
@@ -79,7 +79,7 @@ export function ReadingParagraphs({ paragraphs, onChange, annotate, onAddToVocab
               label={text.reading.sentence.speaker(p + 1)}
               sentence={paragraph.speaker}
               onChange={(speaker) => change(p, { ...paragraph, speaker })}
-              actions={<Button onClick={() => dropSpeaker(p, paragraph)}>{text.reading.paragraphs.removeSpeaker}</Button>}
+              actions={<Button variant="danger-quiet" onClick={() => dropSpeaker(p, paragraph)}>{text.reading.paragraphs.removeSpeaker}</Button>}
             />
           )}
           {paragraph.sentences.map((sentence, s) => (
@@ -90,7 +90,7 @@ export function ReadingParagraphs({ paragraphs, onChange, annotate, onAddToVocab
               sentence={sentence}
               onChange={(next) => change(p, { ...paragraph, sentences: paragraph.sentences.map((x, i) => (i === s ? next : x)) })}
               actions={
-                <Button onClick={() => removeSentence(p, s)}>
+                <Button variant="danger-quiet" onClick={() => removeSentence(p, s)}>
                   {text.reading.paragraphs.removeSentence}
                 </Button>
               }

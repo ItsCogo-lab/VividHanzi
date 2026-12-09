@@ -49,7 +49,7 @@ async function open(listError = false) {
     },
   })
   renderAdmin('/content/c1', fake)
-  const lessonButton = await screen.findByRole('button', { name: 'Bài một' })
+  const lessonButton = await screen.findByRole('button', { name: /^Bài 1 · Bài một/ })
   if (listError) tableErrors.content = { code: 'X', message: 'down' }
   await user.click(lessonButton)
   return { user, fake }
@@ -62,6 +62,8 @@ async function saved(user: ReturnType<typeof userEvent.setup>, fake: { calls: Fa
   const d = (call.args as { p_draft: typeof draft }).p_draft
   return d.chapters[0]!.lessons[0] as Record<string, any>
 }
+
+const tab = (user: ReturnType<typeof userEvent.setup>, name: RegExp) => user.click(screen.getByRole('tab', { name }))
 
 describe('LessonEditor', () => {
   it('adds a word and its meaning', async () => {
@@ -80,6 +82,7 @@ describe('LessonEditor', () => {
 
   it('drafts a sentence with pinyin and sets its blank', async () => {
     const { user, fake } = await open()
+    await tab(user, /^Câu mẫu/)
     const add = screen.getByRole('button', { name: 'Thêm câu' })
     expect(add).toBeDisabled()
     await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '我喝水。')
@@ -93,6 +96,7 @@ describe('LessonEditor', () => {
 
   it('offers only Han-only words as the blank', async () => {
     const { user } = await open()
+    await tab(user, /^Câu mẫu/)
     await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '我有3个苹果。')
     const add = screen.getByRole('button', { name: 'Thêm câu' })
     await waitFor(() => expect(add).toBeEnabled())
@@ -104,6 +108,7 @@ describe('LessonEditor', () => {
 
   it('does not hand the open word panel of a deleted sentence to the next one', async () => {
     const { user } = await open()
+    await tab(user, /^Câu mẫu/)
     await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '你好。{Enter}我好。')
     const add = screen.getByRole('button', { name: 'Thêm câu' })
     await waitFor(() => expect(add).toBeEnabled())
@@ -116,6 +121,7 @@ describe('LessonEditor', () => {
 
   it('drafts a dialogue with no questions, and removes it', async () => {
     const { user, fake } = await open()
+    await tab(user, /^Hội thoại/)
     await user.click(screen.getByRole('button', { name: 'Thêm hội thoại' }))
     await user.type(screen.getByLabelText('Văn bản tiếng Trung'), '小王：你去哪儿？')
     await user.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
@@ -129,6 +135,7 @@ describe('LessonEditor', () => {
 
   it('adds a question and picks the second option', async () => {
     const { user, fake } = await open()
+    await tab(user, /^Câu hỏi/)
     await user.click(screen.getByRole('button', { name: 'Thêm câu hỏi' }))
     await user.type(screen.getByLabelText('Câu hỏi 1 (tiếng Việt)'), 'Ai?')
     await user.type(screen.getByLabelText('Câu hỏi 1 đáp án 1 (tiếng Việt)'), 'A')
@@ -140,19 +147,50 @@ describe('LessonEditor', () => {
 
   it('warns about an unknown grammar slug only', async () => {
     const { user } = await open()
+    await tab(user, /^Ngữ pháp/)
     await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'de-possession, khong-co')
     expect(screen.getByText('Chưa có ghi chú ngữ pháp: khong-co')).toBeInTheDocument()
   })
 
   it('shows an invalid grammar slug as an error', async () => {
     const { user } = await open()
+    await tab(user, /^Ngữ pháp/)
     await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'Ba ba')
     expect(screen.getByRole('alert')).toHaveTextContent('Slug không hợp lệ')
     expect(screen.getByRole('alert')).toHaveTextContent('Ba ba')
   })
 
   it('still opens when the grammar list fails to load', async () => {
-    await open(true)
+    const { user } = await open(true)
+    await tab(user, /^Ngữ pháp/)
     expect(screen.getByLabelText(/^Ghi chú ngữ pháp/)).toBeInTheDocument()
+  })
+
+  it('shows counts on the tabs', async () => {
+    await open()
+    expect(screen.getByRole('tab', { name: 'Từ mới (0)' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Câu mẫu (0)' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Câu hỏi (0)' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Ngữ pháp (0)' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Hội thoại' })).toBeInTheDocument()
+  })
+
+  it('keeps pasted sentence text when switching tabs', async () => {
+    const { user } = await open()
+    await tab(user, /^Câu mẫu/)
+    await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '我是学生。')
+    await tab(user, /^Từ mới/)
+    expect(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)')).not.toBeVisible()
+    await tab(user, /^Câu mẫu/)
+    expect(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)')).toHaveValue('我是学生。')
+  })
+
+  it('keeps a half-typed grammar slug when switching tabs', async () => {
+    const { user } = await open()
+    await tab(user, /^Ngữ pháp/)
+    await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'de-poss')
+    await tab(user, /^Hội thoại/)
+    await tab(user, /^Ngữ pháp/)
+    expect(screen.getByLabelText(/^Ghi chú ngữ pháp/)).toHaveValue('de-poss')
   })
 })

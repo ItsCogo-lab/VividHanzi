@@ -15,14 +15,14 @@ import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { courseKind } from '../kinds.tsx'
 import { SourceFields } from '../SourceFields.tsx'
-import { StatusBadge } from '../StatusBadge.tsx'
+import { EditorShell } from '../EditorShell.tsx'
+import { ValidationList } from '../ValidationList.tsx'
 import { AiFillButton } from '../../ai/AiFillButton.tsx'
 import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
 import { LessonPreview } from './LessonPreview.tsx'
-import { CoursePreview } from './CoursePreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
-import { CourseTree } from './CourseTree.tsx'
-import { publishedLessonIds, updateLesson } from './courseEdits.ts'
+import { CourseOutline, type CourseSelection } from './CourseOutline.tsx'
+import { publishedLessonIds, renameChapter, updateLesson } from './courseEdits.ts'
 
 const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
 
@@ -186,7 +186,13 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const dictionary = useDictionary()
   const [row, setRow] = useState(initialRow)
   const [content, setContent] = useState<CourseContent>(() => parseCourseContent(initialRow.draft) ?? emptyCourse())
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<CourseSelection>({ type: 'course' })
+  // Lessons opened so far: their editors stay mounted (hidden), so half-typed text survives moving around
+  const [visited, setVisited] = useState<string[]>([])
+  const setSelection = (next: CourseSelection) => {
+    setChosen(next)
+    if (next.type === 'lesson') setVisited((ids) => (ids.includes(next.id) ? ids : [...ids, next.id]))
+  }
   const [source, setSource] = useState(initialRow.source)
   const [sourceConfirmed, setSourceConfirmed] = useState(initialRow.sourceConfirmed)
   const [busy, setBusy] = useState(false)
@@ -196,9 +202,15 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   // Validation needs the dictionary items the draft uses
   const entries = useLoadItems(courseKind.itemIds(content))
   // Until the entries are in, a word is not missing yet: no false "not in the dictionary" errors
-  const { errors } = courseKind.validate(content, (itemId) => entries !== 'ready' || getStudyItem(dictionary, itemId) !== undefined)
-  const canSubmit = !busy && entries === 'ready' && errors.length === 0 && sourceConfirmed && source.trim() !== ''
-  const selected = content.chapters.flatMap((c) => c.lessons).find((l) => l.id === selectedId)
+  const issues = courseKind.locate(content, (itemId) => entries !== 'ready' || getStudyItem(dictionary, itemId) !== undefined)
+  const { warnings } = courseKind.validate(content, () => true)
+  const canSubmit = !busy && entries === 'ready' && issues.length === 0 && sourceConfirmed && source.trim() !== ''
+  // A chapter or lesson that was deleted falls back to the course info
+  const exists = (s: CourseSelection) =>
+    s.type === 'course' ||
+    (s.type === 'chapter' ? content.chapters.some((c) => c.id === s.id) : content.chapters.some((c) => c.lessons.some((l) => l.id === s.id)))
+  const selection: CourseSelection = exists(chosen) ? chosen : { type: 'course' }
+  const selected = selection.type === 'lesson' ? content.chapters.flatMap((c) => c.lessons).find((l) => l.id === selection.id) : undefined
 
   const latest = useRef(content)
   useEffect(() => {
@@ -246,116 +258,166 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
     </div>
   )
 
-  return (
+  const chapterIndex = selection.type === 'chapter' ? content.chapters.findIndex((c) => c.id === selection.id) : -1
+  const chapter = chapterIndex >= 0 ? content.chapters[chapterIndex] : undefined
+
+  const actions = (
     <>
-      <PageHeader title={contentTitle(row.kind, content)} />
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <StatusBadge status={row.status} />
-        <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
-        <AiFillButton
-          kind="reading"
-          blanks={courseBlanks(content, (itemId) => {
-            const item = getStudyItem(dictionary, itemId)
-            return item?.entry.hanzi
-          })}
-          onResults={applyAiFill}
-        />
-        {canReview && (
-          <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
-            {text.topicSet.review}
-          </Link>
-        )}
-        <Link to={LIST_PATHS.course} className={`${canReview ? '' : 'ml-auto '}text-accent-strong hover:underline`}>
-          {text.topicSet.back}
+      <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
+        {text.topicSet.save}
+      </Button>
+      <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
+        {text.topicSet.submit}
+      </Button>
+      {canReview && (
+        <Link to={`/content/${row.id}/review`} className="font-medium text-accent-strong hover:underline">
+          {text.topicSet.review}
         </Link>
-      </div>
+      )}
+      <Link to={LIST_PATHS.course} className="text-accent-strong hover:underline">
+        {text.topicSet.back}
+      </Link>
+    </>
+  )
+
+  const messages = (
+    <>
+      {notice && (
+        <p role="status" className="text-ink-muted">
+          {notice}
+        </p>
+      )}
       {row.status === 'changes_requested' && row.reviewNote && (
-        <p className="mb-4 rounded-xl border border-line bg-paper p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
+        <p className="rounded-xl border border-line bg-surface p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
       )}
       {failure?.kind === 'conflict' && (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="text-danger">
             {text.topicSet.conflict}
           </p>
-          <Button onClick={onReload}>{text.topicSet.reload}</Button>
+          <Button variant="secondary" onClick={onReload}>
+            {text.topicSet.reload}
+          </Button>
         </div>
       )}
       {failure?.kind === 'message' && (
-        <p role="alert" className="mb-4 text-danger">
+        <p role="alert" className="text-danger">
           {failure.message}
         </p>
       )}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}
-            {field('title-en', text.course.titleEn, content.title.en ?? '', (v) => setLocalized('title', 'en', v))}
-            {field('desc-vi', text.course.descriptionVi, content.description.vi, (v) => setLocalized('description', 'vi', v))}
-            {field('desc-en', text.course.descriptionEn, content.description.en ?? '', (v) => setLocalized('description', 'en', v))}
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`${id}-level`} className="font-medium">
-                {text.course.levelLabel}
-              </label>
-              <select
-                id={`${id}-level`}
-                value={content.level ?? ''}
-                onChange={(event) => setContent({ ...content, level: event.target.value === '' ? null : Number(event.target.value) })}
-                className={inputClasses}
-              >
-                <option value="">{text.course.noLevel}</option>
-                {[1, 2, 3, 4, 5, 6].map((level) => (
-                  <option key={level} value={level}>
-                    {text.course.level(level)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <CourseTree
-            course={content}
-            selectedId={selectedId}
-            publishedIds={publishedIds}
-            onChange={setContent}
-            onSelect={setSelectedId}
-          />
-          {selected && <LessonPreview key={selected.id} lesson={selected} />}
-          {selected && (
-            <LessonEditor key={selected.id} lesson={selected} client={client} onChange={(update) =>
-                setContent((current) => {
-                  const lesson = current.chapters.flatMap((c) => c.lessons).find((l) => l.id === selected.id)
-                  return lesson ? updateLesson(current, update(lesson)) : current
-                })
-              } />
-          )}
-          <SourceFields
-            source={source}
-            confirmed={sourceConfirmed}
-            onSourceChange={setSource}
-            onConfirmedChange={setSourceConfirmed}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
-              {text.topicSet.save}
-            </Button>
-            <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
-              {text.topicSet.submit}
-            </Button>
-            {notice && (
-              <p role="status" className="text-ink-muted">
-                {notice}
-              </p>
-            )}
+    </>
+  )
+
+  const check = (
+    <>
+      <ValidationList
+        errors={issues.map((issue) => issue.message)}
+        warnings={warnings}
+        onPick={(index) => {
+          const issue = issues[index]!
+          setSelection(
+            issue.lessonId
+              ? { type: 'lesson', id: issue.lessonId }
+              : issue.chapterId
+                ? { type: 'chapter', id: issue.chapterId }
+                : { type: 'course' },
+          )
+        }}
+      />
+      {entries === 'error' && (
+        <p role="alert" className="text-danger">
+          {text.topicSet.entriesUnavailable}
+        </p>
+      )}
+      <AiFillButton
+        kind="reading"
+        blanks={courseBlanks(content, (itemId) => getStudyItem(dictionary, itemId)?.entry.hanzi)}
+        onResults={applyAiFill}
+      />
+      <SourceFields source={source} confirmed={sourceConfirmed} onSourceChange={setSource} onConfirmedChange={setSourceConfirmed} />
+    </>
+  )
+
+  const preview = selected ? (
+    <LessonPreview key={selected.id} lesson={selected} />
+  ) : (
+    <p className="text-ink-muted">{text.course.previewPickLesson}</p>
+  )
+
+  return (
+    <EditorShell
+      title={contentTitle(row.kind, content)}
+      status={row.status}
+      slug={row.slug}
+      actions={actions}
+      messages={messages}
+      outlineLabel={text.course.chapters}
+      outline={
+        <CourseOutline
+          course={content}
+          selection={selection}
+          publishedIds={publishedIds}
+          issues={issues}
+          onChange={setContent}
+          onSelect={setSelection}
+        />
+      }
+      check={check}
+      preview={preview}
+    >
+      {selection.type === 'course' && (
+        <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
+          {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}
+          {field('title-en', text.course.titleEn, content.title.en ?? '', (v) => setLocalized('title', 'en', v))}
+          {field('desc-vi', text.course.descriptionVi, content.description.vi, (v) => setLocalized('description', 'vi', v))}
+          {field('desc-en', text.course.descriptionEn, content.description.en ?? '', (v) => setLocalized('description', 'en', v))}
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-level`} className="font-medium">
+              {text.course.levelLabel}
+            </label>
+            <select
+              id={`${id}-level`}
+              value={content.level ?? ''}
+              onChange={(event) => setContent({ ...content, level: event.target.value === '' ? null : Number(event.target.value) })}
+              className={inputClasses}
+            >
+              <option value="">{text.course.noLevel}</option>
+              {[1, 2, 3, 4, 5, 6].map((level) => (
+                <option key={level} value={level}>
+                  {text.course.level(level)}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
-        <aside>
-          <CoursePreview slug={row.slug} content={content} errors={errors} />
-          {entries === 'error' && (
-            <p role="alert" className="mt-4 text-danger">
-              {text.topicSet.entriesUnavailable}
-            </p>
+      )}
+      {chapter && (
+        <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
+          {field(`chapter-vi-${chapter.id}`, text.course.chapterTitleVi(chapterIndex + 1), chapter.title.vi, (v) =>
+            setContent((current) => renameChapter(current, chapter.id, 'vi', v)),
           )}
-        </aside>
-      </div>
-    </>
+          {field(`chapter-en-${chapter.id}`, text.course.chapterTitleEn(chapterIndex + 1), chapter.title.en ?? '', (v) =>
+            setContent((current) => renameChapter(current, chapter.id, 'en', v)),
+          )}
+        </div>
+      )}
+      {content.chapters
+        .flatMap((c) => c.lessons)
+        .filter((lesson) => visited.includes(lesson.id) || lesson.id === selected?.id)
+        .map((lesson) => (
+          <div key={lesson.id} hidden={lesson.id !== selected?.id}>
+            <LessonEditor
+              lesson={lesson}
+              client={client}
+              onChange={(update) =>
+                setContent((current) => {
+                  const found = current.chapters.flatMap((c) => c.lessons).find((l) => l.id === lesson.id)
+                  return found ? updateLesson(current, update(found)) : current
+                })
+              }
+            />
+          </div>
+        ))}
+    </EditorShell>
   )
 }

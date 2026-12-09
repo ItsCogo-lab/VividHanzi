@@ -73,7 +73,7 @@ export function ReadingTextInput({ title, body, onTitle, onBody, paragraphCount,
           <>
             <p className="font-medium">{text.reading.replaceAsk(paragraphCount)}</p>
             <Button
-              variant="primary"
+              variant="danger"
               disabled={busy}
               onClick={() => {
                 setConfirming(false)
@@ -82,7 +82,9 @@ export function ReadingTextInput({ title, body, onTitle, onBody, paragraphCount,
             >
               {text.reading.replace}
             </Button>
-            <Button onClick={() => setConfirming(false)}>{text.reading.cancel}</Button>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              {text.reading.cancel}
+            </Button>
           </>
         ) : (
           <Button

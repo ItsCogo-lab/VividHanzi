@@ -82,6 +82,7 @@ export function LessonQuestions({ questions, onChange }: Props) {
                 className={inputClasses}
               />
               <Button
+                variant="danger-quiet"
                 aria-label={t.removeOption(q + 1, o + 1)}
                 disabled={question.options.length <= 2}
                 onClick={() =>
@@ -97,17 +98,19 @@ export function LessonQuestions({ questions, onChange }: Props) {
           ))}
           <div className="flex gap-2">
             <Button
+              variant="secondary"
               disabled={question.options.length >= MAX_OPTIONS}
               onClick={() => change(q, { options: [...question.options, { vi: '' }] })}
             >
               {t.addOption}
             </Button>
-            <Button onClick={() => onChange(questions.filter((_, i) => i !== q))}>{t.removeQuestion(q + 1)}</Button>
+            <Button variant="danger-quiet" onClick={() => onChange(questions.filter((_, i) => i !== q))}>{t.removeQuestion(q + 1)}</Button>
           </div>
         </fieldset>
       ))}
       <div>
         <Button
+          variant="secondary"
           onClick={() =>
             onChange([
               ...questions,
