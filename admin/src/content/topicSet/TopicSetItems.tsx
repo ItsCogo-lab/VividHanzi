@@ -57,7 +57,11 @@ export function TopicSetItems({ content, onChange }: TopicSetItemsProps) {
 function ItemSearch({ itemIds, onAdd }: { itemIds: readonly StudyItemId[]; onAdd: (id: StudyItemId) => void }) {
   const [query, setQuery] = useState('')
   const inputId = useId()
-  const { results, status, dictionary } = useDictionarySearch(query, { limit: RESULT_LIMIT })
+  const search = useDictionarySearch(query, { limit: RESULT_LIMIT })
+  const { status, dictionary } = search
+  // Sets and lessons teach words: a character that is also a word (我) is offered as the word only
+  const words = new Set(search.results.flatMap((item) => (item.kind === 'word' ? [item.entry.hanzi] : [])))
+  const results = search.results.filter((item) => item.kind === 'word' || !words.has(item.entry.hanzi))
 
   return (
     <div className="flex flex-col gap-2">

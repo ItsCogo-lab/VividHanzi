@@ -146,6 +146,18 @@ describe('TopicSetEditorPage', () => {
     })
   })
 
+  it('offers the word, not its single character, when both exist (我)', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    const search = await screen.findByRole('searchbox', { name: 'Tìm từ' })
+    await user.type(search, '我')
+    const results = await screen.findByRole('list', { name: 'Kết quả tìm kiếm' })
+    const adds = await within(results).findAllByRole('button', { name: /^Thêm 我 / })
+    expect(adds).toHaveLength(1)
+    await user.click(adds[0]!)
+    expect(itemOrder()).toEqual(['word:我'])
+  })
+
   it('removes a word', async () => {
     const user = userEvent.setup()
     setup('/content/c1')
