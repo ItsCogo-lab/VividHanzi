@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Button } from '../../../src/components/ui/Button.tsx'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { countContentByStatus } from '../content/contentApi.ts'
 import { text } from '../text.ts'
+
+const toggleClasses = 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-lg hover:bg-paper'
 
 const groupClasses = 'mt-4 mb-1 px-3 text-xs font-semibold tracking-wide text-ink-muted uppercase'
 
@@ -16,12 +18,51 @@ const linkClasses = ({ isActive }: { isActive: boolean }) =>
 export function AdminLayout() {
   const auth = useAdminAuth()
   const pending = usePendingReviewCount()
+  const [sidebar, setSidebar] = useSidebarShown()
+  const showButton = useRef<HTMLButtonElement>(null)
+  const hideButton = useRef<HTMLButtonElement>(null)
+  // After a toggle the pressed button is gone: focus moves to the one that replaced it
+  const toggled = useRef(false)
+  useEffect(() => {
+    if (!toggled.current) return
+    toggled.current = false
+    ;(sidebar ? hideButton : showButton).current?.focus()
+  }, [sidebar])
+  const toggle = (shown: boolean) => {
+    toggled.current = true
+    setSidebar(shown)
+  }
   if (auth.status !== 'ready') return null
 
   return (
     <div className="flex min-h-screen bg-paper text-ink">
+      {!sidebar && (
+        <button
+          ref={showButton}
+          type="button"
+          aria-label={text.sidebar.show}
+          aria-expanded={false}
+          onClick={() => toggle(true)}
+          className={`${toggleClasses} fixed top-4 left-3 z-20 border border-line bg-surface shadow-sm`}
+        >
+          ☰
+        </button>
+      )}
+      {sidebar && (
       <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-surface p-4">
-        <p className="mb-6 px-3 text-lg font-semibold">{text.appName}</p>
+        <div className="mb-6 flex items-center gap-2 pl-3">
+          <p className="text-lg font-semibold">{text.appName}</p>
+          <button
+            ref={hideButton}
+            type="button"
+            aria-label={text.sidebar.hide}
+            aria-expanded={true}
+            onClick={() => toggle(false)}
+            className={`${toggleClasses} ml-auto`}
+          >
+            ☰
+          </button>
+        </div>
         <nav className="flex flex-col gap-1">
           <NavLink to="/" end className={linkClasses}>
             {text.navDashboard}
@@ -64,7 +105,9 @@ export function AdminLayout() {
           </Button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 p-8">
+      )}
+      {/* With the sidebar hidden, room on the left for the floating ☰ button */}
+      <main className={`min-w-0 flex-1 p-8 ${sidebar ? '' : 'pl-16'}`}>
         <Outlet />
       </main>
     </div>
@@ -92,4 +135,26 @@ function usePendingReviewCount(): number | null {
     }
   }, [client, pathname])
   return client ? count : null
+}
+
+const SIDEBAR_KEY = 'vividhanzi.admin.sidebar'
+
+/** Whether the sidebar is shown; remembered in this browser, shown by default. */
+function useSidebarShown(): [boolean, (shown: boolean) => void] {
+  const [shown, setShown] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_KEY) !== 'hidden'
+    } catch {
+      return true
+    }
+  })
+  const set = (next: boolean) => {
+    setShown(next)
+    try {
+      localStorage.setItem(SIDEBAR_KEY, next ? 'shown' : 'hidden')
+    } catch {
+      // Storage unavailable (private mode): the choice lasts for this visit only
+    }
+  }
+  return [shown, set]
 }

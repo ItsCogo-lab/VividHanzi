@@ -21,6 +21,7 @@ export const text = {
   navUsers: 'Người dùng',
   navContent: 'Nội dung',
   navAi: 'AI',
+  sidebar: { hide: 'Ẩn thanh bên', show: 'Hiện thanh bên' },
   editor: { check: 'Kiểm tra', preview: 'Xem trước', sideTabs: 'Kiểm tra và xem trước' },
   navCourses: 'Khoá học',
   navTopicSets: 'Bộ chủ đề',
