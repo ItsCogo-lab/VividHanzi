@@ -182,37 +182,54 @@ function pinyinError(word: ReadingContentWord): string | null {
   return null
 }
 
-export function validateCourse(content: CourseContent): { errors: string[]; warnings: string[] } {
-  const errors: string[] = []
+/** A validation error and, when it belongs to one, its chapter and lesson (so the editor can point at them). */
+export interface CourseIssue {
+  message: string
+  chapterId?: string
+  lessonId?: string
+}
+
+/** Every rule of `validateCourse`, with each error located on its chapter and lesson. */
+export function validateCourseLocated(content: CourseContent): { errors: CourseIssue[]; warnings: string[] } {
+  const errors: CourseIssue[] = []
+  const add = (message: string, chapterId?: string, lessonId?: string) => {
+    errors.push({ message, ...(chapterId && { chapterId }), ...(lessonId && { lessonId }) })
+  }
   let noMeaning = 0
-  if (noVi(content.title)) errors.push('Thiếu tên khoá học tiếng Việt')
-  if (content.chapters.length === 0) errors.push('Cần ít nhất một chương')
+  if (noVi(content.title)) add('Thiếu tên khoá học tiếng Việt')
+  if (content.chapters.length === 0) add('Cần ít nhất một chương')
   content.chapters.forEach((chapter, ci) => {
     const c = ci + 1
-    if (noVi(chapter.title)) errors.push(`Chương ${c} thiếu tên tiếng Việt`)
-    if (chapter.lessons.length === 0) errors.push(`Chương ${c} chưa có bài nào`)
+    if (noVi(chapter.title)) add(`Chương ${c} thiếu tên tiếng Việt`, chapter.id)
+    if (chapter.lessons.length === 0) add(`Chương ${c} chưa có bài nào`, chapter.id)
     chapter.lessons.forEach((lesson, li) => {
       const at = `Chương ${c} bài ${li + 1}`
-      if (noVi(lesson.title)) errors.push(`${at} thiếu tên tiếng Việt`)
-      if (lesson.words.length === 0) errors.push(`${at} chưa có từ mới nào`)
+      const push = (message: string) => add(message, chapter.id, lesson.id)
+      if (noVi(lesson.title)) push(`${at} thiếu tên tiếng Việt`)
+      if (lesson.words.length === 0) push(`${at} chưa có từ mới nào`)
       noMeaning += new Set(lesson.words.filter((id) => noVi(lesson.meanings?.[id]))).size
       lesson.sentences.forEach((sentence, si) => {
-        if (noVi(sentence.translation)) errors.push(`${at} câu mẫu ${si + 1} thiếu bản dịch tiếng Việt`)
+        if (noVi(sentence.translation)) push(`${at} câu mẫu ${si + 1} thiếu bản dịch tiếng Việt`)
         for (const word of sentence.words) {
           const problem = pinyinError(word)
-          if (problem) errors.push(`${at} câu mẫu ${si + 1}: ${problem}`)
+          if (problem) push(`${at} câu mẫu ${si + 1}: ${problem}`)
         }
       })
       lesson.questions.forEach((question, qi) => {
-        if (noVi(question.prompt) || question.options.some(noVi)) errors.push(`${at} câu hỏi ${qi + 1} thiếu nội dung tiếng Việt`)
-        if (hasDuplicateOptions(question)) errors.push(`${at} câu hỏi ${qi + 1}: hai lựa chọn trùng nhau`)
+        if (noVi(question.prompt) || question.options.some(noVi)) push(`${at} câu hỏi ${qi + 1} thiếu nội dung tiếng Việt`)
+        if (hasDuplicateOptions(question)) push(`${at} câu hỏi ${qi + 1}: hai lựa chọn trùng nhau`)
       })
       // The learner app shows them after the dialogue, and drops them without one
-      if (lesson.questions.length > 0 && !lesson.dialogue) errors.push(`${at} có câu hỏi đọc hiểu nhưng chưa có hội thoại`)
+      if (lesson.questions.length > 0 && !lesson.dialogue) push(`${at} có câu hỏi đọc hiểu nhưng chưa có hội thoại`)
       if (lesson.dialogue) {
-        for (const error of validateReading(lesson.dialogue).errors) errors.push(`${at} hội thoại: ${error}`)
+        for (const error of validateReading(lesson.dialogue).errors) push(`${at} hội thoại: ${error}`)
       }
     })
   })
   return { errors, warnings: noMeaning > 0 ? [`${noMeaning} từ chưa có nghĩa tiếng Việt`] : [] }
+}
+
+export function validateCourse(content: CourseContent): { errors: string[]; warnings: string[] } {
+  const { errors, warnings } = validateCourseLocated(content)
+  return { errors: errors.map((error) => error.message), warnings }
 }

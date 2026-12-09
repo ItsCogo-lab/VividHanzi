@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyCourse, newLessonId, parseCourseContent, validateCourse, type CourseContent, type LessonContent } from './course.ts'
+import { emptyCourse, newLessonId, parseCourseContent, validateCourse, validateCourseLocated, type CourseContent, type LessonContent } from './course.ts'
 import { emptyReading } from './reading.ts'
 
 function lesson(id: string, extra: Partial<LessonContent> = {}): LessonContent {
@@ -146,6 +146,35 @@ describe('validateCourse', () => {
   it('warns about words without Vietnamese meaning', () => {
     const l = lesson('l1', { words: ['word:你好', 'char:我'], meanings: { 'word:你好': { vi: '' } } })
     expect(validateCourse(course(l)).warnings).toEqual(['2 từ chưa có nghĩa tiếng Việt'])
+  })
+})
+
+describe('validateCourseLocated', () => {
+  it('locates each error on its chapter and lesson', () => {
+    const c: CourseContent = {
+      ...course(),
+      chapters: [
+        { id: 'c1', title: { vi: 'Một' }, lessons: [] },
+        { id: 'c2', title: { vi: 'Hai' }, lessons: [lesson('l9', { title: { vi: '' } })] },
+      ],
+    }
+    c.title = { vi: '' }
+    const { errors } = validateCourseLocated(c)
+    expect(errors).toContainEqual({ message: 'Thiếu tên khoá học tiếng Việt' })
+    expect(errors).toContainEqual({ message: 'Chương 1 chưa có bài nào', chapterId: 'c1' })
+    expect(errors).toContainEqual({ message: 'Chương 2 bài 1 thiếu tên tiếng Việt', chapterId: 'c2', lessonId: 'l9' })
+  })
+  it('two lessons with the same title keep their own ids', () => {
+    const c = course()
+    c.chapters[0]!.lessons = [lesson('a', { title: { vi: 'Trùng' }, words: [] }), lesson('b', { title: { vi: 'Trùng' }, words: [] })]
+    const ids = validateCourseLocated(c).errors.filter((e) => e.message.endsWith('chưa có từ mới nào')).map((e) => e.lessonId)
+    expect(ids).toEqual(['a', 'b'])
+  })
+  it('validateCourse returns the same messages', () => {
+    const c = course(lesson('l1', { title: { vi: '' }, words: [], questions: [{ prompt: { vi: '' }, options: [{ vi: 'A' }, { vi: 'A' }], answer: 0 }] }))
+    c.chapters.push({ id: 'c2', title: { vi: '' }, lessons: [] })
+    expect(validateCourse(c).errors).toEqual(validateCourseLocated(c).errors.map((e) => e.message))
+    expect(validateCourse(c).errors.length).toBeGreaterThan(3)
   })
 })
 
