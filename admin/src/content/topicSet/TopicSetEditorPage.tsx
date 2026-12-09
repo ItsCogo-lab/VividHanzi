@@ -18,6 +18,7 @@ import { AiFillButton } from '../../ai/AiFillButton.tsx'
 import { applyTopicSetFill, topicSetBlanks } from '../../ai/aiFill.ts'
 import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
+import { LIST_PATHS } from '../listPaths.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
@@ -86,7 +87,7 @@ export function NewTopicSetPage() {
           <Button type="submit" variant="primary" disabled={busy || !isValidSlug(slug)}>
             {text.topicSet.create}
           </Button>
-          <Link to="/content" className="text-accent-strong hover:underline">
+          <Link to={LIST_PATHS.topic_set} className="text-accent-strong hover:underline">
             {text.topicSet.back}
           </Link>
         </div>
@@ -256,7 +257,7 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
             {text.topicSet.review}
           </Link>
         )}
-        <Link to="/content" className={`${canReview ? '' : 'ml-auto '}text-accent-strong hover:underline`}>
+        <Link to={LIST_PATHS.topic_set} className={`${canReview ? '' : 'ml-auto '}text-accent-strong hover:underline`}>
           {text.topicSet.back}
         </Link>
       </div>

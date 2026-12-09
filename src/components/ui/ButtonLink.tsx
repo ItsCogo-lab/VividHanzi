@@ -8,5 +8,5 @@ type ButtonLinkProps = ComponentProps<typeof Link> & {
 
 /** Navigation link that looks like a button (e.g. "Start session"). */
 export function ButtonLink({ variant, className = '', ...props }: ButtonLinkProps) {
-  return <Link className={`${buttonClasses(variant)} ${className}`} {...props} />
+  return <Link data-variant={variant ?? 'primary'} className={`${buttonClasses(variant)} ${className}`} {...props} />
 }

@@ -1,3 +1,4 @@
+import { primaryButtons } from '../test/primaryButtons.ts'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -36,6 +37,13 @@ describe('UserDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: text.users.detail.copy }))
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('# My Chinese study data'))
     expect(await screen.findByText(text.users.detail.copied)).toBeInTheDocument()
+  })
+
+  it('has no red button on the summary', async () => {
+    const progress = recordAnswer(createEmptyProgress(), 'word:你好', true, new Date(), { meaning: true })
+    setup([{ user_id: 'u1', data: { [PROGRESS_STORAGE_KEY]: { version: 1, ...progress } }, updated_at: '2026-02-03T00:00:00Z' }])
+    await screen.findByText(/# My Chinese study data/)
+    expect(primaryButtons()).toHaveLength(0)
   })
 
   it('says so when the user has not synced anything', async () => {

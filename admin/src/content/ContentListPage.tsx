@@ -1,15 +1,25 @@
 import { useEffect, useId, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { Button } from '../../../src/components/ui/Button.tsx'
+import { ButtonLink } from '../../../src/components/ui/ButtonLink.tsx'
 import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import type { ContentKind, ContentStatus } from '../../../src/features/content/types.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { text } from '../text.ts'
 import { contentTitle, listContent, listStaffNames, type ContentRow } from './contentApi.ts'
+import { CreateMenu } from './CreateMenu.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
 
 const STATUSES: ContentStatus[] = ['draft', 'in_review', 'changes_requested', 'published', 'archived']
-const KINDS: ContentKind[] = ['topic_set', 'grammar', 'reading']
+const KINDS: ContentKind[] = ['course', 'topic_set', 'grammar', 'reading']
+
+/** The create link of a page that lists one kind. */
+const NEW_LABEL: Record<ContentKind, string> = {
+  course: text.newCourse,
+  topic_set: text.newTopicSet,
+  grammar: text.newGrammar,
+  reading: text.newReading,
+}
 
 const asStatus = (value: string | null) => STATUSES.find((s) => s === value)
 const asKind = (value: string | null) => KINDS.find((k) => k === value)
@@ -32,12 +42,17 @@ interface Loaded {
   names: Map<string, string>
 }
 
-export function ContentListPage() {
+/**
+ * Content list. `kind` or `status` given: that filter is fixed by the page
+ * (sidebar pages such as /courses or /review-queue) and the address can't change it.
+ */
+export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = text.navContent }: { kind?: ContentKind; status?: ContentStatus; title?: string } = {}) {
   const auth = useAdminAuth()
   const id = useId()
   const [params, setParams] = useSearchParams()
-  const status = asStatus(params.get('status'))
-  const kind = asKind(params.get('kind'))
+  const { pathname } = useLocation()
+  const status = fixedStatus ?? asStatus(params.get('status'))
+  const kind = fixedKind ?? asKind(params.get('kind'))
   const author = params.get('author') ?? ''
   const [search, setSearch] = useState('')
   const key = `${kind ?? ''}|${status ?? ''}`
@@ -71,11 +86,11 @@ export function ContentListPage() {
 
   const filterLink = (next: { kind?: ContentKind; status?: ContentStatus }) => {
     const query = new URLSearchParams()
-    if (next.kind) query.set('kind', next.kind)
+    if (next.kind && !fixedKind) query.set('kind', next.kind)
     if (next.status) query.set('status', next.status)
     if (author) query.set('author', author)
     const qs = query.toString()
-    return qs ? `/content?${qs}` : '/content'
+    return qs ? `${pathname}?${qs}` : pathname
   }
 
   const setAuthor = (value: string) => {
@@ -96,7 +111,19 @@ export function ContentListPage() {
 
   return (
     <>
-      <PageHeader title={text.navContent} />
+      <PageHeader
+        title={title}
+        actions={
+          fixedKind ? (
+            <ButtonLink to={`/content/new?kind=${fixedKind}`}>
+              <span aria-hidden="true">+</span> {NEW_LABEL[fixedKind]}
+            </ButtonLink>
+          ) : (
+            <CreateMenu />
+          )
+        }
+      />
+      {!fixedStatus && (
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {STATUSES.map((s) => (
           <Link
@@ -108,25 +135,16 @@ export function ContentListPage() {
             {text.statusNames[s]}
           </Link>
         ))}
-        <Link to="/content/new?kind=topic_set" className="ml-auto text-accent-strong hover:underline">
-          {text.newTopicSet}
-        </Link>
-        <Link to="/content/new?kind=grammar" className="text-accent-strong hover:underline">
-          {text.newGrammar}
-        </Link>
-        <Link to="/content/new?kind=reading" className="text-accent-strong hover:underline">
-          {text.newReading}
-        </Link>
-        <Link to="/content/new?kind=course" className="text-accent-strong hover:underline">
-          {text.newCourse}
-        </Link>
       </div>
+      )}
       {loadFailed && (
         <div className="mb-4 flex items-center gap-3">
           <p role="alert" className="text-danger">
             {text.contentLoadError}
           </p>
-          <Button onClick={() => setReload((n) => n + 1)}>{text.retry}</Button>
+          <Button variant="secondary" onClick={() => setReload((n) => n + 1)}>
+            {text.retry}
+          </Button>
         </div>
       )}
       <div className="mb-4 flex flex-wrap items-end gap-3">
@@ -172,31 +190,45 @@ export function ContentListPage() {
       {current && current.rows.length === 0 && <p className="text-ink-muted">{text.contentEmpty}</p>}
       {current && current.rows.length > 0 && rows.length === 0 && <p className="text-ink-muted">{text.contentNoMatch}</p>}
       {current && rows.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-line text-sm text-ink-muted">
+              <tr className="border-b border-line bg-paper text-sm text-ink-muted">
                 {text.contentColumns.map((header) => (
-                  <th key={header} scope="col" className="py-2 pr-4 font-medium">
+                  <th key={header} scope="col" className="px-4 py-2 font-medium">
                     {header}
                   </th>
                 ))}
+                <th scope="col" className="px-4 py-2">
+                  <span className="sr-only">{text.contentActions}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td className="py-2 pr-4">
-                    <Link to={`/content/${row.id}`} className="text-accent-strong hover:underline">
+                  <td className="px-4 py-2">
+                    <Link to={`/content/${row.id}`} className="font-medium text-ink hover:text-accent-strong hover:underline">
                       {contentTitle(row.kind, row.draft)}
                     </Link>
+                    <span className="block text-sm text-ink-muted">{row.slug}</span>
                   </td>
-                  <td className="py-2 pr-4">{text.kindNames[row.kind]}</td>
-                  <td className="py-2 pr-4">
+                  <td className="px-4 py-2">{text.kindNames[row.kind]}</td>
+                  <td className="px-4 py-2">
                     <StatusBadge status={row.status} />
                   </td>
-                  <td className="py-2 pr-4">{(row.authorId && current.names.get(row.authorId)) || '—'}</td>
-                  <td className="py-2 pr-4 tabular-nums">{formatDate(row.updatedAt)}</td>
+                  <td className="px-4 py-2">{(row.authorId && current.names.get(row.authorId)) || '—'}</td>
+                  <td className="px-4 py-2 tabular-nums">{formatDate(row.updatedAt)}</td>
+                  <td className="px-4 py-2 text-right">
+                    <ButtonLink
+                      to={`/content/${row.id}`}
+                      variant="secondary"
+                      aria-label={text.openContent(contentTitle(row.kind, row.draft))}
+                      className="px-3 py-1.5 text-sm"
+                    >
+                      {text.open}
+                    </ButtonLink>
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { primaryButtons } from '../test/primaryButtons.ts'
 import { createFakeSupabase, type FakeSupabaseOptions } from '../test/fakeSupabase.ts'
 import { renderAdmin } from '../test/renderAdmin.tsx'
 import { text } from '../text.ts'
@@ -41,15 +42,117 @@ describe('ContentListPage', () => {
     expect(within(row).getByText(text.kindNames.topic_set)).toBeInTheDocument()
     const other = screen.getByText(text.statusNames.in_review, { selector: 'span' }).closest('tr')!
     expect(within(other).getByText('—')).toBeInTheDocument()
+  })
+
+  it('creates content from the "Tạo mới" menu', async () => {
+    const user = userEvent.setup()
+    setup()
+    const button = await screen.findByRole('button', { name: text.createNew })
+    expect(screen.queryByRole('link', { name: text.newTopicSet })).not.toBeInTheDocument()
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'Khoá học mới' })).toHaveAttribute('href', '/content/new?kind=course')
     expect(screen.getByRole('link', { name: text.newTopicSet })).toHaveAttribute('href', '/content/new?kind=topic_set')
     expect(screen.getByRole('link', { name: 'Tạo ghi chú ngữ pháp mới' })).toHaveAttribute('href', '/content/new?kind=grammar')
     expect(screen.getByRole('link', { name: 'Tạo bài đọc mới' })).toHaveAttribute('href', '/content/new?kind=reading')
-    expect(screen.getByRole('link', { name: 'Khoá học mới' })).toHaveAttribute('href', '/content/new?kind=course')
   })
 
-  it('shows teachers the Nội dung nav item', async () => {
+  it('closes the menu with Escape and returns focus', async () => {
+    const user = userEvent.setup()
     setup()
-    expect(await screen.findByRole('link', { name: text.navContent })).toBeInTheDocument()
+    const button = await screen.findByRole('button', { name: text.createNew })
+    await user.click(button)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('link', { name: text.newTopicSet })).not.toBeInTheDocument()
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveFocus()
+  })
+
+  it('closes the menu on an outside click', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(await screen.findByRole('button', { name: text.createNew }))
+    await user.click(screen.getByRole('heading', { name: text.navContent }))
+    expect(screen.queryByRole('link', { name: text.newTopicSet })).not.toBeInTheDocument()
+  })
+
+  it('closes the menu after following one of its links', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(await screen.findByRole('button', { name: text.createNew }))
+    await user.click(screen.getByRole('link', { name: 'Khoá học mới' }))
+    expect(await screen.findByRole('heading', { name: 'Khoá học mới' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: text.newTopicSet })).not.toBeInTheDocument()
+  })
+
+  it('shows the slug, an open button, and one primary button', async () => {
+    setup()
+    const row = (await screen.findByRole('link', { name: 'Đồ ăn' })).closest('tr')!
+    expect(within(row).getByText('food')).toBeInTheDocument()
+    expect(within(row).getByRole('link', { name: text.openContent('Đồ ăn') })).toHaveAttribute('href', '/content/c1')
+    expect(primaryButtons()).toHaveLength(1)
+  })
+
+  it('sidebar groups content by kind and marks the current page', async () => {
+    setup('teacher', {}, '/grammar')
+    const nav = await screen.findByRole('navigation')
+    for (const name of [text.navCourses, text.navTopicSets, text.navGrammar, text.navReadings]) {
+      expect(within(nav).getByRole('link', { name })).toBeInTheDocument()
+    }
+    expect(within(nav).getByRole('link', { name: text.navGrammar })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).queryByRole('link', { name: text.navContent })).not.toBeInTheDocument()
+  })
+
+  it('teachers do not see the review queue, users or AI', async () => {
+    setup('teacher')
+    const nav = await screen.findByRole('navigation')
+    expect(within(nav).queryByRole('link', { name: new RegExp(text.navReviewQueue) })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: text.navUsers })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: text.navAi })).not.toBeInTheDocument()
+  })
+
+  it('the review queue link shows the pending count', async () => {
+    const waiting = { ...content[1]!, id: 'c3', slug: 'y', status: 'in_review' }
+    setup('admin', { tables: { content: [...content, waiting] } })
+    const nav = await screen.findByRole('navigation')
+    expect(await within(nav).findByRole('link', { name: `${text.navReviewQueue} (2)` })).toHaveAttribute('href', '/review-queue')
+  })
+
+  it('refreshes the review count when the admin moves to another page', async () => {
+    const user = userEvent.setup()
+    const rows = [...content]
+    setup('admin', { tables: { content: rows } })
+    const nav = await screen.findByRole('navigation')
+    await within(nav).findByRole('link', { name: `${text.navReviewQueue} (1)` })
+    rows.push({ ...content[1]!, id: 'c3', slug: 'y', status: 'in_review' })
+    await user.click(within(nav).getByRole('link', { name: text.navGrammar }))
+    expect(await within(nav).findByRole('link', { name: `${text.navReviewQueue} (2)` })).toBeInTheDocument()
+  })
+
+  it('lists only the kind of its page and creates that kind', async () => {
+    const course = { ...content[0]!, id: 'k1', kind: 'course', slug: 'hsk1', draft: { title: { vi: 'HSK 1' }, description: { vi: '' }, level: 1, chapters: [] } }
+    setup('teacher', { tables: { content: [...content, course] } }, '/courses')
+    expect(await screen.findByRole('link', { name: 'HSK 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Đồ ăn' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: text.navCourses })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: text.newCourse })).toHaveAttribute('href', '/content/new?kind=course')
+    expect(screen.queryByRole('button', { name: text.createNew })).not.toBeInTheDocument()
+    expect(primaryButtons()).toHaveLength(1)
+  })
+
+  it('the review queue lists only items waiting for review', async () => {
+    setup('admin', {}, '/review-queue')
+    expect(await screen.findByRole('heading', { name: text.navReviewQueue })).toBeInTheDocument()
+    await screen.findByRole('table')
+    expect(screen.queryByRole('link', { name: 'Đồ ăn' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+  })
+
+  it('/content?kind=course filters courses', async () => {
+    const course = { ...content[0]!, id: 'k1', kind: 'course', slug: 'hsk1', draft: { title: { vi: 'HSK 1' }, description: { vi: '' }, level: 1, chapters: [] } }
+    setup('teacher', { tables: { content: [...content, course] } }, '/content?kind=course')
+    expect(await screen.findByRole('link', { name: 'HSK 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Đồ ăn' })).not.toBeInTheDocument()
   })
 
   it('filters by ?status=', async () => {
@@ -57,6 +160,12 @@ describe('ContentListPage', () => {
     await screen.findByRole('table')
     expect(screen.queryByRole('link', { name: 'Đồ ăn' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(2)
+  })
+
+  it('keeps one primary button when the list fails to load', async () => {
+    setup('teacher', { tableErrors: { content: { code: 'XX000', message: 'down' } } })
+    expect(await screen.findByRole('button', { name: text.retry })).toBeInTheDocument()
+    expect(primaryButtons()).toHaveLength(1)
   })
 
   it('shows the empty message', async () => {

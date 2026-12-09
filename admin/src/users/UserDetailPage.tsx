@@ -92,7 +92,7 @@ export function UserDetailPage() {
       ) : (
         <>
           <div className="mb-3 flex items-center gap-3">
-            <Button onClick={() => void copy(summary)}>{text.users.detail.copy}</Button>
+            <Button variant="secondary" onClick={() => void copy(summary)}>{text.users.detail.copy}</Button>
             {copyStatus !== 'idle' && (
               <span role="status" className="text-sm text-ink-muted">
                 {copyStatus === 'copied' ? text.users.detail.copied : text.users.detail.copyFailed}

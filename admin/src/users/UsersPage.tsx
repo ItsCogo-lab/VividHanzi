@@ -117,7 +117,7 @@ export function UsersPage() {
         </div>
       )}
       {users && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-line text-sm text-ink-muted">
@@ -160,7 +160,7 @@ export function UsersPage() {
                   <td className="py-2 pr-4">
                     <span className="mr-3">{isBanned(user, now) ? text.users.banned : text.users.active}</span>
                     {user.id !== auth.userId && (
-                      <Button disabled={pending.has(user.id)} onClick={() => void changeBan(user, !isBanned(user, now))}>
+                      <Button variant="secondary" disabled={pending.has(user.id)} onClick={() => void changeBan(user, !isBanned(user, now))}>
                         {isBanned(user, now) ? text.users.unban : text.users.ban}
                       </Button>
                     )}
