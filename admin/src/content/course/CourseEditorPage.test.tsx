@@ -205,6 +205,15 @@ describe('CourseEditorPage validation', () => {
     expect(screen.getByText(text.course.previewPickLesson)).toBeVisible()
   })
 
+  it('keeps one primary button with a lesson open', async () => {
+    const user = userEvent.setup()
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), sentences: [{ words: [{ text: '你好', pinyin: 'nǐ hǎo' }], translation: { vi: 'Chào' } }], questions: [{ prompt: { vi: 'Q' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 0 }] }] }] }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    await user.click(within(outline).getByRole('button', { name: /^Bài 1 · Bài một/ }))
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+  })
+
   it('has one primary button: Gửi duyệt', async () => {
     setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
     await screen.findByRole('navigation', { name: text.course.chapters })

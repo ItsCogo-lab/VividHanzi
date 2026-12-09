@@ -95,6 +95,7 @@ export const text = {
       addDialogue: 'Thêm hội thoại',
       removeDialogue: 'Xoá hội thoại',
       questions: 'Câu hỏi đọc hiểu',
+      questionsTab: 'Câu hỏi',
       questionsHint: 'Câu hỏi về hội thoại của bài: người học thấy sau khi đọc hội thoại, nên bài cần có hội thoại.',
       addQuestion: 'Thêm câu hỏi',
       question: (n: number) => `Câu hỏi ${n}`,

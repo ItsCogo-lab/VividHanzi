@@ -91,6 +91,7 @@ export function LessonSentences({ sentences, onChange, annotate }: Props) {
               </select>
               <span className="text-sm text-ink-muted">{text.course.lesson.blankHint}</span>
               <Button
+                variant="danger-quiet"
                 onClick={() => {
                   keys.current.splice(i, 1)
                   onChange(sentences.filter((_, s) => s !== i))
