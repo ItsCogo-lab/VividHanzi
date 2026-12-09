@@ -62,7 +62,7 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
 
   return (
     <>
-      <Button variant="primary" disabled={running || blanks.length === 0} aria-busy={running} onClick={() => void run()}>
+      <Button variant="secondary" disabled={running || blanks.length === 0} aria-busy={running} onClick={() => void run()}>
         {running ? text.ai.filling : text.ai.fillButton}
       </Button>
       {blanks.length === 0 && !progress && <span className="text-sm text-ink-muted">{text.ai.nothingToFill}</span>}

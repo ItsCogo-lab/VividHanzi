@@ -71,6 +71,10 @@ export const text = {
     lessonTitleVi: 'Tên bài (tiếng Việt)',
     lessonTitleEn: 'Tên bài (tiếng Anh)',
     lessonEditor: 'Soạn bài',
+    courseInfo: 'Thông tin khoá',
+    hasErrors: 'có lỗi',
+    previewPickLesson: 'Chọn một bài để xem trước.',
+    lessonItem: (n: number, name: string) => `Bài ${n} · ${name}`,
     preview: 'Xem thử bài học',
     previewEmpty: 'Thêm từ mới vào bài để xem thử.',
     lesson: {

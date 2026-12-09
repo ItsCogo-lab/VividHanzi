@@ -1,4 +1,5 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
+import { primaryButtons } from '../../test/primaryButtons.ts'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
@@ -93,7 +94,6 @@ describe('CourseEditorPage', () => {
     await user.click(screen.getByRole('button', { name: 'Thêm chương' }))
     await user.type(screen.getByLabelText('Tên chương 1 (tiếng Việt)'), 'Chương')
     await user.click(screen.getByRole('button', { name: 'Thêm bài' }))
-    await user.click(screen.getByRole('button', { name: '(chưa đặt tên)' }))
     await user.type(screen.getByLabelText('Tên bài (tiếng Việt)'), 'Bài')
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
@@ -156,6 +156,61 @@ describe('CourseEditorPage tree', () => {
 })
 
 describe('CourseEditorPage validation', () => {
+  it('marks a lesson with errors and jumps to it from the check list', async () => {
+    const user = userEvent.setup()
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), words: ['word:我'] }, lesson('l2', 'Bài hai')] }] }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    const second = within(outline).getByRole('button', { name: /Bài 2 · Bài hai/ })
+    expect(second).toHaveTextContent(text.course.hasErrors)
+    await user.click(screen.getByRole('button', { name: 'Chương 1 bài 2 chưa có từ mới nào' }))
+    expect(second).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByLabelText('Tên bài (tiếng Việt)')).toHaveValue('Bài hai')
+  })
+
+  it('jumps to the right lesson when two lessons share a title', async () => {
+    const user = userEvent.setup()
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Trùng'), words: ['word:我'] }, lesson('l2', 'Trùng')] }] }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    await user.click(screen.getByRole('button', { name: 'Chương 1 bài 2 chưa có từ mới nào' }))
+    expect(within(outline).getByRole('button', { name: /Bài 2 · Trùng/ })).toHaveAttribute('aria-current', 'true')
+    expect(within(outline).getByRole('button', { name: /Bài 1 · Trùng/ })).not.toHaveAttribute('aria-current', 'true')
+  })
+
+  it('falls back to the course info when the selected lesson is deleted', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    await user.click(within(outline).getByRole('button', { name: /Bài 2 · Bài mới/ }))
+    expect(screen.getByLabelText('Tên bài (tiếng Việt)')).toHaveValue('Bài mới')
+    await user.click(screen.getByRole('button', { name: 'Xoá bài Bài mới' }))
+    expect(screen.queryByLabelText('Tên bài (tiếng Việt)')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Tên khoá học (tiếng Việt)')).toHaveValue('Khoá một')
+  })
+
+  it('edits a chapter name after selecting the chapter', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    expect(screen.queryByLabelText('Tên chương 1 (tiếng Việt)')).not.toBeInTheDocument()
+    await user.click(within(outline).getByRole('button', { name: 'Chương A' }))
+    expect(screen.getByLabelText('Tên chương 1 (tiếng Việt)')).toHaveValue('Chương A')
+  })
+
+  it('shows the selected lesson in the preview tab, or asks to pick one', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    await user.click(await screen.findByRole('tab', { name: text.editor.preview }))
+    expect(screen.getByText(text.course.previewPickLesson)).toBeVisible()
+  })
+
+  it('has one primary button: Gửi duyệt', async () => {
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    await screen.findByRole('navigation', { name: text.course.chapters })
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+  })
+
   it('lists a word missing from the dictionary among the errors', async () => {
     const draft = {
       ...liveDraft,

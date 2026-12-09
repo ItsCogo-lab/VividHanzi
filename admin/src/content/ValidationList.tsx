@@ -1,15 +1,24 @@
 import { text } from '../text.ts'
 
 /** What still blocks a draft (errors) or should be checked (warnings), under its preview. */
-export function ValidationList({ errors, warnings }: { errors: string[]; warnings: string[] }) {
+/** `onPick` makes each error a button (the editor jumps to where it is). */
+export function ValidationList({ errors, warnings, onPick }: { errors: string[]; warnings: string[]; onPick?: (index: number) => void }) {
   return (
     <>
       {errors.length > 0 && (
         <div>
           <h3 className="font-medium text-danger">{text.topicSet.errors}</h3>
           <ul className="list-disc pl-5 text-danger">
-            {errors.map((error) => (
-              <li key={error}>{error}</li>
+            {errors.map((error, index) => (
+              <li key={`${index}-${error}`}>
+                {onPick ? (
+                  <button type="button" onClick={() => onPick(index)} className="text-left underline-offset-2 hover:underline">
+                    {error}
+                  </button>
+                ) : (
+                  error
+                )}
+              </li>
             ))}
           </ul>
         </div>

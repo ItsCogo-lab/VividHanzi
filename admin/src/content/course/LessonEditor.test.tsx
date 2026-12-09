@@ -49,7 +49,7 @@ async function open(listError = false) {
     },
   })
   renderAdmin('/content/c1', fake)
-  const lessonButton = await screen.findByRole('button', { name: 'Bài một' })
+  const lessonButton = await screen.findByRole('button', { name: /^Bài 1 · Bài một/ })
   if (listError) tableErrors.content = { code: 'X', message: 'down' }
   await user.click(lessonButton)
   return { user, fake }

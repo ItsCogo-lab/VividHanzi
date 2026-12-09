@@ -1,0 +1,169 @@
+import { Button } from '../../../../src/components/ui/Button.tsx'
+import type { CourseContent, CourseIssue } from '../../../../src/features/content/course.ts'
+import { text } from '../../text.ts'
+import { addChapter, addLesson, moveChapter, moveLesson, removeChapter, removeLesson } from './courseEdits.ts'
+
+export type CourseSelection = { type: 'course' } | { type: 'chapter'; id: string } | { type: 'lesson'; id: string }
+
+type CourseOutlineProps = {
+  course: CourseContent
+  selection: CourseSelection
+  /** Live lessons: their delete button stays disabled. */
+  publishedIds: ReadonlySet<string>
+  issues: CourseIssue[]
+  onChange: (course: CourseContent) => void
+  onSelect: (selection: CourseSelection) => void
+}
+
+const small = 'px-2 py-1 text-sm'
+// Muted until the row is hovered or holds the focus: always there for the keyboard
+const rowTools = 'flex shrink-0 gap-1 opacity-50 group-hover:opacity-100 group-focus-within:opacity-100'
+
+const itemClasses = (on: boolean) =>
+  `min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-left ${on ? 'bg-accent-soft font-medium text-accent-strong' : 'hover:bg-paper'}`
+
+function ErrorDot({ on }: { on: boolean }) {
+  if (!on) return null
+  return (
+    <>
+      <span aria-hidden="true" className="ml-1 text-danger">
+        ●
+      </span>
+      <span className="sr-only">{` ${text.course.hasErrors}`}</span>
+    </>
+  )
+}
+
+/** Left column of the course editor: course info, then chapters and lessons to pick and arrange. */
+export function CourseOutline({ course, selection, publishedIds, issues, onChange, onSelect }: CourseOutlineProps) {
+  const isOn = (type: CourseSelection['type'], id?: string) =>
+    selection.type === type && (selection.type === 'course' || ('id' in selection && selection.id === id))
+  const lessonHasErrors = (id: string) => issues.some((issue) => issue.lessonId === id)
+  const chapterHasErrors = (id: string) => issues.some((issue) => issue.chapterId === id && !issue.lessonId)
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" aria-current={isOn('course')} onClick={() => onSelect({ type: 'course' })} className={itemClasses(isOn('course'))}>
+        ⚙ {text.course.courseInfo}
+      </button>
+      <ul className="flex flex-col gap-2">
+        {course.chapters.map((chapter, ci) => {
+          const name = chapter.title.vi || text.course.untitled
+          return (
+            <li key={chapter.id} className="flex flex-col gap-1">
+              <div className="group flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-current={isOn('chapter', chapter.id)}
+                  onClick={() => onSelect({ type: 'chapter', id: chapter.id })}
+                  className={`${itemClasses(isOn('chapter', chapter.id))} font-semibold`}
+                >
+                  {name}
+                  <ErrorDot on={chapterHasErrors(chapter.id)} />
+                </button>
+                <div className={rowTools}>
+                  <Button variant="secondary" className={small} aria-label={`${text.course.moveUp} ${name}`} disabled={ci === 0} onClick={() => onChange(moveChapter(course, chapter.id, -1))}>
+                    ↑
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    className={small}
+                    aria-label={`${text.course.moveDown} ${name}`}
+                    disabled={ci === course.chapters.length - 1}
+                    onClick={() => onChange(moveChapter(course, chapter.id, 1))}
+                  >
+                    ↓
+                  </Button>
+                  <Button
+                    variant="danger-quiet"
+                    className={small}
+                    aria-label={text.course.deleteChapter(name)}
+                    disabled={chapter.lessons.length > 0}
+                    onClick={() => onChange(removeChapter(course, chapter.id))}
+                  >
+                    ✕
+                  </Button>
+                </div>
+              </div>
+              <ul className="flex flex-col gap-1 pl-3">
+                {chapter.lessons.map((lesson, li) => {
+                  const lessonName = lesson.title.vi || text.course.untitled
+                  const published = publishedIds.has(lesson.id)
+                  return (
+                    <li key={lesson.id} className="group flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-current={isOn('lesson', lesson.id)}
+                        onClick={() => onSelect({ type: 'lesson', id: lesson.id })}
+                        className={itemClasses(isOn('lesson', lesson.id))}
+                      >
+                        {text.course.lessonItem(li + 1, lessonName)}
+                        <ErrorDot on={lessonHasErrors(lesson.id)} />
+                      </button>
+                      <div className={rowTools}>
+                        <Button
+                          variant="secondary"
+                          className={small}
+                          aria-label={`${text.course.moveUp} ${lessonName}`}
+                          disabled={ci === 0 && li === 0}
+                          onClick={() => onChange(moveLesson(course, lesson.id, -1))}
+                        >
+                          ↑
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className={small}
+                          aria-label={`${text.course.moveDown} ${lessonName}`}
+                          disabled={ci === course.chapters.length - 1 && li === chapter.lessons.length - 1}
+                          onClick={() => onChange(moveLesson(course, lesson.id, 1))}
+                        >
+                          ↓
+                        </Button>
+                        <Button
+                          variant="danger-quiet"
+                          className={small}
+                          aria-label={text.course.deleteLesson(lessonName)}
+                          title={published ? text.course.lessonPublished : undefined}
+                          disabled={published}
+                          onClick={() => onChange(removeLesson(course, lesson.id))}
+                        >
+                          ✕
+                        </Button>
+                      </div>
+                    </li>
+                  )
+                })}
+                <li>
+                  <Button
+                    variant="secondary"
+                    className={small}
+                    onClick={() => {
+                      const next = addLesson(course, chapter.id)
+                      onChange(next)
+                      onSelect({ type: 'lesson', id: next.chapters[ci]!.lessons.at(-1)!.id })
+                    }}
+                  >
+                    {text.course.addLesson}
+                  </Button>
+                </li>
+              </ul>
+            </li>
+          )
+        })}
+      </ul>
+      <div>
+        <Button
+          variant="secondary"
+          className={small}
+          onClick={() => {
+            const next = addChapter(course)
+            onChange(next)
+            onSelect({ type: 'chapter', id: next.chapters.at(-1)!.id })
+          }}
+        >
+          {text.course.addChapter}
+        </Button>
+      </div>
+    </div>
+  )
+}
