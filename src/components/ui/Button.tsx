@@ -6,5 +6,5 @@ type ButtonProps = ComponentProps<'button'> & {
 }
 
 export function Button({ variant, className = '', type = 'button', ...props }: ButtonProps) {
-  return <button type={type} className={`${buttonClasses(variant)} ${className}`} {...props} />
+  return <button type={type} data-variant={variant ?? 'primary'} className={`${buttonClasses(variant)} ${className}`} {...props} />
 }
