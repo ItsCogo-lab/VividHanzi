@@ -39,6 +39,8 @@ type WritingExerciseProps = {
   /** The strokes couldn't be loaded: leave the exercise without counting it. */
   onSkip: () => void
   onLookUp: (item: StudyItem) => void
+  /** In a lesson: a "Skip writing" button until the word is written (also calls onSkip). */
+  skippable?: boolean
 }
 
 /**
@@ -51,7 +53,7 @@ type WritingExerciseProps = {
  * its outline, then written with hints (see getCharactersToTeach). Help in
  * those steps doesn't count; only the writing from memory afterwards is graded.
  */
-export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLookUp }: WritingExerciseProps) {
+export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLookUp, skippable = false }: WritingExerciseProps) {
   const { item } = exercise
   const meanings = useMeaning()
   const meaningLabel = meaningText(item, meanings(item).source, meanings)
@@ -235,6 +237,11 @@ export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLook
             {t('writing.showMe')}
           </Button>
         </div>
+      )}
+      {skippable && !isDone && !unavailable && (
+        <Button variant="secondary" className="self-center px-3 py-1.5 text-sm" onClick={onSkip}>
+          {t('writing.skipLesson')}
+        </Button>
       )}
     </Card>
   )

@@ -447,6 +447,7 @@ export const vi: Record<MessageKey, string> = {
   'writing.revealed': 'Đã hiện cho bạn',
   'writing.strokesUnavailable': 'Không tải được các nét (bạn đang ngoại tuyến?).',
   'writing.skip': 'Bỏ qua chữ này',
+  'writing.skipLesson': 'Bỏ qua phần viết',
   'stats.writing': 'Viết',
   'settings.dailyGoal': 'Mục tiêu hằng ngày (số câu trả lời)',
   'settings.dailyGoalHint': 'Trang chủ cho biết bạn gần đạt mục tiêu đến đâu mỗi ngày, và lịch hoạt động đánh dấu những ngày bạn đạt được.',

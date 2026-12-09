@@ -3,6 +3,7 @@ import { t } from '../../../i18n/index.ts'
 import { useDictionary } from '../../dictionary/dictionaryContext.ts'
 import { ExerciseView } from '../../practice/components/ExerciseView.tsx'
 import { SessionFrame } from '../../practice/components/SessionFrame.tsx'
+import { WritingExercise } from '../../practice/components/WritingExercise.tsx'
 import { createExerciseResult } from '../../practice/session.ts'
 import type { Exercise, ExerciseResult } from '../../practice/types.ts'
 import type { LessonStep } from '../steps.ts'
@@ -54,8 +55,19 @@ export function LessonStepView({ step, stepKey, progressText, value, max, onAnsw
               return <DialogueStep content={step.reading} onContinue={next} />
             case 'practice':
               return practice(step.exercise)
-            case 'writing':
-              return practice({ type: 'writing', item: step.item })
+            case 'writing': {
+              const exercise = { type: 'writing', item: step.item } as const
+              return (
+                <WritingExercise
+                  exercise={exercise}
+                  dictionary={dictionary}
+                  onAnswer={(correct) => answer(correct, recordResult && (() => recordResult(createExerciseResult(exercise, correct))))}
+                  onSkip={next}
+                  onLookUp={lookUp}
+                  skippable
+                />
+              )
+            }
             case 'lesson': {
               const { exercise } = step
               switch (exercise.type) {

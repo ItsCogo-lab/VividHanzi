@@ -449,6 +449,7 @@ export const en = {
   'writing.revealed': 'Shown for you',
   'writing.strokesUnavailable': "Couldn't load the strokes (are you offline?).",
   'writing.skip': 'Skip this one',
+  'writing.skipLesson': 'Skip writing',
   'stats.writing': 'Writing',
   'settings.dailyGoal': 'Daily goal (answers)',
   'settings.dailyGoalHint': 'Home shows how close you are each day, and the activity calendar marks the days you reach it.',

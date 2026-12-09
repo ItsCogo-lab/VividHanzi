@@ -66,11 +66,11 @@ function taughtStorage() {
   return storage
 }
 
-function renderExercise({ fetchFn = online, storage = taughtStorage() } = {}) {
+function renderExercise({ fetchFn = online, storage = taughtStorage(), skippable = false } = {}) {
   const onAnswer = vi.fn()
   const onSkip = vi.fn()
   renderWithProviders(
-    <WritingExercise exercise={exercise} dictionary={dictionary} onAnswer={onAnswer} onSkip={onSkip} onLookUp={() => {}} />,
+    <WritingExercise exercise={exercise} dictionary={dictionary} onAnswer={onAnswer} onSkip={onSkip} onLookUp={() => {}} skippable={skippable} />,
     { fetchFn, storage },
   )
   return { onAnswer, onSkip }
@@ -162,6 +162,31 @@ describe('WritingExercise', () => {
     await user.click(await screen.findByRole('button', { name: 'Skip this one' }))
     expect(onSkip).toHaveBeenCalledOnce()
     expect(onAnswer).not.toHaveBeenCalled()
+  })
+
+  it('in a lesson it can be skipped while writing, without counting', async () => {
+    const user = userEvent.setup()
+    const { onAnswer, onSkip } = renderExercise({ skippable: true })
+    await writerFor(0)
+    expect(screen.queryByRole('button', { name: 'Skip this one' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Skip writing' }))
+    expect(onSkip).toHaveBeenCalledOnce()
+    expect(onAnswer).not.toHaveBeenCalled()
+  })
+
+  it('in a lesson the skip goes away once the word is written', async () => {
+    renderExercise({ skippable: true })
+    await write(0)
+    await write(1)
+    await screen.findByRole('button', { name: 'Continue' })
+    expect(screen.queryByRole('button', { name: 'Skip writing' })).not.toBeInTheDocument()
+  })
+
+  it('outside a lesson there is no skip while strokes load', async () => {
+    renderExercise()
+    await writerFor(0)
+    expect(screen.queryByRole('button', { name: 'Skip writing' })).not.toBeInTheDocument()
   })
 
   it('on a phone in portrait it shows one big pad and the word as small boxes', async () => {
