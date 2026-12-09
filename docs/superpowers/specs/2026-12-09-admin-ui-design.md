@@ -114,6 +114,21 @@ HỆ THỐNG
 - `/content` (danh sách gộp, có menu "+ Tạo mới") vẫn mở được cho link cũ và các thẻ số ở Tổng quan, nhưng không còn trên thanh bên.
 - Trình soạn và trang duyệt vẫn ở `/content/:id`, `/content/:id/review`. Link "Về danh sách nội dung" của trình soạn dẫn về trang của loại đó (`/courses`...).
 
+## 7c. Người dùng và AI (bổ sung 2026-12-09, chủ dự án chọn phương án A cho cả hai)
+
+**Người dùng** (`/users`):
+- Bảng trong khung, đủ khoảng đệm. Cột đầu gộp tên (đậm, "—" nếu không có) và dòng phụ email · ngày tạo; tài khoản đang đăng nhập ghi "(bạn)".
+- Vai trò hiện như nhãn màu (Quản trị đỏ nhạt, Giáo viên xanh dương nhạt, Học viên xám) và vẫn đổi được tại chỗ như ô chọn hiện nay; tài khoản của chính mình không đổi được.
+- Hàng nút lọc: Tất cả / Quản trị / Giáo viên / Học viên / Bị khoá, cạnh ô tìm; số tài khoản hiện ở đầu trang.
+- Mỗi dòng: "Xem" (phụ, mở trang chi tiết hiện có) và "Khoá"/"Mở khoá" (`danger-quiet` cho khoá, phụ cho mở khoá).
+- Trang chi tiết người dùng giữ nội dung, đổi theo phong cách chung.
+
+**AI** (`/ai`, đổi tiêu đề thành "Nhà cung cấp AI"):
+- Mỗi nhà cung cấp một thẻ: tên, model · địa chỉ API · tên secret. Thẻ đang dùng có viền đỏ và nhãn "Đang dùng". Nút trên thẻ: "Dùng nhà cung cấp này" (phụ, không có trên thẻ đang dùng), "Sửa" (phụ), "Xoá" (`danger-quiet`).
+- Nút chính "+ Thêm nhà cung cấp" ở đầu trang. Thêm và sửa mở form (4 ô như hiện nay, cùng kiểm tra) trong hộp thoại; đóng bằng "Huỷ" hoặc Escape.
+- Chưa có nhà cung cấp nào: một đoạn giải thích AI dùng để làm gì và nút thêm.
+- Hướng dẫn đặt khoá API (`npx supabase secrets set AI_KEY_…`), các địa chỉ mẫu và giới hạn lượt gọi mỗi ngày gom vào một ô ghi chú gọn dưới danh sách.
+
 ## 8. Phần do chủ dự án quyết
 
 
@@ -124,6 +139,7 @@ HỆ THỐNG
 - Cả bốn trình soạn dùng chung khung.
 - Cột phải có hai tab "Kiểm tra" / "Xem trước".
 - Thanh bên chia theo loại việc (mục 7b).
+- Người dùng: bảng gọn lọc theo vai trò; AI: thẻ nhà cung cấp + hộp thoại thêm/sửa (mục 7c).
 - Cách 1: làm trên code hiện có, không thêm thư viện giao diện.
 
 ## 9. Để lại cho builder quyết định
