@@ -25,7 +25,7 @@ type EditorShellProps = {
 export function EditorShell({ title, status, slug, actions, messages, outline, outlineLabel, check, preview, children }: EditorShellProps) {
   const [side, setSide] = useState('check')
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       {/* React 19 hoists this into <head>, like PageHeader does for other pages */}
       <title>{`${title} · ${t('app.name')}`}</title>
       <header className="sticky top-0 z-10 -mx-8 -mt-8 flex flex-wrap items-center gap-3 border-b border-line bg-paper px-8 py-4">
@@ -35,12 +35,12 @@ export function EditorShell({ title, status, slug, actions, messages, outline, o
         <div className="ml-auto flex flex-wrap items-center gap-3">{actions}</div>
       </header>
       {messages}
-      {/* Three columns only on wide screens; below that the check/preview column goes under the editor */}
+      {/* Columns follow the room the editor really has (container query): hiding the sidebar can bring the third column */}
       <div
         className={`grid gap-6 ${
           outline
-            ? 'lg:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)_22rem]'
-            : 'xl:grid-cols-[minmax(0,1fr)_22rem]'
+            ? '@3xl:grid-cols-[15rem_minmax(0,1fr)] @7xl:grid-cols-[15rem_minmax(0,1fr)_22rem]'
+            : '@4xl:grid-cols-[minmax(0,1fr)_22rem]'
         }`}
       >
         {outline && (
@@ -52,7 +52,7 @@ export function EditorShell({ title, status, slug, actions, messages, outline, o
           {children}
         </section>
         <aside
-          className={`self-start rounded-xl border border-line bg-surface p-4 ${outline ? 'lg:col-start-2 2xl:col-start-3 2xl:row-start-1' : ''}`}
+          className={`self-start rounded-xl border border-line bg-surface p-4 ${outline ? '@3xl:col-start-2 @7xl:col-start-3 @7xl:row-start-1' : ''}`}
         >
           <Tabs
             label={text.editor.sideTabs}
