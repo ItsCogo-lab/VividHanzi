@@ -112,7 +112,9 @@ HỆ THỐNG
 
 - Mỗi trang loại nội dung là trang danh sách sẵn có, khoá cứng bộ lọc loại; nút chính tạo thẳng loại đó ("+ Khoá học mới"...), không cần menu. Trang "Chờ duyệt" khoá cứng trạng thái chờ duyệt và hiện mọi loại.
 - `/content` (danh sách gộp, có menu "+ Tạo mới") vẫn mở được cho link cũ và các thẻ số ở Tổng quan, nhưng không còn trên thanh bên.
-- Trình soạn và trang duyệt vẫn ở `/content/:id`, `/content/:id/review`.
+- Trình soạn và trang duyệt vẫn ở `/content/:id`, `/content/:id/review`. Link "Về danh sách nội dung" của trình soạn dẫn về trang của loại đó (`/courses`...).
+
+## 8. Phần do chủ dự án quyết
 
 
 

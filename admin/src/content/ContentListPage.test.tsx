@@ -118,6 +118,17 @@ describe('ContentListPage', () => {
     expect(await within(nav).findByRole('link', { name: `${text.navReviewQueue} (2)` })).toHaveAttribute('href', '/review-queue')
   })
 
+  it('refreshes the review count when the admin moves to another page', async () => {
+    const user = userEvent.setup()
+    const rows = [...content]
+    setup('admin', { tables: { content: rows } })
+    const nav = await screen.findByRole('navigation')
+    await within(nav).findByRole('link', { name: `${text.navReviewQueue} (1)` })
+    rows.push({ ...content[1]!, id: 'c3', slug: 'y', status: 'in_review' })
+    await user.click(within(nav).getByRole('link', { name: text.navGrammar }))
+    expect(await within(nav).findByRole('link', { name: `${text.navReviewQueue} (2)` })).toBeInTheDocument()
+  })
+
   it('lists only the kind of its page and creates that kind', async () => {
     const course = { ...content[0]!, id: 'k1', kind: 'course', slug: 'hsk1', draft: { title: { vi: 'HSK 1' }, description: { vi: '' }, level: 1, chapters: [] } }
     setup('teacher', { tables: { content: [...content, course] } }, '/courses')

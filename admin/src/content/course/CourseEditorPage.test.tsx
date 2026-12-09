@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
+import { text } from '../../text.ts'
 import { renderAdmin } from '../../test/renderAdmin.tsx'
 
 const LOADED_AT = '2026-12-05T10:00:00.123456+00:00'
@@ -62,6 +63,12 @@ function setup(
 const rpcCalls = (calls: FakeCall[], name: string) => calls.filter((c) => c.type === 'rpc' && c.name === name)
 
 describe('NewCoursePage', () => {
+  it('goes back to the list of its own kind', async () => {
+    setup('/content/c1')
+    const links = await screen.findAllByRole('link', { name: text.topicSet.back })
+    for (const link of links) expect(link).toHaveAttribute('href', '/courses')
+  })
+
   it('creates a course draft with a slug and opens the editor', async () => {
     const user = userEvent.setup()
     const { fake } = setup('/content/new?kind=course')

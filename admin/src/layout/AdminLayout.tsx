@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { Button } from '../../../src/components/ui/Button.tsx'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { countContentByStatus } from '../content/contentApi.ts'
@@ -75,6 +75,8 @@ export function AdminLayout() {
 function usePendingReviewCount(): number | null {
   const auth = useAdminAuth()
   const [count, setCount] = useState<number | null>(null)
+  // Refetched on every page change, so publishing or sending back shows up in the count
+  const { pathname } = useLocation()
   const client = auth.status === 'ready' && auth.role === 'admin' ? auth.client : null
   useEffect(() => {
     if (!client) return
@@ -88,6 +90,6 @@ function usePendingReviewCount(): number | null {
     return () => {
       cancelled = true
     }
-  }, [client])
+  }, [client, pathname])
   return client ? count : null
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
 import { TEST_READING_JSON } from '../../../../src/features/readings/testReading.ts'
+import { text } from '../../text.ts'
 import { renderAdmin } from '../../test/renderAdmin.tsx'
 
 const LOADED_AT = '2026-12-05T10:00:00.123456+00:00'
@@ -71,6 +72,12 @@ async function makeDraft(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('NewReadingPage', () => {
+  it('goes back to the list of its own kind', async () => {
+    setup('/content/r1')
+    const links = await screen.findAllByRole('link', { name: text.topicSet.back })
+    for (const link of links) expect(link).toHaveAttribute('href', '/readings')
+  })
+
   it('creates a reading draft with a slug and opens it', async () => {
     const user = userEvent.setup()
     const { fake } = setup('/content/new?kind=reading')
