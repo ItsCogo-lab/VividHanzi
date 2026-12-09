@@ -66,11 +66,11 @@ function taughtStorage() {
   return storage
 }
 
-function renderExercise({ fetchFn = online, storage = taughtStorage(), skippable = false } = {}) {
+function renderExercise({ fetchFn = online, storage = taughtStorage(), inLesson = false } = {}) {
   const onAnswer = vi.fn()
   const onSkip = vi.fn()
   renderWithProviders(
-    <WritingExercise exercise={exercise} dictionary={dictionary} onAnswer={onAnswer} onSkip={onSkip} onLookUp={() => {}} skippable={skippable} />,
+    <WritingExercise exercise={exercise} dictionary={dictionary} onAnswer={onAnswer} onSkip={onSkip} onLookUp={() => {}} inLesson={inLesson} />,
     { fetchFn, storage },
   )
   return { onAnswer, onSkip }
@@ -142,6 +142,28 @@ describe('WritingExercise', () => {
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith(false)
   })
 
+  it('in a lesson, help still counts as right; only "Show me" counts as a miss', async () => {
+    const user = userEvent.setup()
+    const { onAnswer } = renderExercise({ inLesson: true })
+    const first = await writerFor(0)
+    act(() => first.quizOptions!.onMistake({ mistakesOnStroke: 3 }))
+    await write(0)
+    await write(1)
+    expect(screen.getByText('Done, with some help')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith(true)
+  })
+
+  it('in a lesson, "Show me" counts as a miss', async () => {
+    const user = userEvent.setup()
+    const { onAnswer } = renderExercise({ inLesson: true })
+    await writerFor(0)
+    await user.click(screen.getByRole('button', { name: 'Show me' }))
+    await write(1)
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(onAnswer).toHaveBeenCalledExactlyOnceWith(false)
+  })
+
   it('"Show me" draws the character and counts as a miss', async () => {
     const user = userEvent.setup()
     renderExercise()
@@ -166,7 +188,7 @@ describe('WritingExercise', () => {
 
   it('in a lesson it can be skipped while writing, without counting', async () => {
     const user = userEvent.setup()
-    const { onAnswer, onSkip } = renderExercise({ skippable: true })
+    const { onAnswer, onSkip } = renderExercise({ inLesson: true })
     await writerFor(0)
     expect(screen.queryByRole('button', { name: 'Skip this one' })).not.toBeInTheDocument()
 
@@ -176,7 +198,7 @@ describe('WritingExercise', () => {
   })
 
   it('in a lesson the skip goes away once the word is written', async () => {
-    renderExercise({ skippable: true })
+    renderExercise({ inLesson: true })
     await write(0)
     await write(1)
     await screen.findByRole('button', { name: 'Continue' })

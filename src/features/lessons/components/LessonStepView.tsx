@@ -64,7 +64,7 @@ export function LessonStepView({ step, stepKey, progressText, value, max, onAnsw
                   onAnswer={(correct) => answer(correct, recordResult && (() => recordResult(createExerciseResult(exercise, correct))))}
                   onSkip={next}
                   onLookUp={lookUp}
-                  skippable
+                  inLesson
                 />
               )
             }

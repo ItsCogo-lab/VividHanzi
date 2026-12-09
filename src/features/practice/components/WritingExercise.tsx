@@ -39,8 +39,12 @@ type WritingExerciseProps = {
   /** The strokes couldn't be loaded: leave the exercise without counting it. */
   onSkip: () => void
   onLookUp: (item: StudyItem) => void
-  /** In a lesson: a "Skip writing" button until the word is written (also calls onSkip). */
-  skippable?: boolean
+  /**
+   * In a lesson, where writing is being taught: help (hints, missed strokes)
+   * still counts as right, only "Show me" as wrong; and a "Skip writing"
+   * button (onSkip) stays until the word is written.
+   */
+  inLesson?: boolean
 }
 
 /**
@@ -53,7 +57,7 @@ type WritingExerciseProps = {
  * its outline, then written with hints (see getCharactersToTeach). Help in
  * those steps doesn't count; only the writing from memory afterwards is graded.
  */
-export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLookUp, skippable = false }: WritingExerciseProps) {
+export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLookUp, inLesson = false }: WritingExerciseProps) {
   const { item } = exercise
   const meanings = useMeaning()
   const meaningLabel = meaningText(item, meanings(item).source, meanings)
@@ -78,7 +82,7 @@ export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLook
   const continueRef = useRef<HTMLButtonElement>(null)
   const feedbackId = useId()
   const isDone = current >= characters.length
-  const isCorrect = isDone && gradeWriting(help)
+  const isCorrect = isDone && (inLesson ? !help.revealed : gradeWriting(help))
   // Once all are written, the last pad stays on screen with its character drawn
   const shown = Math.min(current, characters.length - 1)
 
@@ -200,7 +204,7 @@ export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLook
         <div className="flex flex-col items-center gap-4 border-t border-line pt-4 text-center">
           <div id={feedbackId}>
             <p className={`text-lg font-semibold ${isCorrect ? 'text-success' : 'text-danger'}`}>
-              {t(isCorrect ? 'practice.choice.correct' : help.revealed ? 'writing.revealed' : 'writing.withHelp')}
+              {t(help.revealed ? 'writing.revealed' : gradeWriting(help) ? 'practice.choice.correct' : 'writing.withHelp')}
             </p>
             <p className="mt-2 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
               <ToneHanzi entry={item.entry} className="text-2xl" />{' '}
@@ -238,7 +242,7 @@ export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLook
           </Button>
         </div>
       )}
-      {skippable && !isDone && !unavailable && (
+      {inLesson && !isDone && !unavailable && (
         <Button variant="secondary" className="self-center px-3 py-1.5 text-sm" onClick={onSkip}>
           {t('writing.skipLesson')}
         </Button>
