@@ -32,8 +32,13 @@ export function EditorShell({ title, status, slug, actions, messages, outline, o
         <div className="ml-auto flex flex-wrap items-center gap-3">{actions}</div>
       </header>
       {messages}
+      {/* Three columns only on wide screens; below that the check/preview column goes under the editor */}
       <div
-        className={`grid gap-6 ${outline ? 'xl:grid-cols-[16rem_minmax(0,1fr)_22rem]' : 'xl:grid-cols-[minmax(0,1fr)_22rem]'}`}
+        className={`grid gap-6 ${
+          outline
+            ? 'lg:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)_22rem]'
+            : 'xl:grid-cols-[minmax(0,1fr)_22rem]'
+        }`}
       >
         {outline && (
           <nav aria-label={outlineLabel} className="self-start rounded-xl border border-line bg-surface p-3">
@@ -43,7 +48,9 @@ export function EditorShell({ title, status, slug, actions, messages, outline, o
         <section aria-label={title} className="flex min-w-0 flex-col gap-6">
           {children}
         </section>
-        <aside className="self-start rounded-xl border border-line bg-surface p-4">
+        <aside
+          className={`self-start rounded-xl border border-line bg-surface p-4 ${outline ? 'lg:col-start-2 2xl:col-start-3 2xl:row-start-1' : ''}`}
+        >
           <Tabs
             label={text.editor.sideTabs}
             selected={side}

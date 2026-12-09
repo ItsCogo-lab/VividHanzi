@@ -16,11 +16,13 @@ type CourseOutlineProps = {
 }
 
 const small = 'px-2 py-1 text-sm'
+// Compact square buttons for the row tools, so the names keep their room
+const tool = 'h-7 w-7 px-0! py-0! text-sm'
 // Muted until the row is hovered or holds the focus: always there for the keyboard
 const rowTools = 'flex shrink-0 gap-1 opacity-50 group-hover:opacity-100 group-focus-within:opacity-100'
 
 const itemClasses = (on: boolean) =>
-  `min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-left ${on ? 'bg-accent-soft font-medium text-accent-strong' : 'hover:bg-paper'}`
+  `min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left break-words ${on ? 'bg-accent-soft font-medium text-accent-strong' : 'hover:bg-paper'}`
 
 function ErrorDot({ on }: { on: boolean }) {
   if (!on) return null
@@ -62,12 +64,12 @@ export function CourseOutline({ course, selection, publishedIds, issues, onChang
                   <ErrorDot on={chapterHasErrors(chapter.id)} />
                 </button>
                 <div className={rowTools}>
-                  <Button variant="secondary" className={small} aria-label={`${text.course.moveUp} ${name}`} disabled={ci === 0} onClick={() => onChange(moveChapter(course, chapter.id, -1))}>
+                  <Button variant="secondary" className={tool} aria-label={`${text.course.moveUp} ${name}`} disabled={ci === 0} onClick={() => onChange(moveChapter(course, chapter.id, -1))}>
                     ↑
                   </Button>
                   <Button
                     variant="secondary"
-                    className={small}
+                    className={tool}
                     aria-label={`${text.course.moveDown} ${name}`}
                     disabled={ci === course.chapters.length - 1}
                     onClick={() => onChange(moveChapter(course, chapter.id, 1))}
@@ -76,7 +78,7 @@ export function CourseOutline({ course, selection, publishedIds, issues, onChang
                   </Button>
                   <Button
                     variant="danger-quiet"
-                    className={small}
+                    className={tool}
                     aria-label={text.course.deleteChapter(name)}
                     disabled={chapter.lessons.length > 0}
                     onClick={() => onChange(removeChapter(course, chapter.id))}
@@ -103,7 +105,7 @@ export function CourseOutline({ course, selection, publishedIds, issues, onChang
                       <div className={rowTools}>
                         <Button
                           variant="secondary"
-                          className={small}
+                          className={tool}
                           aria-label={`${text.course.moveUp} ${lessonName}`}
                           disabled={ci === 0 && li === 0}
                           onClick={() => onChange(moveLesson(course, lesson.id, -1))}
@@ -112,7 +114,7 @@ export function CourseOutline({ course, selection, publishedIds, issues, onChang
                         </Button>
                         <Button
                           variant="secondary"
-                          className={small}
+                          className={tool}
                           aria-label={`${text.course.moveDown} ${lessonName}`}
                           disabled={ci === course.chapters.length - 1 && li === chapter.lessons.length - 1}
                           onClick={() => onChange(moveLesson(course, lesson.id, 1))}
@@ -121,7 +123,7 @@ export function CourseOutline({ course, selection, publishedIds, issues, onChang
                         </Button>
                         <Button
                           variant="danger-quiet"
-                          className={small}
+                          className={tool}
                           aria-label={text.course.deleteLesson(lessonName)}
                           title={published ? text.course.lessonPublished : undefined}
                           disabled={published}
