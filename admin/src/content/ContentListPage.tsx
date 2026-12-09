@@ -1,11 +1,13 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Button } from '../../../src/components/ui/Button.tsx'
+import { ButtonLink } from '../../../src/components/ui/ButtonLink.tsx'
 import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import type { ContentKind, ContentStatus } from '../../../src/features/content/types.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { text } from '../text.ts'
 import { contentTitle, listContent, listStaffNames, type ContentRow } from './contentApi.ts'
+import { CreateMenu } from './CreateMenu.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
 
 const STATUSES: ContentStatus[] = ['draft', 'in_review', 'changes_requested', 'published', 'archived']
@@ -96,7 +98,7 @@ export function ContentListPage() {
 
   return (
     <>
-      <PageHeader title={text.navContent} />
+      <PageHeader title={text.navContent} actions={<CreateMenu />} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {STATUSES.map((s) => (
           <Link
@@ -108,18 +110,6 @@ export function ContentListPage() {
             {text.statusNames[s]}
           </Link>
         ))}
-        <Link to="/content/new?kind=topic_set" className="ml-auto text-accent-strong hover:underline">
-          {text.newTopicSet}
-        </Link>
-        <Link to="/content/new?kind=grammar" className="text-accent-strong hover:underline">
-          {text.newGrammar}
-        </Link>
-        <Link to="/content/new?kind=reading" className="text-accent-strong hover:underline">
-          {text.newReading}
-        </Link>
-        <Link to="/content/new?kind=course" className="text-accent-strong hover:underline">
-          {text.newCourse}
-        </Link>
       </div>
       {loadFailed && (
         <div className="mb-4 flex items-center gap-3">
@@ -172,31 +162,45 @@ export function ContentListPage() {
       {current && current.rows.length === 0 && <p className="text-ink-muted">{text.contentEmpty}</p>}
       {current && current.rows.length > 0 && rows.length === 0 && <p className="text-ink-muted">{text.contentNoMatch}</p>}
       {current && rows.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-line text-sm text-ink-muted">
+              <tr className="border-b border-line bg-paper text-sm text-ink-muted">
                 {text.contentColumns.map((header) => (
-                  <th key={header} scope="col" className="py-2 pr-4 font-medium">
+                  <th key={header} scope="col" className="px-4 py-2 font-medium">
                     {header}
                   </th>
                 ))}
+                <th scope="col" className="px-4 py-2">
+                  <span className="sr-only">{text.contentActions}</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td className="py-2 pr-4">
-                    <Link to={`/content/${row.id}`} className="text-accent-strong hover:underline">
+                  <td className="px-4 py-2">
+                    <Link to={`/content/${row.id}`} className="font-medium text-ink hover:text-accent-strong hover:underline">
                       {contentTitle(row.kind, row.draft)}
                     </Link>
+                    <span className="block text-sm text-ink-muted">{row.slug}</span>
                   </td>
-                  <td className="py-2 pr-4">{text.kindNames[row.kind]}</td>
-                  <td className="py-2 pr-4">
+                  <td className="px-4 py-2">{text.kindNames[row.kind]}</td>
+                  <td className="px-4 py-2">
                     <StatusBadge status={row.status} />
                   </td>
-                  <td className="py-2 pr-4">{(row.authorId && current.names.get(row.authorId)) || '—'}</td>
-                  <td className="py-2 pr-4 tabular-nums">{formatDate(row.updatedAt)}</td>
+                  <td className="px-4 py-2">{(row.authorId && current.names.get(row.authorId)) || '—'}</td>
+                  <td className="px-4 py-2 tabular-nums">{formatDate(row.updatedAt)}</td>
+                  <td className="px-4 py-2 text-right">
+                    <ButtonLink
+                      to={`/content/${row.id}`}
+                      variant="secondary"
+                      aria-label={text.openContent(contentTitle(row.kind, row.draft))}
+                      className="px-3 py-1.5 text-sm"
+                    >
+                      {text.open}
+                    </ButtonLink>
+                  </td>
                 </tr>
               ))}
             </tbody>

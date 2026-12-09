@@ -33,6 +33,10 @@ export const text = {
   newGrammar: 'Tạo ghi chú ngữ pháp mới',
   newReading: 'Tạo bài đọc mới',
   newCourse: 'Khoá học mới',
+  createNew: 'Tạo mới',
+  openContent: (title: string) => `Mở ${title}`,
+  open: 'Mở',
+  contentActions: 'Thao tác',
   course: {
     level: (level: number) => `HSK ${level}`,
     wordCount: (count: number) => `${count} từ`,

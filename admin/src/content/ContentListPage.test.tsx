@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { primaryButtons } from '../test/primaryButtons.ts'
 import { createFakeSupabase, type FakeSupabaseOptions } from '../test/fakeSupabase.ts'
 import { renderAdmin } from '../test/renderAdmin.tsx'
 import { text } from '../text.ts'
@@ -41,10 +42,55 @@ describe('ContentListPage', () => {
     expect(within(row).getByText(text.kindNames.topic_set)).toBeInTheDocument()
     const other = screen.getByText(text.statusNames.in_review, { selector: 'span' }).closest('tr')!
     expect(within(other).getByText('—')).toBeInTheDocument()
+  })
+
+  it('creates content from the "Tạo mới" menu', async () => {
+    const user = userEvent.setup()
+    setup()
+    const button = await screen.findByRole('button', { name: text.createNew })
+    expect(screen.queryByRole('link', { name: text.newTopicSet })).not.toBeInTheDocument()
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('link', { name: 'Khoá học mới' })).toHaveAttribute('href', '/content/new?kind=course')
     expect(screen.getByRole('link', { name: text.newTopicSet })).toHaveAttribute('href', '/content/new?kind=topic_set')
     expect(screen.getByRole('link', { name: 'Tạo ghi chú ngữ pháp mới' })).toHaveAttribute('href', '/content/new?kind=grammar')
     expect(screen.getByRole('link', { name: 'Tạo bài đọc mới' })).toHaveAttribute('href', '/content/new?kind=reading')
-    expect(screen.getByRole('link', { name: 'Khoá học mới' })).toHaveAttribute('href', '/content/new?kind=course')
+  })
+
+  it('closes the menu with Escape and returns focus', async () => {
+    const user = userEvent.setup()
+    setup()
+    const button = await screen.findByRole('button', { name: text.createNew })
+    await user.click(button)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('link', { name: text.newTopicSet })).not.toBeInTheDocument()
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveFocus()
+  })
+
+  it('closes the menu on an outside click', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(await screen.findByRole('button', { name: text.createNew }))
+    await user.click(screen.getByRole('heading', { name: text.navContent }))
+    expect(screen.queryByRole('link', { name: text.newTopicSet })).not.toBeInTheDocument()
+  })
+
+  it('closes the menu after following one of its links', async () => {
+    const user = userEvent.setup()
+    setup()
+    await user.click(await screen.findByRole('button', { name: text.createNew }))
+    await user.click(screen.getByRole('link', { name: 'Khoá học mới' }))
+    expect(await screen.findByRole('heading', { name: 'Khoá học mới' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: text.newTopicSet })).not.toBeInTheDocument()
+  })
+
+  it('shows the slug, an open button, and one primary button', async () => {
+    setup()
+    const row = (await screen.findByRole('link', { name: 'Đồ ăn' })).closest('tr')!
+    expect(within(row).getByText('food')).toBeInTheDocument()
+    expect(within(row).getByRole('link', { name: text.openContent('Đồ ăn') })).toHaveAttribute('href', '/content/c1')
+    expect(primaryButtons()).toHaveLength(1)
   })
 
   it('shows teachers the Nội dung nav item', async () => {
