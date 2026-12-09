@@ -1,7 +1,9 @@
 import { useNavigate, useParams } from 'react-router'
+import { pickLocalized } from '../../features/content/localized.ts'
 import { courseLessons, lessonAfter } from '../../features/courses/path.ts'
 import { usePublishedCourses } from '../../features/courses/usePublishedCourses.ts'
 import { LessonPlayer } from '../../features/lessons/LessonPlayer.tsx'
+import { useSettings } from '../../features/settings/settingsContext.ts'
 import { t } from '../../i18n/index.ts'
 import { NotFoundPage } from '../NotFoundPage.tsx'
 
@@ -10,6 +12,7 @@ export function LessonPage() {
   const { courseSlug = '', lessonId = '' } = useParams()
   const navigate = useNavigate()
   const { courses, status } = usePublishedCourses()
+  const { meaningLanguage } = useSettings().settings
   const course = courses.find((c) => c.slug === courseSlug)?.course
   const lesson = course && courseLessons(course).find((l) => l.id === lessonId)
   if (!lesson) {
@@ -25,13 +28,16 @@ export function LessonPage() {
   // key: another lesson is a new session
   const next = lessonAfter(course, lesson.id)
   return (
-    <LessonPlayer
-      key={`${courseSlug}/${lesson.id}`}
-      lesson={lesson}
-      courseSlug={courseSlug}
-      persist
-      onExit={() => navigate(`/courses/${courseSlug}`)}
-      onNext={next && (() => navigate(`/courses/${courseSlug}/lessons/${next.id}`))}
-    />
+    <>
+      <title>{`${pickLocalized(lesson.title, meaningLanguage)} · ${t('app.name')}`}</title>
+      <LessonPlayer
+        key={`${courseSlug}/${lesson.id}`}
+        lesson={lesson}
+        courseSlug={courseSlug}
+        persist
+        onExit={() => navigate(`/courses/${courseSlug}`)}
+        onNext={next && (() => navigate(`/courses/${courseSlug}/lessons/${next.id}`))}
+      />
+    </>
   )
 }

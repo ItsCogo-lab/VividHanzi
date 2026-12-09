@@ -17,7 +17,14 @@ export function TestOutPage() {
     <CourseGate>
       {(slug, course) => {
         const lesson = courseLessons(course).find((l) => l.id === lessonId)
-        return lesson ? <TestOut key={lesson.id} slug={slug} lesson={lesson} /> : <NotFoundPage />
+        return lesson ? (
+          <>
+            <title>{`${t('courses.testOut')} · ${t('app.name')}`}</title>
+            <TestOut key={lesson.id} slug={slug} lesson={lesson} />
+          </>
+        ) : (
+          <NotFoundPage />
+        )
       }}
     </CourseGate>
   )

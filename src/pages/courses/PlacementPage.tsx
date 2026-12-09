@@ -11,7 +11,16 @@ import { t } from '../../i18n/index.ts'
 import { CourseGate } from './CourseGate.tsx'
 
 export function PlacementPage() {
-  return <CourseGate>{(slug, course) => <Placement slug={slug} course={course} />}</CourseGate>
+  return (
+    <CourseGate>
+      {(slug, course) => (
+        <>
+          <title>{`${t('courses.placement')} · ${t('app.name')}`}</title>
+          <Placement slug={slug} course={course} />
+        </>
+      )}
+    </CourseGate>
+  )
 }
 
 /** A short quiz over the chapters; the passed ones are marked done and the course starts after them (no SRS writes). */

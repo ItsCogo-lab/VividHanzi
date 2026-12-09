@@ -77,6 +77,10 @@ async function play(user: User, wrong = false) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Lesson page', () => {
+  it('names the lesson in the tab title', async () => {
+    open(memoryStorage())
+    await waitFor(() => expect(document.title).toBe('Bài · VividHanzi'))
+  })
   it('plays every step, shows the summary and saves the lesson as done with its words introduced', async () => {
     const storage = memoryStorage()
     open(storage)
