@@ -1,3 +1,4 @@
+import { primaryButtons } from '../test/primaryButtons.ts'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -48,6 +49,12 @@ describe('UsersPage', () => {
     expect(within(other).getByText(text.users.banned)).toBeInTheDocument()
     expect(within(mine).getByText(text.users.active)).toBeInTheDocument()
     expect(within(other).getAllByText('—')).toHaveLength(2)
+  })
+
+  it('has no red button on the list', async () => {
+    setup()
+    await screen.findByRole('link', { name: 'other@example.com' })
+    expect(primaryButtons()).toHaveLength(0)
   })
 
   it('changes a role right away', async () => {

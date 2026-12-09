@@ -1,3 +1,4 @@
+import { primaryButtons } from '../test/primaryButtons.ts'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -159,6 +160,17 @@ describe('ReviewPage', () => {
       p_note: 'Thêm nghĩa tiếng Việt cho 谢谢',
     })
     expect(await screen.findByText('Đã gửi yêu cầu sửa.')).toBeInTheDocument()
+  })
+
+  it('has one primary button; unpublish is quiet until confirmed', async () => {
+    const user = userEvent.setup()
+    setup()
+    await publishButton()
+    expect(primaryButtons()).toHaveLength(1)
+    const unpublish = screen.getByRole('button', { name: 'Gỡ xuất bản' })
+    expect(unpublish).toHaveAttribute('data-variant', 'danger-quiet')
+    await user.click(unpublish)
+    expect(screen.getByRole('button', { name: 'Xác nhận gỡ' })).toHaveAttribute('data-variant', 'danger')
   })
 
   it('unpublishes after a second click', async () => {

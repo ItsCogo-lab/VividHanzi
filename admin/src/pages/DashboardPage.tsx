@@ -4,6 +4,7 @@ import { Button } from '../../../src/components/ui/Button.tsx'
 import type { ContentStatus } from '../../../src/features/content/types.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { countContentByStatus, listContent } from '../content/contentApi.ts'
+import { StatusBadge } from '../content/StatusBadge.tsx'
 import { text } from '../text.ts'
 
 const STATUSES: ContentStatus[] = ['draft', 'in_review', 'changes_requested', 'published', 'archived']
@@ -56,7 +57,9 @@ export function DashboardPage() {
           <p role="alert" className="text-danger">
             {text.contentLoadError}
           </p>
-          <Button onClick={() => setReload((n) => n + 1)}>{text.retry}</Button>
+          <Button variant="secondary" onClick={() => setReload((n) => n + 1)}>
+            {text.retry}
+          </Button>
         </div>
       )}
       {figures && (
@@ -68,10 +71,10 @@ export function DashboardPage() {
               <li key={status}>
                 <Link
                   to={`/content?status=${status}`}
-                  className="block rounded-xl border border-line bg-surface px-4 py-3 hover:bg-paper"
+                  className="flex min-w-36 flex-col items-start gap-2 rounded-xl border border-line bg-surface px-4 py-3 hover:border-accent"
                 >
                   <span className="block text-2xl font-semibold tabular-nums">{figures.counts[status]}</span>
-                  <span className="text-sm text-ink-muted">{text.statusNames[status]}</span>
+                  <StatusBadge status={status} />
                 </Link>
               </li>
             ))}

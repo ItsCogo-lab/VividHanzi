@@ -75,7 +75,7 @@ export function AiProvidersPage() {
         </p>
       )}
       {providers && (
-        <table className="mb-6 w-full text-left">
+        <table className="mb-6 w-full rounded-xl border border-line bg-surface text-left">
           <thead>
             <tr className="border-b border-line text-sm text-ink-muted">
               {text.ai.columns.map((header) => (
@@ -96,9 +96,10 @@ export function AiProvidersPage() {
                   {p.is_active ? (
                     text.ai.active
                   ) : (
-                    <Button aria-label={`${text.ai.activateShort} ${p.name}`} onClick={() => void act(() => setActiveAiProvider(client, p.id))}>{text.ai.activate}</Button>
+                    <Button variant="secondary" aria-label={`${text.ai.activateShort} ${p.name}`} onClick={() => void act(() => setActiveAiProvider(client, p.id))}>{text.ai.activate}</Button>
                   )}
                   <Button
+                    variant="secondary"
                     className="ml-2"
                     aria-label={`${text.ai.edit} ${p.name}`}
                     onClick={() => {
@@ -109,6 +110,7 @@ export function AiProvidersPage() {
                     {text.ai.edit}
                   </Button>
                   <Button
+                    variant="danger-quiet"
                     className="ml-2"
                     aria-label={`${text.ai.delete} ${p.name}`}
                     onClick={() =>

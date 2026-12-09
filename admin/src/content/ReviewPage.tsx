@@ -180,7 +180,9 @@ function ContentReview({ adapter, client, data, onDone, onReload }: ContentRevie
           <p role="alert" className="text-danger">
             {text.review.conflict}
           </p>
-          <Button onClick={onReload}>{text.topicSet.reload}</Button>
+          <Button variant="secondary" onClick={onReload}>
+            {text.topicSet.reload}
+          </Button>
         </div>
       )}
       {failure?.kind === 'message' && (
@@ -271,7 +273,7 @@ function ContentReview({ adapter, client, data, onDone, onReload }: ContentRevie
                   <p className="text-sm text-ink-muted">{text.review.unpublishHint}</p>
                 </>
               ) : (
-                <Button variant="secondary" disabled={busy} onClick={() => setConfirmUnpublish(true)}>
+                <Button variant="danger-quiet" disabled={busy} onClick={() => setConfirmUnpublish(true)}>
                   {text.review.unpublish}
                 </Button>
               )}
@@ -286,7 +288,7 @@ function ContentReview({ adapter, client, data, onDone, onReload }: ContentRevie
           {revisions.length === 0 ? (
             <p className="text-ink-muted">{text.review.noHistory}</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-line bg-surface">
               <table aria-labelledby={`${id}-history`} className="w-full text-left">
                 <thead>
                   <tr className="border-b border-line text-sm text-ink-muted">

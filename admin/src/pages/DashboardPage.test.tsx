@@ -1,3 +1,4 @@
+import { primaryButtons } from '../test/primaryButtons.ts'
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase } from '../test/fakeSupabase.ts'
@@ -35,6 +36,27 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('Có 2 nội dung chờ duyệt')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Đã xuất bản/ })).toHaveAttribute('href', '/content?status=published')
     expect(screen.getByRole('link', { name: /Chờ duyệt/ })).toHaveTextContent('2')
+  })
+
+  it('shows the status cards as badges with no red button', async () => {
+    setup('admin')
+    expect(await screen.findByText('Có 2 nội dung chờ duyệt')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Chờ duyệt/ }).querySelector('[data-status="in_review"]')).not.toBeNull()
+    expect(primaryButtons()).toHaveLength(0)
+  })
+
+  it('keeps at most one primary button when loading fails', async () => {
+    renderAdmin(
+      '/',
+      createFakeSupabase({
+        session: { userId: 'me', email: 'me@example.com' },
+        role: 'admin',
+        tables: { content },
+        tableErrors: { content: { code: 'XX000', message: 'down' } },
+      }),
+    )
+    expect(await screen.findByRole('button', { name: text.retry })).toBeInTheDocument()
+    expect(primaryButtons().length).toBeLessThanOrEqual(1)
   })
 
   it('shows teachers how many of their own items need changes', async () => {

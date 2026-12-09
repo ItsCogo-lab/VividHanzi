@@ -1,3 +1,4 @@
+import { primaryButtons } from '../test/primaryButtons.ts'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -34,6 +35,13 @@ describe('AiProvidersPage', () => {
     expect(await screen.findByText('gpt-4o-mini')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Dùng OpenAI' }))
     await waitFor(() => expect(fake.calls).toContainEqual({ type: 'rpc', name: 'set_active_ai_provider', args: { p_id: 'p1' } }))
+  })
+
+  it('keeps the form save as the only red button; delete is quiet', async () => {
+    setup()
+    await screen.findByText('gpt-4o-mini')
+    expect(primaryButtons().length).toBeLessThanOrEqual(1)
+    expect(screen.getByRole('button', { name: 'Xoá OpenAI' })).toHaveAttribute('data-variant', 'danger-quiet')
   })
 
   it('adds a provider with exactly the typed fields', async () => {
