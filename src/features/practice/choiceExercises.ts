@@ -139,17 +139,20 @@ export function pickDistractors(
   const itemId = getStudyItemId(item)
   const length = hanziLength(item)
 
-  const rank = (candidate: StudyItem) => (candidate.kind === item.kind ? 0 : 1000) + Math.abs(hanziLength(candidate) - length)
-  const candidates = pool
-    .filter((candidate) => getStudyItemId(candidate) !== itemId)
-    .filter((candidate) => isUsable(candidate) && !conflict(item, candidate))
-    // sort is stable: among equal ranks the `pool` order is kept
-    .sort((a, b) => rank(a) - rank(b))
+  // The same kind first; the other kind is only looked at if that runs short (cheap on a large pool)
+  const ranked = (sameKind: boolean) =>
+    pool
+      .filter((candidate) => (candidate.kind === item.kind) === sameKind && getStudyItemId(candidate) !== itemId)
+      .filter((candidate) => isUsable(candidate) && !conflict(item, candidate))
+      // sort is stable: among equal lengths the `pool` order is kept
+      .sort((a, b) => Math.abs(hanziLength(a) - length) - Math.abs(hanziLength(b) - length))
 
   const distractors: StudyItem[] = []
-  for (const candidate of candidates) {
-    if (distractors.length === CHOICE_OPTION_COUNT - 1) break
-    if (!distractors.some((distractor) => conflict(distractor, candidate))) distractors.push(candidate)
+  for (const sameKind of [true, false]) {
+    for (const candidate of ranked(sameKind)) {
+      if (distractors.length === CHOICE_OPTION_COUNT - 1) return distractors
+      if (!distractors.some((distractor) => conflict(distractor, candidate))) distractors.push(candidate)
+    }
   }
   return distractors
 }
