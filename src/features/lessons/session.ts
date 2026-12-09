@@ -1,3 +1,4 @@
+import { shuffle, type RandomFn } from '../../lib/random.ts'
 import type { StudyItem } from '../dictionary/studyItem.ts'
 import type { LessonStep } from './steps.ts'
 
@@ -41,7 +42,52 @@ function stepItem(step: LessonStep): StudyItem | undefined {
   return undefined
 }
 
-export function answerStep(state: LessonSessionState, correct: boolean): LessonSessionState {
+/** Another order than `list`'s when there is one (a few tries: identical entries can make every order the same). */
+function reorder<T>(list: readonly T[], random: RandomFn): T[] {
+  for (let tries = 0; tries < 10 && list.length > 1; tries++) {
+    const next = shuffle(list, random)
+    if (next.some((entry, i) => entry !== list[i])) return next
+  }
+  return [...list]
+}
+
+/** A retry shows its options in a new order, so the answer can't be remembered by its place. */
+function retryOf(step: QueuedStep, random: RandomFn): QueuedStep {
+  if (step.kind === 'practice') {
+    const exercise = step.exercise
+    switch (exercise.type) {
+      case 'meaning-choice':
+      case 'pinyin-choice':
+      case 'hanzi-choice':
+        return { ...step, exercise: { ...exercise, options: reorder(exercise.options, random) } }
+      case 'tone-choice':
+        return { ...step, exercise: { ...exercise, options: reorder(exercise.options, random) } }
+      case 'match-pinyin':
+      case 'match-meaning':
+        return { ...step, exercise: { ...exercise, items: reorder(exercise.items, random), answers: reorder(exercise.answers, random) } }
+      default:
+        return step
+    }
+  }
+  if (step.kind !== 'lesson') return step
+  const exercise = step.exercise
+  switch (exercise.type) {
+    case 'listen-choice':
+      return { ...step, exercise: { ...exercise, options: reorder(exercise.options, random) } }
+    case 'fill-blank':
+      return { ...step, exercise: { ...exercise, options: reorder(exercise.options, random) } }
+    case 'sentence-order':
+      return { ...step, exercise: { ...exercise, tiles: reorder(exercise.tiles, random) } }
+    case 'comprehension': {
+      const { question } = exercise
+      const order = reorder(question.options.map((_, i) => i), random)
+      const reordered = { ...question, options: order.map((i) => question.options[i]!), answer: order.indexOf(question.answer) }
+      return { ...step, exercise: { ...exercise, question: reordered } }
+    }
+  }
+}
+
+export function answerStep(state: LessonSessionState, correct: boolean, random: RandomFn = Math.random): LessonSessionState {
   const step = state.queue[state.index]
   if (!step || !isGraded(step)) return continueStep(state)
   const retries = state.attempts[step.origin] ?? 0
@@ -53,7 +99,7 @@ export function answerStep(state: LessonSessionState, correct: boolean): LessonS
   const item = stepItem(step)
   if (item && !state.missed.some((m) => m.entry.id === item.entry.id)) next.missed = [...state.missed, item]
   if (retries < MAX_RETRIES) {
-    next.queue = [...state.queue, step]
+    next.queue = [...state.queue, retryOf(step, random)]
     next.attempts = { ...state.attempts, [step.origin]: retries + 1 }
   }
   return next

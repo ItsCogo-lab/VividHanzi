@@ -33,6 +33,26 @@ describe('lesson session', () => {
     expect(s.missed.map((m) => m.entry.id)).toEqual(['b'])
   })
 
+  it('a retried question shows its options in another order', () => {
+    const choice: LessonStep = { kind: 'lesson', exercise: { type: 'listen-choice', item: item('b'), options: ['b', 'c', 'd', 'e'].map(item) } }
+    const s = answerStep(startLessonSession([choice]), false)
+    const retry = s.queue[1]!
+    if (retry.kind !== 'lesson' || retry.exercise.type !== 'listen-choice') throw new Error('not a retry of the choice')
+    const ids = retry.exercise.options.map((o) => o.entry.id)
+    expect([...ids].sort()).toEqual(['b', 'c', 'd', 'e'])
+    expect(ids).not.toEqual(['b', 'c', 'd', 'e'])
+  })
+
+  it('a retried comprehension question keeps its right answer after reordering', () => {
+    const question = { prompt: { vi: 'q' }, options: [{ vi: 'A' }, { vi: 'B' }, { vi: 'C' }], answer: 1 }
+    const s = answerStep(startLessonSession([{ kind: 'lesson', exercise: { type: 'comprehension', question } }]), false)
+    const retry = s.queue[1]!
+    if (retry.kind !== 'lesson' || retry.exercise.type !== 'comprehension') throw new Error('not a retry of the question')
+    const { options, answer } = retry.exercise.question
+    expect(options.map((o) => o.vi)).not.toEqual(['A', 'B', 'C'])
+    expect(options[answer]?.vi).toBe('B')
+  })
+
   it('retries a step at most twice, and missed has no duplicates', () => {
     let s = startLessonSession([drill('b')])
     for (let i = 0; i < 3; i++) s = answerStep(s, false)
