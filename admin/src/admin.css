@@ -2,3 +2,17 @@
 @import '../../src/index.css';
 /* Also scan the shared components in src/ for Tailwind classes. */
 @source '../../src';
+
+/* Content status colours, admin only (spec 2026-12-09-admin-ui-design §4). */
+@theme {
+  --color-status-draft: #efe7db;
+  --color-status-draft-ink: #5f5a52;
+  --color-status-review: #fdf0d5;
+  --color-status-review-ink: #8a5a00;
+  --color-status-changes: #f6e4df;
+  --color-status-changes-ink: #8f3222;
+  --color-status-published: #dff1e3;
+  --color-status-published-ink: #276b3a;
+  --color-status-archived: #e7e1d7;
+  --color-status-archived-ink: #5f5a52;
+}
