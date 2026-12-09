@@ -160,6 +160,7 @@ export function AiProvidersPage() {
           </Button>
           {editingId && (
             <Button
+              variant="secondary"
               onClick={() => {
                 setEditingId(null)
                 setForm(EMPTY)

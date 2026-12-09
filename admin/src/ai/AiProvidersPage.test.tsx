@@ -72,6 +72,7 @@ describe('AiProvidersPage', () => {
     renderAdmin('/ai', fake)
     await user.click(await screen.findByRole('button', { name: 'Sửa OpenAI' }))
     expect(screen.getByRole('button', { name: 'Huỷ' })).toBeInTheDocument()
+    expect(primaryButtons()).toHaveLength(1)
     const model = screen.getByLabelText('Model')
     await user.clear(model)
     await user.type(model, 'gpt-5')

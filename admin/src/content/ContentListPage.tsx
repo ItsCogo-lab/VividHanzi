@@ -116,7 +116,9 @@ export function ContentListPage() {
           <p role="alert" className="text-danger">
             {text.contentLoadError}
           </p>
-          <Button onClick={() => setReload((n) => n + 1)}>{text.retry}</Button>
+          <Button variant="secondary" onClick={() => setReload((n) => n + 1)}>
+            {text.retry}
+          </Button>
         </div>
       )}
       <div className="mb-4 flex flex-wrap items-end gap-3">

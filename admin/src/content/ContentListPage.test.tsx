@@ -105,6 +105,12 @@ describe('ContentListPage', () => {
     expect(screen.getAllByRole('row')).toHaveLength(2)
   })
 
+  it('keeps one primary button when the list fails to load', async () => {
+    setup('teacher', { tableErrors: { content: { code: 'XX000', message: 'down' } } })
+    expect(await screen.findByRole('button', { name: text.retry })).toBeInTheDocument()
+    expect(primaryButtons()).toHaveLength(1)
+  })
+
   it('shows the empty message', async () => {
     setup('teacher', { tables: { content: [] } })
     expect(await screen.findByText(text.contentEmpty)).toBeInTheDocument()
