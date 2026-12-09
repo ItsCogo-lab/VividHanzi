@@ -17,7 +17,7 @@ export const vi: Record<MessageKey, string> = {
   'dashboard.description': 'Tổng quan việc học của bạn hôm nay.',
   'dashboard.startSession': 'Bắt đầu buổi học',
   'dashboard.today': 'Hôm nay',
-  'dashboard.message.welcome': 'Chào mừng bạn! Hãy chọn một cấp HSK hoặc một chủ đề trong mục Ôn tập rồi bắt đầu buổi học đầu tiên.',
+  'dashboard.message.welcome': 'Chào mừng bạn! Hãy bắt đầu một khoá học, hoặc chọn một cấp HSK hay một chủ đề trong mục Ôn tập.',
   'dashboard.message.due': 'Có một số mục đã đến hạn ôn. Buổi học tiếp theo sẽ bắt đầu với các mục này.',
   'dashboard.message.learnNew': 'Hiện chưa có mục nào đến hạn ôn. Buổi học tiếp theo sẽ dạy bạn những mục mới.',
   'dashboard.message.allDone': 'Bạn đã hoàn thành hết rồi. Hãy quay lại vào ngày mai để ôn tiếp.',

@@ -18,7 +18,7 @@ export const en = {
   'dashboard.description': 'Your study overview for today.',
   'dashboard.startSession': 'Start session',
   'dashboard.today': 'Today',
-  'dashboard.message.welcome': 'Welcome! Pick an HSK level or a topic in Study and start your first session.',
+  'dashboard.message.welcome': 'Welcome! Start a course, or pick an HSK level or a topic in Study.',
   'dashboard.message.due': 'Some items are ready for review. Your next session starts with them.',
   'dashboard.message.learnNew': 'No reviews due right now. Your next session will teach you new items.',
   'dashboard.message.allDone': "You're all caught up. Come back tomorrow for your next reviews.",

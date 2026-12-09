@@ -23,7 +23,7 @@ describe('DashboardPage', () => {
   it('welcomes a new user with everything at zero', () => {
     renderDashboard()
 
-    expect(screen.getByText(/start your first session/)).toBeInTheDocument()
+    expect(screen.getByText(/Start a course, or pick an HSK level/)).toBeInTheDocument()
     expect(getStat('Due for review')).toBe('0')
     expect(getStat('Day streak')).toBe('0')
     expect(getStat('Studied')).toBe(`0 of ${hskWordItems.length}`)
