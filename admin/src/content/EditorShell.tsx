@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { ContentStatus } from '../../../src/features/content/types.ts'
+import { t } from '../../../src/i18n/index.ts'
 import { Tabs } from '../components/Tabs.tsx'
 import { text } from '../text.ts'
 import { StatusBadge } from './StatusBadge.tsx'
@@ -25,6 +26,8 @@ export function EditorShell({ title, status, slug, actions, messages, outline, o
   const [side, setSide] = useState('check')
   return (
     <div className="flex flex-col gap-4">
+      {/* React 19 hoists this into <head>, like PageHeader does for other pages */}
+      <title>{`${title} · ${t('app.name')}`}</title>
       <header className="sticky top-0 z-10 -mx-8 -mt-8 flex flex-wrap items-center gap-3 border-b border-line bg-paper px-8 py-4">
         <h1 className="text-2xl font-semibold">{title}</h1>
         <StatusBadge status={status} />

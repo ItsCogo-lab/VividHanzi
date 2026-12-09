@@ -207,11 +207,34 @@ describe('CourseEditorPage validation', () => {
 
   it('keeps one primary button with a lesson open', async () => {
     const user = userEvent.setup()
-    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), sentences: [{ words: [{ text: '你好', pinyin: 'nǐ hǎo' }], translation: { vi: 'Chào' } }], questions: [{ prompt: { vi: 'Q' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 0 }] }] }] }
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), sentences: [{ words: [{ text: '你好', pinyin: 'nǐ hǎo' }], translation: { vi: 'Chào' } }], questions: [{ prompt: { vi: 'Q' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 0 }], dialogue: { title: { words: [{ text: '你好', pinyin: 'nǐ hǎo' }], translation: { vi: 'Chào' } }, level: null, tags: [], paragraphs: [{ speaker: { words: [{ text: '王', pinyin: 'wáng' }], translation: { vi: 'Vương' } }, sentences: [{ words: [{ text: '你好', pinyin: 'nǐ hǎo' }], translation: { vi: 'Chào' } }] }], questions: [], vocabulary: [] } }] }] }
     setup('/content/c1', { row: { ...baseRow, draft } })
     const outline = await screen.findByRole('navigation', { name: text.course.chapters })
     await user.click(within(outline).getByRole('button', { name: /^Bài 1 · Bài một/ }))
     expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+  })
+
+  it('names the browser tab after the course', async () => {
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    await screen.findByRole('navigation', { name: text.course.chapters })
+    await waitFor(() => expect(document.title).toBe('Khoá một · VividHanzi'))
+  })
+
+  it('keeps half-typed text of a lesson when visiting other items and coming back', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    await user.click(within(outline).getByRole('button', { name: /^Bài 2 · Bài mới/ }))
+    await user.click(screen.getByRole('tab', { name: /^Câu mẫu/ }))
+    await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '我是学生。')
+    await user.click(within(outline).getByRole('button', { name: /^Bài 1 · Bài đã xuất bản/ }))
+    await user.click(within(outline).getByRole('button', { name: /Thông tin khoá/ }))
+    await user.click(within(outline).getByRole('button', { name: /^Bài 2 · Bài mới/ }))
+    expect(screen.getByRole('tab', { name: /^Câu mẫu/ })).toHaveAttribute('aria-selected', 'true')
+    // Lessons visited before stay mounted but hidden: the shown box is the one outside any hidden panel
+    const shown = screen.getAllByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)').filter((box) => box.closest('[hidden]') === null)
+    expect(shown).toHaveLength(1)
+    expect(shown[0]).toHaveValue('我是学生。')
   })
 
   it('has one primary button: Gửi duyệt', async () => {

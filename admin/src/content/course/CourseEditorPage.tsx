@@ -186,7 +186,13 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const dictionary = useDictionary()
   const [row, setRow] = useState(initialRow)
   const [content, setContent] = useState<CourseContent>(() => parseCourseContent(initialRow.draft) ?? emptyCourse())
-  const [chosen, setSelection] = useState<CourseSelection>({ type: 'course' })
+  const [chosen, setChosen] = useState<CourseSelection>({ type: 'course' })
+  // Lessons opened so far: their editors stay mounted (hidden), so half-typed text survives moving around
+  const [visited, setVisited] = useState<string[]>([])
+  const setSelection = (next: CourseSelection) => {
+    setChosen(next)
+    if (next.type === 'lesson') setVisited((ids) => (ids.includes(next.id) ? ids : [...ids, next.id]))
+  }
   const [source, setSource] = useState(initialRow.source)
   const [sourceConfirmed, setSourceConfirmed] = useState(initialRow.sourceConfirmed)
   const [busy, setBusy] = useState(false)
@@ -395,19 +401,23 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
           )}
         </div>
       )}
-      {selected && (
-        <LessonEditor
-          key={selected.id}
-          lesson={selected}
-          client={client}
-          onChange={(update) =>
-            setContent((current) => {
-              const lesson = current.chapters.flatMap((c) => c.lessons).find((l) => l.id === selected.id)
-              return lesson ? updateLesson(current, update(lesson)) : current
-            })
-          }
-        />
-      )}
+      {content.chapters
+        .flatMap((c) => c.lessons)
+        .filter((lesson) => visited.includes(lesson.id) || lesson.id === selected?.id)
+        .map((lesson) => (
+          <div key={lesson.id} hidden={lesson.id !== selected?.id}>
+            <LessonEditor
+              lesson={lesson}
+              client={client}
+              onChange={(update) =>
+                setContent((current) => {
+                  const found = current.chapters.flatMap((c) => c.lessons).find((l) => l.id === lesson.id)
+                  return found ? updateLesson(current, update(found)) : current
+                })
+              }
+            />
+          </div>
+        ))}
     </EditorShell>
   )
 }
