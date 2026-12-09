@@ -50,18 +50,18 @@ export function AdminLayout() {
       )}
       {sidebar && (
       <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-surface p-4">
-        <div className="mb-6 flex items-center gap-2">
+        <div className="mb-6 flex items-center gap-2 pl-3">
+          <p className="text-lg font-semibold">{text.appName}</p>
           <button
             ref={hideButton}
             type="button"
             aria-label={text.sidebar.hide}
             aria-expanded={true}
             onClick={() => toggle(false)}
-            className={toggleClasses}
+            className={`${toggleClasses} ml-auto`}
           >
             ☰
           </button>
-          <p className="text-lg font-semibold">{text.appName}</p>
         </div>
         <nav className="flex flex-col gap-1">
           <NavLink to="/" end className={linkClasses}>

@@ -131,7 +131,7 @@ HỆ THỐNG
 
 ## 7d. Thu gọn thanh bên (bổ sung 2026-12-09, chủ dự án chọn phương án A)
 
-- Nút "☰" ẩn/hiện toàn bộ thanh bên trái. Khi hiện: nút nằm ở đầu thanh bên, cạnh tên app, nhãn "Ẩn thanh bên". Khi ẩn: nút nổi ở góc trên bên trái màn hình, nhãn "Hiện thanh bên"; vùng nội dung chiếm toàn bộ chiều ngang (chừa chỗ cho nút).
+- Nút "☰" ẩn/hiện toàn bộ thanh bên trái. Khi hiện: nút nằm ở đầu thanh bên, bên phải tên app (chủ dự án yêu cầu, cho dễ bấm), nhãn "Ẩn thanh bên". Khi ẩn: nút nổi ở góc trên bên trái màn hình, nhãn "Hiện thanh bên"; vùng nội dung chiếm toàn bộ chiều ngang (chừa chỗ cho nút).
 - Lựa chọn nhớ trong trình duyệt (localStorage). Mặc định: hiện.
 - Khi ẩn, email và nút "Đăng xuất" ẩn theo. Nút dùng được bằng bàn phím; đổi trạng thái thì tiêu điểm chuyển sang nút còn lại.
 - Đã cân nhắc thu thành dải hẹp có biểu tượng (B): cần bộ biểu tượng cho 8 mục mà admin chưa có. Không chọn.
