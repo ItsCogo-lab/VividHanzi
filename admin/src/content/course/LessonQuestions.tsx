@@ -37,6 +37,7 @@ export function LessonQuestions({ questions, onChange }: Props) {
           <div className="flex flex-wrap gap-2">
             <input
               aria-label={t.promptVi(q + 1)}
+              placeholder={t.promptPlaceholderVi}
               value={question.prompt.vi}
               onChange={(event) =>
                 change(q, {
@@ -47,6 +48,7 @@ export function LessonQuestions({ questions, onChange }: Props) {
             />
             <input
               aria-label={t.promptEn(q + 1)}
+              placeholder={t.promptPlaceholderEn}
               value={question.prompt.en ?? ''}
               onChange={(event) =>
                 change(q, {
@@ -61,17 +63,20 @@ export function LessonQuestions({ questions, onChange }: Props) {
               <input
                 type="radio"
                 aria-label={t.answer(q + 1, o + 1)}
+                title={t.answerTitle}
                 checked={question.answer === o}
                 onChange={() => change(q, { answer: o })}
               />
               <input
                 aria-label={t.optionVi(q + 1, o + 1)}
+                placeholder={t.optionPlaceholderVi(o + 1)}
                 value={option.vi}
                 onChange={(event) => setOption(q, o, withEn(option, 'vi', event.target.value))}
                 className={inputClasses}
               />
               <input
                 aria-label={t.optionEn(q + 1, o + 1)}
+                placeholder={t.optionPlaceholderEn(o + 1)}
                 value={option.en ?? ''}
                 onChange={(event) => setOption(q, o, withEn(option, 'en', event.target.value))}
                 className={inputClasses}
