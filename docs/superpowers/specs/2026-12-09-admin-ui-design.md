@@ -129,6 +129,13 @@ HỆ THỐNG
 - Chưa có nhà cung cấp nào: một đoạn giải thích AI dùng để làm gì và nút thêm.
 - Hướng dẫn đặt khoá API (`npx supabase secrets set AI_KEY_…`), các địa chỉ mẫu và giới hạn lượt gọi mỗi ngày gom vào một ô ghi chú gọn dưới danh sách.
 
+## 7d. Thu gọn thanh bên (bổ sung 2026-12-09, chủ dự án chọn phương án A)
+
+- Nút "☰" ẩn/hiện toàn bộ thanh bên trái. Khi hiện: nút nằm ở đầu thanh bên, cạnh tên app, nhãn "Ẩn thanh bên". Khi ẩn: nút nổi ở góc trên bên trái màn hình, nhãn "Hiện thanh bên"; vùng nội dung chiếm toàn bộ chiều ngang (chừa chỗ cho nút).
+- Lựa chọn nhớ trong trình duyệt (localStorage). Mặc định: hiện.
+- Khi ẩn, email và nút "Đăng xuất" ẩn theo. Nút dùng được bằng bàn phím; đổi trạng thái thì tiêu điểm chuyển sang nút còn lại.
+- Đã cân nhắc thu thành dải hẹp có biểu tượng (B): cần bộ biểu tượng cho 8 mục mà admin chưa có. Không chọn.
+
 ## 8. Phần do chủ dự án quyết
 
 
@@ -140,6 +147,7 @@ HỆ THỐNG
 - Cột phải có hai tab "Kiểm tra" / "Xem trước".
 - Thanh bên chia theo loại việc (mục 7b).
 - Người dùng: bảng gọn lọc theo vai trò; AI: thẻ nhà cung cấp + hộp thoại thêm/sửa (mục 7c).
+- Thanh bên ẩn/hiện bằng nút "☰" (mục 7d).
 - Cách 1: làm trên code hiện có, không thêm thư viện giao diện.
 
 ## 9. Để lại cho builder quyết định
