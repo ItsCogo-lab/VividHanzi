@@ -48,6 +48,7 @@ describe('AiFillButton', () => {
     renderButton(3, [failWith(code)])
     await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
     expect(await errorToast().findByText(message)).toBeInTheDocument()
+    expect(successToast().queryByText(/Đã điền/)).not.toBeInTheDocument()
   })
 
   it('shows that the AI is working while a batch is pending', async () => {

@@ -56,7 +56,7 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
     } catch (e) {
       if (mounted.current) {
         setProgress(null)
-        toast.success(text.ai.progress(filled, total))
+        if (filled > 0) toast.success(text.ai.progress(filled, total))
         toast.error(message(e))
       }
     } finally {
