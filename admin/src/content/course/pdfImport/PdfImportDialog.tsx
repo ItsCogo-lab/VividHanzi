@@ -72,6 +72,16 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
     setFile(chosen)
   }
 
+  // Another PDF for the same course (spec: a course can be built from several books); only between builds
+  const chooseAnother = (from: HTMLElement) => {
+    keepFocusInDialog(from)
+    builder.reset()
+    outlined.current = null
+    setBook(null)
+    setFile(null)
+    setState({ step: 'choose' })
+  }
+
   // Closing (open=false) cancels any read or AI call still running: results are dropped
   useEffect(() => {
     // A book already read stays: closing and reopening must not disturb a build in progress
@@ -224,6 +234,11 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
           <>
             <p className="mr-auto">{text.pdfImport.selectedCount(selectedLessons(state.draft).length)}</p>
             {status.running && <Button variant="secondary" onClick={builder.stop}>{text.pdfImport.stop}</Button>}
+            {!status.running && (
+              <Button variant="secondary" onClick={(event) => chooseAnother(event.currentTarget)}>
+                {text.pdfImport.chooseAnother}
+              </Button>
+            )}
             <Button variant="primary" disabled={todo === 0 || status.running} onClick={() => void builder.build(state.book, state.draft)}>
               {text.pdfImport.build(todo)}
             </Button>

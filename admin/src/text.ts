@@ -51,6 +51,7 @@ export const text = {
     title: (fileName: string, pageCount: number) => `Nhập từ PDF — ${fileName} (${pageCount} trang)`,
     titleEmpty: 'Nhập từ PDF',
     chooseFile: 'Chọn file PDF giáo trình',
+    chooseAnother: 'Chọn file PDF khác',
     dropHere: 'Kéo thả file PDF vào đây, hoặc',
     fileHint: 'Chỉ PDF có lớp chữ (không phải bản scan). File được đọc ngay trong trình duyệt, không gửi lên server.',
     notPdf: 'File này không phải PDF.',
