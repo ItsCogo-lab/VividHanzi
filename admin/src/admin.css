@@ -15,4 +15,10 @@
   --color-status-published-ink: #276b3a;
   --color-status-archived: #e7e1d7;
   --color-status-archived-ink: #5f5a52;
+  --color-role-admin: #f6e4df;
+  --color-role-admin-ink: #8f3222;
+  --color-role-teacher: #e3ecfb;
+  --color-role-teacher-ink: #2f4f8f;
+  --color-role-user: #efe7db;
+  --color-role-user-ink: #5f5a52;
 }

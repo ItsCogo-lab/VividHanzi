@@ -9,7 +9,15 @@ import { ValidationList } from '../ValidationList.tsx'
  * `preview` mode: no "learn" button or dictionary link, which need the
  * learner app's providers and routes.
  */
-export function ReadingPreview({ content }: { slug: string; content: ReadingContent }) {
+export function ReadingPreview({
+  content,
+  showChecks = true,
+}: {
+  slug: string
+  content: ReadingContent
+  /** The editor shows the errors in its check tab; the review page keeps them here. */
+  showChecks?: boolean
+}) {
   const { errors, warnings } = validateReading(content)
   return (
     <div className="flex flex-col gap-4">
@@ -18,7 +26,7 @@ export function ReadingPreview({ content }: { slug: string; content: ReadingCont
       ) : (
         <ReadingView reading={toReading(content, 'vi')} preview />
       )}
-      <ValidationList errors={errors} warnings={warnings} />
+      {showChecks && <ValidationList errors={errors} warnings={warnings} />}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { ButtonLink } from '../../../src/components/ui/ButtonLink.tsx'
 import { Button } from '../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
@@ -8,6 +9,13 @@ import { text } from '../text.ts'
 import { isBanned, listUsers, setUserBanned, setUserRole, type AdminUser } from './usersApi.ts'
 
 const ROLE_OPTIONS: readonly Role[] = ['user', 'teacher', 'admin']
+const ROLE_TONES: Record<Role, string> = {
+  admin: 'bg-role-admin text-role-admin-ink',
+  teacher: 'bg-role-teacher text-role-teacher-ink',
+  user: 'bg-role-user text-role-user-ink',
+}
+type Filter = 'all' | Role | 'banned'
+const FILTERS: readonly Filter[] = ['all', 'admin', 'teacher', 'user', 'banned']
 const SEARCH_DELAY_MS = 300
 
 const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('vi-VN') : '—')
@@ -20,6 +28,7 @@ export function UsersPage() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [reload, setReload] = useState(0)
   const [roleError, setRoleError] = useState<string | null>(null)
+  const [filter, setFilter] = useState<Filter>('all')
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
 
   useEffect(() => {
@@ -91,10 +100,23 @@ export function UsersPage() {
 
   if (auth.status !== 'ready') return null
   const now = new Date()
+  const shown =
+    users &&
+    users.filter((u) => (filter === 'all' ? true : filter === 'banned' ? isBanned(u, now) : u.role === filter))
 
   return (
     <>
-      <PageHeader title={text.navUsers} />
+      <PageHeader
+        title={text.navUsers}
+        actions={shown && <p className="text-ink-muted">{text.users.count(shown.length)}</p>}
+      />
+      <div role="group" aria-label={text.users.filterLabel} className="mb-4 flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
+          <Button key={f} variant="secondary" className={filter === f ? 'border-accent! bg-accent-soft!' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+            {text.users.filters[f]}
+          </Button>
+        ))}
+      </div>
       <input
         type="search"
         value={input}
@@ -113,60 +135,83 @@ export function UsersPage() {
           <p role="alert" className="text-danger">
             {text.users.loadError}
           </p>
-          <Button onClick={() => setReload((n) => n + 1)}>{text.retry}</Button>
+          <Button variant="secondary" onClick={() => setReload((n) => n + 1)}>{text.retry}</Button>
         </div>
       )}
-      {users && (
+      {shown && (
         <div className="overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-line text-sm text-ink-muted">
                 {text.users.columns.map((header) => (
-                  <th key={header} scope="col" className="py-2 pr-4 font-medium">
+                  <th key={header} scope="col" className="px-3 py-2 font-medium">
                     {header}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {users.map((user) => (
-                <tr key={user.id}>
-                  <td className="py-2 pr-4">
-                    <Link to={`/users/${user.id}`} className="text-accent-strong hover:underline">
-                      {user.email}
-                    </Link>
-                  </td>
-                  <td className="py-2 pr-4">{user.displayName ?? '—'}</td>
-                  <td className="py-2 pr-4">
-                    <select
-                      aria-label={text.users.roleOf(user.email)}
-                      value={user.role}
-                      disabled={user.id === auth.userId || pending.has(user.id)}
-                      onChange={(event) => {
-                        const role = event.target.value
-                        if (isRole(role)) void changeRole(user, role)
-                      }}
-                      className="rounded-lg border border-line bg-surface px-2 py-1 disabled:opacity-60"
-                    >
-                      {ROLE_OPTIONS.map((role) => (
-                        <option key={role} value={role}>
-                          {text.roleNames[role]}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="py-2 pr-4 tabular-nums">{formatDate(user.createdAt)}</td>
-                  <td className="py-2 pr-4 tabular-nums">{formatDate(user.lastSyncedAt)}</td>
-                  <td className="py-2 pr-4">
-                    <span className="mr-3">{isBanned(user, now) ? text.users.banned : text.users.active}</span>
-                    {user.id !== auth.userId && (
-                      <Button variant="secondary" disabled={pending.has(user.id)} onClick={() => void changeBan(user, !isBanned(user, now))}>
-                        {isBanned(user, now) ? text.users.unban : text.users.ban}
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {shown.map((user) => {
+                const banned = isBanned(user, now)
+                const mine = user.id === auth.userId
+                return (
+                  <tr key={user.id}>
+                    <td className="px-3 py-2">
+                      <div className="font-semibold">
+                        {user.displayName ?? '—'} {mine && <span className="font-normal text-ink-muted">{text.users.you}</span>}
+                      </div>
+                      <div className="text-sm text-ink-muted">
+                        <Link to={`/users/${user.id}`} className="text-accent-strong hover:underline">
+                          {user.email}
+                        </Link>{' '}
+                        · {text.users.created(formatDate(user.createdAt))}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2">
+                      <select
+                        aria-label={text.users.roleOf(user.email)}
+                        value={user.role}
+                        disabled={mine || pending.has(user.id)}
+                        onChange={(event) => {
+                          const role = event.target.value
+                          if (isRole(role)) void changeRole(user, role)
+                        }}
+                        className={`rounded-lg border border-line px-2 py-1 disabled:opacity-60 ${ROLE_TONES[user.role]}`}
+                      >
+                        {ROLE_OPTIONS.map((role) => (
+                          <option key={role} value={role}>
+                            {text.roleNames[role]}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-3 py-2 tabular-nums">{formatDate(user.lastSyncedAt)}</td>
+                    <td className="px-3 py-2">
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-sm font-medium ${banned ? 'bg-status-changes text-status-changes-ink' : 'bg-status-published text-status-published-ink'}`}
+                      >
+                        {banned ? text.users.banned : text.users.active}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex gap-2">
+                        <ButtonLink to={`/users/${user.id}`} variant="secondary" aria-label={text.users.view(user.email)}>
+                          {text.users.viewButton}
+                        </ButtonLink>
+                        {!mine && (
+                          <Button
+                            variant={banned ? 'secondary' : 'danger-quiet'}
+                            disabled={pending.has(user.id)}
+                            onClick={() => void changeBan(user, !banned)}
+                          >
+                            {banned ? text.users.unban : text.users.ban}
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

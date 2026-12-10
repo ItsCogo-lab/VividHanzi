@@ -143,7 +143,7 @@ function ExampleRow({ example, name, first, last, onMove, onRemove, onChange }: 
           >
             {text.topicSet.moveDown}
           </Button>
-          <Button variant="secondary" className={smallButton} aria-label={`${text.topicSet.remove} ${name}`} onClick={onRemove}>
+          <Button variant="danger-quiet" className={smallButton} aria-label={`${text.topicSet.remove} ${name}`} onClick={onRemove}>
             {text.topicSet.remove}
           </Button>
         </div>

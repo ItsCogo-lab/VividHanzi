@@ -20,7 +20,9 @@ import { LIST_PATHS } from '../listPaths.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
-import { StatusBadge } from '../StatusBadge.tsx'
+import { EditorShell } from '../EditorShell.tsx'
+import { ValidationList } from '../ValidationList.tsx'
+import { Tabs } from '../../components/Tabs.tsx'
 import { ReadingGeneralFields } from './ReadingGeneralFields.tsx'
 import { parsePosition, parseTags } from './readingFields.ts'
 import { ReadingPreview } from './ReadingPreview.tsx'
@@ -197,6 +199,8 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // A new reading has no paragraphs yet: it opens where the text is pasted
+  const [tab, setTab] = useState(initial.paragraphs.length === 0 ? 'paragraphs' : 'general')
 
   const { annotate, failed: engineFailed } = useAnnotate()
   const latest = useRef(fields)
@@ -230,7 +234,7 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
     tags: parseTags(tags),
     ...(parsedPosition !== undefined && { position: parsedPosition }),
   }
-  const { errors } = validateReading(content)
+  const { errors, warnings } = validateReading(content)
   const canSubmit = !busy && errors.length === 0 && sourceConfirmed && source.trim() !== ''
 
   const run = async (submit: boolean) => {
@@ -252,48 +256,82 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
     }
   }
 
-  return (
+  const actions = (
     <>
-      <PageHeader title={contentTitle(row.kind, content)} />
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <StatusBadge status={row.status} />
-        <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
-        <AiFillButton kind="reading" blanks={readingBlanks(fields)} onResults={applyAiFill} />
-        {canReview && (
-          <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
-            {text.topicSet.review}
-          </Link>
-        )}
-        <Link to={LIST_PATHS.reading} className={`${canReview ? '' : 'ml-auto '}text-accent-strong hover:underline`}>
-          {text.topicSet.back}
+      <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
+        {text.topicSet.save}
+      </Button>
+      <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
+        {text.topicSet.submit}
+      </Button>
+      {canReview && (
+        <Link to={`/content/${row.id}/review`} className="font-medium text-accent-strong hover:underline">
+          {text.topicSet.review}
         </Link>
-      </div>
+      )}
+      <Link to={LIST_PATHS.reading} className="text-accent-strong hover:underline">
+        {text.topicSet.back}
+      </Link>
+    </>
+  )
+
+  const messages = (
+    <>
+      {notice && (
+        <p role="status" className="text-ink-muted">
+          {notice}
+        </p>
+      )}
       {row.status === 'changes_requested' && row.reviewNote && (
-        <p className="mb-4 rounded-xl border border-line bg-paper p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
+        <p className="rounded-xl border border-line bg-surface p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
       )}
       {failure?.kind === 'conflict' && (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="text-danger">
             {text.topicSet.conflict}
           </p>
-          <Button onClick={onReload}>{text.topicSet.reload}</Button>
+          <Button variant="secondary" onClick={onReload}>
+            {text.topicSet.reload}
+          </Button>
         </div>
       )}
       {failure?.kind === 'message' && (
-        <p role="alert" className="mb-4 text-danger">
+        <p role="alert" className="text-danger">
           {failure.message}
         </p>
       )}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_28rem]">
+    </>
+  )
+
+  const check = (
+    <>
+      <ValidationList errors={errors} warnings={warnings} />
+      <AiFillButton kind="reading" blanks={readingBlanks(fields)} onResults={applyAiFill} />
+      <SourceFields source={source} confirmed={sourceConfirmed} onSourceChange={setSource} onConfirmedChange={setSourceConfirmed} />
+    </>
+  )
+
+  const { tabs: label } = text.reading
+  const tabItems = [
+    {
+      id: 'general',
+      label: label.general,
+      panel: (
+        <ReadingGeneralFields
+          fields={fields}
+          tags={tags}
+          position={position}
+          onFields={setFields}
+          onTags={setTags}
+          onPosition={setPosition}
+        />
+      ),
+    },
+    {
+      id: 'paragraphs',
+      label: `${label.paragraphs} (${fields.paragraphs.length})`,
+      panel: (
         <div className="flex flex-col gap-6">
-          <ReadingGeneralFields
-            fields={fields}
-            tags={tags}
-            position={position}
-            onFields={setFields}
-            onTags={setTags}
-            onPosition={setPosition}
-          />
           <ReadingTextInput
             title={titleZh}
             body={body}
@@ -330,42 +368,46 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
             onAddToVocabulary={addToVocabulary}
             isInVocabulary={isInVocabulary}
           />
-          <ReadingVocabulary
-            vocabulary={fields.vocabulary}
-            onChange={(vocabulary) => setFields((current) => ({ ...current, vocabulary }))}
-          />
-          <ReadingQuestions
-            questions={fields.questions}
-            onChange={(questions) => setFields((current) => ({ ...current, questions }))}
-            annotate={annotate}
-            onAddToVocabulary={addToVocabulary}
-            isInVocabulary={isInVocabulary}
-          />
-          <ReadingImport onImport={importReading} />
-          <SourceFields
-            source={source}
-            confirmed={sourceConfirmed}
-            onSourceChange={setSource}
-            onConfirmedChange={setSourceConfirmed}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
-              {text.topicSet.save}
-            </Button>
-            <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
-              {text.topicSet.submit}
-            </Button>
-            {notice && (
-              <p role="status" className="text-ink-muted">
-                {notice}
-              </p>
-            )}
-          </div>
         </div>
-        <aside>
-          <ReadingPreview slug={row.slug} content={content} />
-        </aside>
-      </div>
-    </>
+      ),
+    },
+    {
+      id: 'vocabulary',
+      label: `${label.vocabulary} (${fields.vocabulary.length})`,
+      panel: (
+        <ReadingVocabulary
+          vocabulary={fields.vocabulary}
+          onChange={(vocabulary) => setFields((current) => ({ ...current, vocabulary }))}
+        />
+      ),
+    },
+    {
+      id: 'questions',
+      label: `${label.questions} (${fields.questions.length})`,
+      panel: (
+        <ReadingQuestions
+          questions={fields.questions}
+          onChange={(questions) => setFields((current) => ({ ...current, questions }))}
+          annotate={annotate}
+          onAddToVocabulary={addToVocabulary}
+          isInVocabulary={isInVocabulary}
+        />
+      ),
+    },
+    { id: 'import', label: label.import, panel: <ReadingImport onImport={importReading} /> },
+  ]
+
+  return (
+    <EditorShell
+      title={contentTitle(row.kind, content)}
+      status={row.status}
+      slug={row.slug}
+      actions={actions}
+      messages={messages}
+      check={check}
+      preview={<ReadingPreview slug={row.slug} content={content} showChecks={false} />}
+    >
+      <Tabs label={text.reading.editorTabs} selected={tab} onSelect={setTab} tabs={tabItems} />
+    </EditorShell>
   )
 }

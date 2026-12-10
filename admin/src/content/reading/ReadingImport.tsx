@@ -80,7 +80,7 @@ export function ReadingImport({ onImport }: Props) {
               <>
                 <p className="font-medium">{text.reading.import.replaceAsk}</p>
                 <Button
-                  variant="primary"
+                  variant="danger"
                   onClick={() => {
                     onImport(parsed)
                     setParsed(null)
@@ -89,7 +89,7 @@ export function ReadingImport({ onImport }: Props) {
                 >
                   {text.reading.replace}
                 </Button>
-                <Button onClick={() => setParsed(null)}>
+                <Button variant="secondary" onClick={() => setParsed(null)}>
                   {text.reading.cancel}
                 </Button>
               </>

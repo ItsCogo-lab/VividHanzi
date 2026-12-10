@@ -12,10 +12,10 @@ const EMPTY_CHUNK: DictionaryChunk = { characters: [], words: [] }
  * Renders the admin app at `path`, with `client` as the Supabase client (`null` = not configured).
  * `fetchFn` answers requests for the app's static files (e.g. `examples/hsk1.json`).
  */
-export function renderAdmin(path: string, client: SupabaseClient | null, { fetchFn }: { fetchFn?: typeof fetch } = {}) {
+export function renderAdmin(path: string, client: SupabaseClient | null, { fetchFn, loadChunk = async () => EMPTY_CHUNK }: { fetchFn?: typeof fetch; loadChunk?: () => Promise<DictionaryChunk> } = {}) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AdminProviders client={client} loadChunk={async () => EMPTY_CHUNK} cache={createMemoryCache()} fetchFn={fetchFn}>
+      <AdminProviders client={client} loadChunk={loadChunk} cache={createMemoryCache()} fetchFn={fetchFn}>
         <AdminRoutes />
       </AdminProviders>
     </MemoryRouter>,

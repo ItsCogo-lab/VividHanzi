@@ -2,8 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Role } from '../../auth/roles.ts'
+import type { DictionaryChunk } from '../../../../src/features/dictionary/fullDictionary.ts'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
 import { text } from '../../text.ts'
+import { primaryButtons } from '../../test/primaryButtons.ts'
 import { renderAdmin } from '../../test/renderAdmin.tsx'
 
 const LOADED_AT = '2026-12-05T10:00:00.123456+00:00'
@@ -29,7 +31,13 @@ type Row = Omit<typeof baseRow, 'review_note'> & { review_note: string | null }
 
 function setup(
   path: string,
-  { row = baseRow as Row, rpc = {}, functions = {}, role = 'teacher' }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions']; role?: Role } = {},
+  {
+    row = baseRow as Row,
+    rpc = {},
+    functions = {},
+    role = 'teacher',
+    loadChunk,
+  }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions']; role?: Role; loadChunk?: () => Promise<DictionaryChunk> } = {},
 ) {
   const content = [row]
   const fake = createFakeSupabase({
@@ -46,7 +54,7 @@ function setup(
       ...rpc,
     },
   })
-  renderAdmin(path, fake)
+  renderAdmin(path, fake, { loadChunk })
   return { fake, content }
 }
 
@@ -104,6 +112,34 @@ describe('NewTopicSetPage', () => {
 })
 
 describe('TopicSetEditorPage', () => {
+  it('puts the editor in the shared shell', async () => {
+    setup('/content/c1', { row: { ...baseRow, draft: { ...baseRow.draft, name: { vi: 'Chào hỏi' } } } })
+    const banner = await screen.findByRole('banner')
+    expect(within(banner).getByRole('heading', { level: 1, name: 'Chào hỏi' })).toBeInTheDocument()
+    expect(within(banner).getByRole('button', { name: 'Gửi duyệt' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Kiểm tra', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Xem trước' })).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('Chào hỏi · VividHanzi'))
+  })
+
+  it('shows errors only in the check tab', async () => {
+    setup('/content/c1')
+    await screen.findByLabelText('Tên (tiếng Việt)')
+    expect(screen.getAllByText('Thiếu tên tiếng Việt')).toHaveLength(1)
+  })
+
+  it('shows a loading note, not missing-word errors, while the entries load', async () => {
+    setup('/content/c1', { row: { ...baseRow, draft: { ...baseRow.draft, itemIds: ['word:龘'] as never[] } }, loadChunk: () => new Promise(() => {}) })
+    expect(await screen.findByText(text.topicSet.loadingEntries)).toBeInTheDocument()
+    expect(screen.queryByText(/Không có trong từ điển/)).not.toBeInTheDocument()
+  })
+
+  it('has one primary button', async () => {
+    setup('/content/c1')
+    await screen.findByLabelText('Tên (tiếng Việt)')
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+  })
+
   it('adds words, reorders them and saves with the loaded updated_at string', async () => {
     const user = userEvent.setup()
     const { fake } = setup('/content/c1')
@@ -169,6 +205,7 @@ describe('TopicSetEditorPage', () => {
     const user = userEvent.setup()
     setup('/content/c1')
     await addWord(user, '爸爸')
+    expect(within(itemList()).getByRole('button', { name: 'Bỏ 爸爸' })).toHaveAttribute('data-variant', 'danger-quiet')
     await user.click(within(itemList()).getByRole('button', { name: 'Bỏ 爸爸' }))
     expect(screen.queryByRole('list', { name: 'Danh sách từ' })).not.toBeInTheDocument()
   })
@@ -190,6 +227,7 @@ describe('TopicSetEditorPage', () => {
     expect(screen.getByRole('button', { name: 'Gửi duyệt' })).toBeEnabled()
 
     // Preview card
+    await user.click(screen.getByRole('tab', { name: 'Xem trước' }))
     const preview = screen.getByRole('region', { name: 'Xem trước' })
     expect(within(preview).getByText('Chào hỏi')).toBeInTheDocument()
     expect(within(preview).getByText('1 từ')).toBeInTheDocument()

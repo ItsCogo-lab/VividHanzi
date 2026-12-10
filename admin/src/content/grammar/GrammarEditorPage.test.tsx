@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Role } from '../../auth/roles.ts'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
 import { text } from '../../text.ts'
+import { primaryButtons } from '../../test/primaryButtons.ts'
 import { renderAdmin } from '../../test/renderAdmin.tsx'
 
 const LOADED_AT = '2026-12-05T10:00:00.123456+00:00'
@@ -131,6 +132,29 @@ describe('NewGrammarPage', () => {
 })
 
 describe('GrammarEditorPage', () => {
+  it('puts the editor in the shared shell', async () => {
+    setup('/content/g1', { row: { ...baseRow, draft: { ...emptyDraft, title: { vi: 'Câu chữ 把' } } } })
+    const banner = await screen.findByRole('banner')
+    expect(within(banner).getByRole('heading', { level: 1, name: 'Câu chữ 把' })).toBeInTheDocument()
+    expect(within(banner).getByRole('button', { name: 'Gửi duyệt' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Kiểm tra', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Xem trước' })).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('Câu chữ 把 · VividHanzi'))
+  })
+
+  it('shows errors only in the check tab', async () => {
+    setup('/content/g1')
+    await screen.findByLabelText('Từ')
+    expect(screen.getAllByText('Thiếu từ')).toHaveLength(1)
+  })
+
+  it('has one primary button', async () => {
+    const example = { zh: '我把书。', translation: { vi: 'Tôi.' } }
+    setup('/content/g1', { row: { ...baseRow, draft: { ...emptyDraft, examples: [example] } } })
+    await screen.findByLabelText('Từ')
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+  })
+
   it('does not open a malformed draft as an empty note', async () => {
     setup('/content/g1', { row: { ...baseRow, draft: { word: 5 } } })
     expect(await screen.findByText('Bản nháp không đọc được. Liên hệ quản trị để kiểm tra dữ liệu.')).toBeInTheDocument()
@@ -349,6 +373,7 @@ describe('GrammarEditorPage', () => {
     const user = userEvent.setup()
     setup('/content/g1')
     await user.type(await screen.findByLabelText('Tiêu đề (tiếng Việt)'), 'Trợ từ 的')
+    await user.click(screen.getByRole('tab', { name: 'Xem trước' }))
     const preview = screen.getByRole('region', { name: 'Xem trước' })
     expect(within(preview).getByText('Trợ từ 的')).toBeInTheDocument()
   })

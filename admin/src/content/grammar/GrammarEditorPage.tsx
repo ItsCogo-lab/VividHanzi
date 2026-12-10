@@ -17,7 +17,8 @@ import { LIST_PATHS } from '../listPaths.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
-import { StatusBadge } from '../StatusBadge.tsx'
+import { EditorShell } from '../EditorShell.tsx'
+import { ValidationList } from '../ValidationList.tsx'
 import { AiFillButton } from '../../ai/AiFillButton.tsx'
 import { applyGrammarFill, grammarBlanks } from '../../ai/aiFill.ts'
 import { GrammarExamples, type KeyedExample } from './GrammarExamples.tsx'
@@ -230,7 +231,7 @@ function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEdito
     examples: examples.map(({ example }) => example),
     reference,
   }
-  const { errors } = validateGrammar(content)
+  const { errors, warnings } = validateGrammar(content)
   const canSubmit =
     !busy && errors.length === 0 && sourceConfirmed && source.trim() !== ''
 
@@ -278,94 +279,101 @@ function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEdito
     </div>
   )
 
-  return (
+  const actions = (
     <>
-      <PageHeader title={contentTitle(row.kind, content)} />
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <StatusBadge status={row.status} />
-        <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
-        <AiFillButton kind="grammar" blanks={grammarBlanks({ fields, examples })} onResults={applyAiFill} />
-        {canReview && (
-          <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
-            {text.topicSet.review}
-          </Link>
-        )}
-        <Link to={LIST_PATHS.grammar} className={`${canReview ? '' : 'ml-auto '}text-accent-strong hover:underline`}>
-          {text.topicSet.back}
+      <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
+        {text.topicSet.save}
+      </Button>
+      <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
+        {text.topicSet.submit}
+      </Button>
+      {canReview && (
+        <Link to={`/content/${row.id}/review`} className="font-medium text-accent-strong hover:underline">
+          {text.topicSet.review}
         </Link>
-      </div>
+      )}
+      <Link to={LIST_PATHS.grammar} className="text-accent-strong hover:underline">
+        {text.topicSet.back}
+      </Link>
+    </>
+  )
+
+  const messages = (
+    <>
+      {notice && (
+        <p role="status" className="text-ink-muted">
+          {notice}
+        </p>
+      )}
       {row.status === 'changes_requested' && row.reviewNote && (
-        <p className="mb-4 rounded-xl border border-line bg-paper p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
+        <p className="rounded-xl border border-line bg-surface p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
       )}
       {failure?.kind === 'conflict' && (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="text-danger">
             {text.topicSet.conflict}
           </p>
-          <Button onClick={onReload}>{text.topicSet.reload}</Button>
+          <Button variant="secondary" onClick={onReload}>
+            {text.topicSet.reload}
+          </Button>
         </div>
       )}
       {failure?.kind === 'message' && (
-        <p role="alert" className="mb-4 text-danger">
+        <p role="alert" className="text-danger">
           {failure.message}
         </p>
       )}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {input('word', text.grammar.word, fields.word, (word) => setFields({ ...fields, word }))}
-            {input('pinyin', text.grammar.pinyin, fields.pinyin, (pinyin) => setFields({ ...fields, pinyin }))}
-            {input('also', text.grammar.alsoShownOn, alsoShownOn, setAlsoShownOn)}
-            {input('pattern', text.grammar.pattern, fields.pattern, (pattern) => setFields({ ...fields, pattern }))}
-            {input('title-vi', text.grammar.titleVi, fields.title.vi, (value) => setLocalized('title', 'vi', value))}
-            {input('title-en', text.grammar.titleEn, fields.title.en ?? '', (value) => setLocalized('title', 'en', value))}
-            {input(
-              'explanation-vi',
-              text.grammar.explanationVi,
-              fields.explanation.vi,
-              (value) => setLocalized('explanation', 'vi', value),
-              true,
-            )}
-            {input(
-              'explanation-en',
-              text.grammar.explanationEn,
-              fields.explanation.en ?? '',
-              (value) => setLocalized('explanation', 'en', value),
-              true,
-            )}
-            {input('reference-title', text.grammar.referenceTitle, referenceTitle, setReferenceTitle)}
-            {input('reference-url', text.grammar.referenceUrl, referenceUrl, setReferenceUrl)}
-          </div>
-          <GrammarExamples
-            examples={examples}
-            words={[content.word.trim(), ...content.alsoShownOn]}
-            onChange={setExamples}
-            newKey={newExampleKey}
-          />
-          <SourceFields
-            source={source}
-            confirmed={sourceConfirmed}
-            onSourceChange={setSource}
-            onConfirmedChange={setSourceConfirmed}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
-              {text.topicSet.save}
-            </Button>
-            <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
-              {text.topicSet.submit}
-            </Button>
-            {notice && (
-              <p role="status" className="text-ink-muted">
-                {notice}
-              </p>
-            )}
-          </div>
-        </div>
-        <aside>
-          <GrammarPreview slug={row.slug} content={content} />
-        </aside>
-      </div>
     </>
+  )
+
+  const check = (
+    <>
+      <ValidationList errors={errors} warnings={warnings} />
+      <AiFillButton kind="grammar" blanks={grammarBlanks({ fields, examples })} onResults={applyAiFill} />
+      <SourceFields source={source} confirmed={sourceConfirmed} onSourceChange={setSource} onConfirmedChange={setSourceConfirmed} />
+    </>
+  )
+
+  return (
+    <EditorShell
+      title={contentTitle(row.kind, content)}
+      status={row.status}
+      slug={row.slug}
+      actions={actions}
+      messages={messages}
+      check={check}
+      preview={<GrammarPreview slug={row.slug} content={content} showChecks={false} />}
+    >
+      <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
+    {input('word', text.grammar.word, fields.word, (word) => setFields({ ...fields, word }))}
+    {input('pinyin', text.grammar.pinyin, fields.pinyin, (pinyin) => setFields({ ...fields, pinyin }))}
+    {input('also', text.grammar.alsoShownOn, alsoShownOn, setAlsoShownOn)}
+    {input('pattern', text.grammar.pattern, fields.pattern, (pattern) => setFields({ ...fields, pattern }))}
+    {input('title-vi', text.grammar.titleVi, fields.title.vi, (value) => setLocalized('title', 'vi', value))}
+    {input('title-en', text.grammar.titleEn, fields.title.en ?? '', (value) => setLocalized('title', 'en', value))}
+    {input(
+      'explanation-vi',
+      text.grammar.explanationVi,
+      fields.explanation.vi,
+      (value) => setLocalized('explanation', 'vi', value),
+      true,
+    )}
+    {input(
+      'explanation-en',
+      text.grammar.explanationEn,
+      fields.explanation.en ?? '',
+      (value) => setLocalized('explanation', 'en', value),
+      true,
+    )}
+    {input('reference-title', text.grammar.referenceTitle, referenceTitle, setReferenceTitle)}
+    {input('reference-url', text.grammar.referenceUrl, referenceUrl, setReferenceUrl)}
+      </div>
+      <GrammarExamples
+        examples={examples}
+        words={[content.word.trim(), ...content.alsoShownOn]}
+        onChange={setExamples}
+        newKey={newExampleKey}
+      />
+    </EditorShell>
   )
 }

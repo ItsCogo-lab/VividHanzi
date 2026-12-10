@@ -52,10 +52,10 @@ export function ReadingQuestions({ questions, onChange, annotate, onAddToVocabul
         {confirming ? (
           <>
             <p className="font-medium">{text.reading.questions.replaceAsk(questions.length)}</p>
-            <Button variant="primary" onClick={make}>
+            <Button variant="danger" onClick={make}>
               {text.reading.replace}
             </Button>
-            <Button onClick={() => setConfirming(false)}>{text.reading.cancel}</Button>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>{text.reading.cancel}</Button>
           </>
         ) : (
           <Button

@@ -65,7 +65,9 @@ export function ReadingVocabulary({ vocabulary, onChange }: Props) {
               className={inputClasses}
             />
           </div>
-          <Button onClick={() => onChange(vocabulary.filter((_, i) => i !== index))}>{text.reading.vocabulary.remove}</Button>
+          <Button variant="danger-quiet" onClick={() => onChange(vocabulary.filter((_, i) => i !== index))}>
+            {text.reading.vocabulary.remove}
+          </Button>
         </div>
       ))}
     </section>

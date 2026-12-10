@@ -13,7 +13,16 @@ import { ValidationList } from '../ValidationList.tsx'
  * The learner app's SetCard needs the learner's progress and My Studies, which
  * the admin app doesn't have, so this card only shows what a set itself holds.
  */
-export function TopicSetPreview({ slug, content }: { slug: string; content: TopicSetContent }) {
+export function TopicSetPreview({
+  slug,
+  content,
+  showChecks = true,
+}: {
+  slug: string
+  content: TopicSetContent
+  /** The editor shows the errors in its check tab; the review page keeps them here. */
+  showChecks?: boolean
+}) {
   const titleId = useId()
   const status = useLoadItems(content.itemIds)
   const dictionary = useDictionary()
@@ -40,7 +49,7 @@ export function TopicSetPreview({ slug, content }: { slug: string; content: Topi
         </div>
         {set.description && <p>{set.description}</p>}
       </article>
-      {status === 'loading' ? (
+      {!showChecks ? null : status === 'loading' ? (
         <p role="status" className="text-ink-muted">
           {text.topicSet.loadingEntries}
         </p>

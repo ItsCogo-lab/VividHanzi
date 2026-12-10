@@ -169,7 +169,7 @@ function ItemList({ content, onMove, onRemove, onMeaningChange }: ItemListProps)
                       {text.topicSet.moveDown}
                     </Button>
                     <Button
-                      variant="secondary"
+                      variant="danger-quiet"
                       className="px-2 py-1 text-sm"
                       aria-label={`${text.topicSet.remove} ${name}`}
                       onClick={() => onRemove(index)}
