@@ -37,14 +37,22 @@ export function textlessShare(pages: string[][]): number {
   return textless.length / pages.length
 }
 
-const STEPS: [number, number][] = [[4, 80], [3, 80], [2, 80], [1, 80], [1, 40]]
+const STEPS: [number, number][] = [[4, 80], [3, 80], [2, 80], [1, 80], [1, 40], [0, 0]]
 
 export function buildDigest(book: PdfBook, pages: string[][], limit = DIGEST_LIMIT): string {
-  const head = book.bookmarks.length ? ['Mục lục PDF:', ...book.bookmarks.map((b) => `p${b.page}: ${b.title}`)] : []
+  const marks = book.bookmarks.map((b) => `p${b.page}: ${b.title.replace(/\s+/g, ' ').trim().slice(0, 80)}`)
+  const join = (bm: string[], lines: number, chars: number) =>
+    [...(bm.length ? ['Mục lục PDF:', ...bm] : []), ...pages.map((p, i) => `[p${i + 1}] ${p.slice(0, lines).map((l) => l.slice(0, chars)).join(' | ')}`.trimEnd())].join('\n')
   let out = ''
   for (const [lines, chars] of STEPS) {
-    out = [...head, ...pages.map((p, i) => `[p${i + 1}] ${p.slice(0, lines).map((l) => l.slice(0, chars)).join(' | ')}`.trimEnd())].join('\n')
-    if (out.length <= limit) break
+    out = join(marks, lines, chars)
+    if (out.length <= limit) return out
   }
-  return out
+  // bookmarks are halved until it fits (may drop a few more than needed)
+  let bm = marks
+  while (out.length > limit && bm.length) {
+    bm = bm.slice(0, Math.max(0, Math.floor(bm.length / 2)))
+    out = join(bm, 0, 0)
+  }
+  return out.slice(0, limit)
 }

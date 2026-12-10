@@ -53,4 +53,22 @@ describe('buildDigest', () => {
     expect(out).toContain('[p1] 1 | 2 | 3 | 4')
     expect(out).not.toContain('5')
   })
+  it('stays under the limit for a 2000-page book', () => {
+    const pages = Array.from({ length: 2000 }, () => Array(30).fill('a'.repeat(120)))
+    const out = buildDigest(book(pages), pages)
+    expect(out.length).toBeLessThanOrEqual(38000)
+    expect(out).toContain('[p1]')
+    expect(out).toContain('[p2000]')
+  })
+  it('trims 5000 long bookmarks and keeps every page marker', () => {
+    const pages = Array.from({ length: 100 }, () => ['line'])
+    const bookmarks = Array.from({ length: 5000 }, (_, i) => ({ title: 'T'.repeat(300), page: (i % 100) + 1 }))
+    const out = buildDigest(book(pages, bookmarks), pages)
+    expect(out.length).toBeLessThanOrEqual(38000)
+    for (let n = 1; n <= 100; n++) expect(out).toContain(`[p${n}]`)
+  })
+  it('keeps a bookmark title with a newline on one line', () => {
+    const out = buildDigest(book([['a']], [{ title: 'Ch\n  1', page: 1 }]), [['a']])
+    expect(out).toContain('p1: Ch 1\n[p1]')
+  })
 })
