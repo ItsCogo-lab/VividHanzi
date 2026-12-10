@@ -45,6 +45,32 @@ function characterReadings(chinese: string, annotate: Annotate): (string | undef
   })
 }
 
+/** The engine's reading of every character, uncertain ones included. */
+function characterGuesses(chinese: string, annotate: Annotate): (string | undefined)[] {
+  return annotate(chinese).flatMap((token) => {
+    const length = Array.from(token.text).length
+    return Array.from({ length }, () => (HAN.test(token.text) ? token.pinyin : undefined))
+  })
+}
+
+/**
+ * Fills an uncertain reading when the dictionary agrees with the engine's guess:
+ * every entry written with these hanzi has the one reading, and it is the guess
+ * (王 wáng, 你们 nǐ men). Where entries disagree (长 cháng / zhǎng) it stays empty.
+ */
+function confirmByDictionary(text: string, readings: (string | undefined)[], guesses: readonly (string | undefined)[], index: WordIndex) {
+  // A word has one reading; a character lists all of its readings (王: wáng, wàng), each one counts
+  const spellings = new Set(
+    index.find(text).flatMap((item) => (item.kind === 'word' ? [item.entry.pinyin] : item.entry.pinyin)).map((pinyin) => splitSyllables(pinyin).join(' ').toLowerCase()),
+  )
+  if (spellings.size !== 1) return
+  const syllables = [...spellings][0]!.split(' ')
+  if (syllables.length !== readings.length) return
+  readings.forEach((reading, i) => {
+    if (reading === undefined && guesses[i] !== undefined && guesses[i]!.toLowerCase() === syllables[i]) readings[i] = guesses[i]
+  })
+}
+
 function joinReadings(readings: readonly (string | undefined)[]): string | undefined {
   return readings.length > 0 && readings.every((reading) => reading) ? readings.join(' ') : undefined
 }
@@ -55,6 +81,7 @@ function makeWord(text: string, pinyin: string | undefined): ReadingContentWord 
 
 export function draftSentence(chinese: string, index: WordIndex, annotate: Annotate): ReadingContentSentence {
   const readings = characterReadings(chinese, annotate)
+  const guesses = characterGuesses(chinese, annotate)
   const words: ReadingContentWord[] = []
   const symbols = Array.from(chinese)
   let position = 0
@@ -66,6 +93,8 @@ export function draftSentence(chinese: string, index: WordIndex, annotate: Annot
     if (piece.text === '儿' && position > 0 && HAN.test(symbols[position - 1]!) && pieceReadings[0] === 'ér') {
       pieceReadings[0] = undefined
     }
+    const isLoneEr = piece.text === '儿' && position > 0 && HAN.test(symbols[position - 1]!)
+    if (piece.item && !isLoneEr) confirmByDictionary(piece.text, pieceReadings, guesses.slice(position, position + characters.length), index)
     position += characters.length
     if (piece.item) {
       // Erhua: the dictionary writes 儿 as the syllable "r" (哪儿 nǎr)
