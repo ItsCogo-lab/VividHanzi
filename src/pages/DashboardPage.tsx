@@ -9,6 +9,7 @@ import { useMyStudies } from '../features/myStudies/myStudiesContext.ts'
 import { EXERCISE_TYPES } from '../features/practice/exerciseDefinitions.ts'
 import { EXERCISE_TYPE_LABELS } from '../features/practice/exerciseLabels.ts'
 import { ContinueCard } from '../features/courses/components/ContinueCard.tsx'
+import { StreakChip } from '../features/courses/components/StreakChip.tsx'
 import { CourseToday } from '../features/courses/components/CourseToday.tsx'
 import { DailyGoal } from '../features/progress/components/DailyGoal.tsx'
 import { useProgress } from '../features/progress/progressContext.ts'
@@ -40,6 +41,7 @@ export function DashboardPage() {
   const studySets = useStudySets()
   const now = new Date()
   const summary = summarizeItems(hskWordItems, progress, now)
+  const streak = getCurrentStreak(progress.activity, now)
   const studyingSets = myStudies.sets
     .map(({ setId }) => getStudySet(studySets, setId))
     .filter((set) => set !== undefined)
@@ -51,7 +53,10 @@ export function DashboardPage() {
         title={t('nav.dashboard')}
         description={t('dashboard.description')}
         actions={
-          <ButtonLink to="/study/practice">{t('dashboard.startSession')}</ButtonLink>
+          <div className="flex items-center gap-3">
+            {streak > 0 && <StreakChip days={streak} />}
+            <ButtonLink to="/study/practice">{t('dashboard.startSession')}</ButtonLink>
+          </div>
         }
       />
 

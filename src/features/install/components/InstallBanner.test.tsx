@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isInstallPromptDismissed } from '../install.ts'
 import { markLessonDone, saveCourseProgress } from '../../courses/progress.ts'
 import { CourseProgressProvider } from '../../courses/CourseProgressProvider.tsx'
-import { createEmptyProgress, recordAnswer } from '../../progress/progress.ts'
+import { createEmptyProgress, introduceItem, recordAnswer } from '../../progress/progress.ts'
 import { ProgressProvider } from '../../progress/ProgressProvider.tsx'
 import { saveProgress } from '../../progress/storage.ts'
 import { memoryStorage } from '../../../test/memoryStorage.ts'
@@ -24,12 +24,13 @@ function fireInstallPrompt(outcome: 'accepted' | 'dismissed') {
   return event
 }
 
-type Seed = 'none' | 'answer' | 'lesson'
+type Seed = 'none' | 'answer' | 'lesson' | 'added'
 
 /** Renders with progress stored as `seed`: by default the learner has finished something. */
 function renderBanner(path = '/', seed: Seed = 'answer') {
   const storage = memoryStorage()
   if (seed === 'answer') saveProgress(recordAnswer(createEmptyProgress(), 'char:你', true, new Date()), storage)
+  if (seed === 'added') saveProgress(introduceItem(createEmptyProgress(), 'word:你好', new Date()), storage)
   if (seed === 'lesson') saveCourseProgress(markLessonDone({}, 'c', 'l1', 90, new Date()), storage)
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -102,6 +103,18 @@ describe('InstallBanner', () => {
     renderBanner('/', 'lesson')
     fireInstallPrompt('accepted')
     expect(screen.getByRole('complementary')).toBeInTheDocument()
+  })
+
+  it("doesn't count a word added from the word page as finishing something", () => {
+    renderBanner('/', 'added')
+    fireInstallPrompt('accepted')
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+
+  it("doesn't cover the placement test", () => {
+    renderBanner('/courses/x/placement')
+    fireInstallPrompt('accepted')
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
 
   it("doesn't cover a lesson page", () => {

@@ -14,7 +14,9 @@ import { useProgress } from '../features/progress/progressContext.ts'
 import { useStudySets } from '../features/studySets/useStudySets.ts'
 import { getSetPath } from '../features/studySets/setPaths.ts'
 import { getSetsWithItem } from '../features/studySets/studySets.ts'
-import { canSpeak, speak } from '../features/speech/speech.ts'
+import { speak } from '../features/speech/speech.ts'
+import { SpeakerIcon } from '../features/speech/SpeakerIcon.tsx'
+import { useCanSpeak } from '../features/speech/useCanSpeak.ts'
 import { t } from '../i18n/index.ts'
 import { getEntryPath } from '../features/dictionary/entryPaths.ts'
 import { describeEntry } from '../features/dictionary/entryDescription.ts'
@@ -41,6 +43,7 @@ function Entry({ itemId }: { itemId: StudyItemId }) {
   const [searchParams] = useSearchParams()
   const customSet = useCustomSet(searchParams.get('set') ?? undefined)
   const item = getStudyItem(dictionary, itemId)
+  const speaks = useCanSpeak()
 
   if (!item) return <NotFoundPage />
 
@@ -61,9 +64,9 @@ function Entry({ itemId }: { itemId: StudyItemId }) {
         description={t(isCharacter ? 'practice.kind.character' : 'practice.kind.word')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {canSpeak() && (
+            {speaks && (
               <Button onClick={() => speak(item.entry.hanzi)}>
-                <span aria-hidden="true">🔊</span>
+                <SpeakerIcon />
                 {t('dictionary.listen')}
               </Button>
             )}

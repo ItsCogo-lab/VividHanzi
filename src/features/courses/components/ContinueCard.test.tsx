@@ -4,8 +4,6 @@ import { emptyReading } from '../../content/reading.ts'
 import { createFakeFetch, jsonResponse } from '../../../test/fakeFetch.ts'
 import { memoryStorage } from '../../../test/memoryStorage.ts'
 import { renderWithProviders } from '../../../test/renderWithProviders.tsx'
-import { saveProgress, } from '../../progress/storage.ts'
-import { createEmptyProgress, recordAnswer } from '../../progress/progress.ts'
 import { saveCourseProgress } from '../progress.ts'
 import { ContinueCard } from './ContinueCard.tsx'
 
@@ -48,13 +46,5 @@ describe('ContinueCard', () => {
     expect(screen.getByText('Part 2/2')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
     expect(screen.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/courses/hsk1/lessons/l2~2')
-  })
-
-  it('shows the streak chip when there is one', async () => {
-    const storage = memoryStorage()
-    saveCourseProgress({ hsk1: done('l1') }, storage)
-    saveProgress(recordAnswer(createEmptyProgress(), 'word:朋友', true, new Date()), storage)
-    renderWithProviders(<ContinueCard />, { storage, contentConfig: config, fetchFn })
-    expect(await screen.findByText('1 day')).toBeInTheDocument()
   })
 })
