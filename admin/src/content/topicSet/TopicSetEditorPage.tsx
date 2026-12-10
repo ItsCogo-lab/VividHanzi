@@ -10,7 +10,7 @@ import {
   validateTopicSet,
   type TopicSetContent,
 } from '../../../../src/features/content/topicSet.ts'
-import { useDictionary } from '../../../../src/features/dictionary/dictionaryContext.ts'
+import { useDictionary, useLoadItems } from '../../../../src/features/dictionary/dictionaryContext.ts'
 import { formatPinyin } from '../../../../src/features/dictionary/dictionary.ts'
 import { getStudyItem } from '../../../../src/features/dictionary/studyItem.ts'
 import { useAdminAuth } from '../../auth/adminAuthContext.ts'
@@ -22,7 +22,8 @@ import { LIST_PATHS } from '../listPaths.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
-import { StatusBadge } from '../StatusBadge.tsx'
+import { EditorShell } from '../EditorShell.tsx'
+import { ValidationList } from '../ValidationList.tsx'
 import { TopicSetItems } from './TopicSetItems.tsx'
 import { TopicSetPreview } from './TopicSetPreview.tsx'
 
@@ -193,7 +194,8 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
     return item && { zh: item.entry.hanzi, pinyin: formatPinyin(item.entry) }
   })
 
-  const { errors } = validateTopicSet(draft, (itemId) => getStudyItem(dictionary, itemId) !== undefined)
+  const entries = useLoadItems(draft.itemIds)
+  const { errors, warnings } = validateTopicSet(draft, (itemId) => getStudyItem(dictionary, itemId) !== undefined)
   const canSubmit = !busy && errors.length === 0 && sourceConfirmed && source.trim() !== ''
 
   const run = async (submit: boolean) => {
@@ -245,87 +247,99 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
     </div>
   )
 
-  return (
+  const actions = (
     <>
-      <PageHeader title={contentTitle(row.kind, draft)} />
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <StatusBadge status={row.status} />
-        <span className="font-mono text-sm text-ink-muted">{row.slug}</span>
-        <AiFillButton kind="topic_set" blanks={blanks} onResults={applyAiFill} />
-        {canReview && (
-          <Link to={`/content/${row.id}/review`} className="ml-auto font-medium text-accent-strong hover:underline">
-            {text.topicSet.review}
-          </Link>
-        )}
-        <Link to={LIST_PATHS.topic_set} className={`${canReview ? '' : 'ml-auto '}text-accent-strong hover:underline`}>
-          {text.topicSet.back}
+      <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
+        {text.topicSet.save}
+      </Button>
+      <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
+        {text.topicSet.submit}
+      </Button>
+      {canReview && (
+        <Link to={`/content/${row.id}/review`} className="font-medium text-accent-strong hover:underline">
+          {text.topicSet.review}
         </Link>
-      </div>
+      )}
+      <Link to={LIST_PATHS.topic_set} className="text-accent-strong hover:underline">
+        {text.topicSet.back}
+      </Link>
+    </>
+  )
+
+  const messages = (
+    <>
+      {notice && (
+        <p role="status" className="text-ink-muted">
+          {notice}
+        </p>
+      )}
       {row.status === 'changes_requested' && row.reviewNote && (
-        <p className="mb-4 rounded-xl border border-line bg-paper p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
+        <p className="rounded-xl border border-line bg-surface p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
       )}
       {failure?.kind === 'conflict' && (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <p role="alert" className="text-danger">
             {text.topicSet.conflict}
           </p>
-          <Button onClick={onReload}>{text.topicSet.reload}</Button>
+          <Button variant="secondary" onClick={onReload}>
+            {text.topicSet.reload}
+          </Button>
         </div>
       )}
       {failure?.kind === 'message' && (
-        <p role="alert" className="mb-4 text-danger">
+        <p role="alert" className="text-danger">
           {failure.message}
         </p>
       )}
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {textField('name', 'vi', text.topicSet.nameVi)}
-            {textField('name', 'en', text.topicSet.nameEn)}
-            {textField('description', 'vi', text.topicSet.descriptionVi)}
-            {textField('description', 'en', text.topicSet.descriptionEn)}
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`${id}-icon`} className="font-medium">
-                {text.topicSet.icon}
-              </label>
-              <input
-                id={`${id}-icon`}
-                value={draft.icon}
-                onChange={(event) => setDraft({ ...draft, icon: lastCharacter(event.target.value) })}
-                aria-describedby={`${id}-icon-hint`}
-                className={`${inputClasses} w-20 text-center text-xl`}
-              />
-              <p id={`${id}-icon-hint`} className="text-sm text-ink-muted">
-                {text.topicSet.iconHint}
-              </p>
-            </div>
-          </div>
-          <TopicSetItems content={draft} onChange={setDraft} />
-          <SourceFields
-            source={source}
-            confirmed={sourceConfirmed}
-            onSourceChange={setSource}
-            onConfirmedChange={setSourceConfirmed}
-          />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
-              {text.topicSet.save}
-            </Button>
-            <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
-              {text.topicSet.submit}
-            </Button>
-            {notice && (
-              <p role="status" className="text-ink-muted">
-                {notice}
-              </p>
-            )}
-          </div>
-        </div>
-        <aside>
-          <TopicSetPreview slug={row.slug} content={draft} />
-        </aside>
-      </div>
     </>
+  )
+
+  const check = (
+    <>
+      <ValidationList errors={errors} warnings={warnings} />
+      {entries === 'error' && (
+        <p role="alert" className="text-danger">
+          {text.topicSet.entriesUnavailable}
+        </p>
+      )}
+      <AiFillButton kind="topic_set" blanks={blanks} onResults={applyAiFill} />
+      <SourceFields source={source} confirmed={sourceConfirmed} onSourceChange={setSource} onConfirmedChange={setSourceConfirmed} />
+    </>
+  )
+
+  return (
+    <EditorShell
+      title={contentTitle(row.kind, draft)}
+      status={row.status}
+      slug={row.slug}
+      actions={actions}
+      messages={messages}
+      check={check}
+      preview={<TopicSetPreview slug={row.slug} content={draft} showChecks={false} />}
+    >
+      <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
+        {textField('name', 'vi', text.topicSet.nameVi)}
+        {textField('name', 'en', text.topicSet.nameEn)}
+        {textField('description', 'vi', text.topicSet.descriptionVi)}
+        {textField('description', 'en', text.topicSet.descriptionEn)}
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-icon`} className="font-medium">
+            {text.topicSet.icon}
+          </label>
+          <input
+            id={`${id}-icon`}
+            value={draft.icon}
+            onChange={(event) => setDraft({ ...draft, icon: lastCharacter(event.target.value) })}
+            aria-describedby={`${id}-icon-hint`}
+            className={`${inputClasses} w-20 text-center text-xl`}
+          />
+          <p id={`${id}-icon-hint`} className="text-sm text-ink-muted">
+            {text.topicSet.iconHint}
+          </p>
+        </div>
+      </div>
+      <TopicSetItems content={draft} onChange={setDraft} />
+    </EditorShell>
   )
 }
 
