@@ -64,13 +64,20 @@ describe('buildLessonSteps', () => {
   })
   it('keeps the dialogue and grammar before dropping exercises', () => {
     const steps = run({ ...full, words: ids(12) })
-    expect(steps).toHaveLength(15)
+    expect(steps).toHaveLength(12 + 9)
     expect(kinds(steps)).toContain('dialogue')
     expect(kinds(steps)).toContain('grammar')
   })
   it('keeps all intros when they alone exceed 15', () => {
     const many = { ...full, words: [...ids(12), ...ids(12)] }
     expect(run(many).filter((s) => s.kind === 'intro').length).toBe(24)
+  })
+  it('still keeps the dialogue, its questions and grammar when the words alone exceed 15 (textbook lessons)', () => {
+    const steps = run({ ...full, words: [...ids(12), ...ids(12)] })
+    expect(steps.length).toBe(24 + 9)
+    expect(kinds(steps)).toContain('dialogue')
+    expect(kinds(steps)).toContain('grammar')
+    expect(lessonTypes(steps)).toContain('comprehension')
   })
   it('has no listening step when canSpeak is false', () => {
     const steps = run(full, false)
@@ -112,7 +119,7 @@ describe('buildLessonSteps', () => {
   })
   it('keeps the writing step when exercises are cut', () => {
     const steps = run({ ...full, words: ids(9) })
-    expect(steps).toHaveLength(15)
+    expect(steps).toHaveLength(9 + 9)
     expect(kinds(steps)).toContain('writing')
   })
   it('falls back to listen-choice when the meaning drill cannot be built', () => {
@@ -178,7 +185,7 @@ describe('quizSteps with many words', () => {
     expect(quizSteps({ ...full, words: ids(12), grammar: [] }, deps(), 10).length).toBeGreaterThanOrEqual(10)
     expect(quizSteps({ ...full, words: ids(13), grammar: [] }, deps(), 10).length).toBeGreaterThan(0)
   })
-  it('a lesson is still capped at 15 steps', () => {
-    expect(buildLessonSteps({ ...full, words: ids(12), grammar: [] }, deps()).length).toBeLessThanOrEqual(15)
+  it('a lesson is still capped: its intros plus at least 9 other steps', () => {
+    expect(buildLessonSteps({ ...full, words: ids(12), grammar: [] }, deps()).length).toBeLessThanOrEqual(12 + 9)
   })
 })
