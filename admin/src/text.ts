@@ -145,7 +145,6 @@ export const text = {
       errorsTitle: (n: number) => `Lỗi chặn gửi duyệt · ${n} chỗ`,
       courseGroup: 'Khoá học',
       chapterGroup: (n: number, name: string) => `Chương ${n} · ${name}`,
-      lessonGroup: (n: number, name: string) => `Bài ${n} · ${name}`,
       reviewTitle: (n: number) => `Cần xem (từ PDF) · ${n}`,
       showAll: (n: number) => `Xem cả ${n} mục`,
       reviewKind: {

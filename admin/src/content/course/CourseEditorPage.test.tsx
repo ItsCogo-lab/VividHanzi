@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { primaryButtons } from '../../test/primaryButtons.ts'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CourseContent } from '../../../../src/features/content/course.ts'
 import type { PdfImportDialog as RealDialog } from './pdfImport/PdfImportDialog.tsx'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
@@ -355,6 +355,8 @@ describe('CourseEditorPage PDF import', () => {
 })
 
 describe('CourseEditorPage review items', () => {
+  afterEach(() => localStorage.clear())
+
   it('turns a lesson ready once its last review item is marked seen', async () => {
     const user = userEvent.setup()
     const item = { lessonId: 'l1', kind: 'missing_word', detail: 'xyz' }
@@ -369,6 +371,5 @@ describe('CourseEditorPage review items', () => {
     await user.click(screen.getByRole('checkbox', { name: /Từ "xyz" không có trong từ điển/ }))
     expect(await screen.findByText('Sẵn sàng')).toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:missing_word:xyz'])
-    localStorage.clear()
   })
 })

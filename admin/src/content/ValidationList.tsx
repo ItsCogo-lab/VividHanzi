@@ -2,7 +2,18 @@ import { text } from '../text.ts'
 
 /** What still blocks a draft (errors) or should be checked (warnings), under its preview. */
 /** `onPick` makes each error a button (the editor jumps to where it is). */
-export function ValidationList({ errors, warnings, onPick }: { errors: string[]; warnings: string[]; onPick?: (index: number) => void }) {
+export function ValidationList({
+  errors,
+  warnings,
+  onPick,
+  hideHeading = false,
+}: {
+  errors: string[]
+  warnings: string[]
+  onPick?: (index: number) => void
+  /** The caller already titles the errors */
+  hideHeading?: boolean
+}) {
   // The same message at many places (a name without pinyin in every turn) is listed once, with how many times it occurs
   const grouped = new Map<string, { index: number; count: number }>()
   errors.forEach((error, index) => {
@@ -14,7 +25,7 @@ export function ValidationList({ errors, warnings, onPick }: { errors: string[];
     <>
       {errors.length > 0 && (
         <div>
-          <h3 className="font-medium text-danger">{text.topicSet.errors}</h3>
+          {!hideHeading && <h3 className="font-medium text-danger">{text.topicSet.errors}</h3>}
           <ul className="list-disc pl-5 text-danger">
             {[...grouped].map(([error, { index, count }]) => {
               const label = count > 1 ? `${error}${text.topicSet.repeated(count)}` : error

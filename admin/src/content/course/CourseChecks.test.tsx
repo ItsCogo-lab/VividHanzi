@@ -32,12 +32,14 @@ describe('CourseChecks', () => {
       { message: 'Lỗi chương', chapterId: 'ch1' },
       { message: 'Lỗi bài một', chapterId: 'ch1', lessonId: 'l1' },
       { message: 'Lỗi bài hai', chapterId: 'ch1', lessonId: 'l2' },
+      { message: 'Lỗi mồ côi', chapterId: 'gone', lessonId: 'gone' },
     ]
     const p = props({ issues, currentLessonId: 'l2' })
     render(<CourseChecks {...p} />)
-    expect(screen.getByText(text.course.checks.errorsTitle(4))).toBeInTheDocument()
+    expect(screen.getByText(text.course.checks.errorsTitle(5))).toBeInTheDocument()
     const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
     expect(headings).toEqual(['Bài 2 · Hai', text.course.checks.courseGroup, 'Chương 1 · Chương A', 'Bài 1 · Một'])
+    expect(screen.getByText('Lỗi mồ côi')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Lỗi bài một' }))
     expect(p.onPick).toHaveBeenCalledWith({ type: 'lesson', id: 'l1' })
   })
@@ -52,7 +54,7 @@ describe('CourseChecks', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(5)
     await user.click(screen.getByRole('button', { name: 'Xem cả 7 mục' }))
     expect(screen.getAllByRole('checkbox')).toHaveLength(7)
-    await user.click(screen.getByRole('checkbox', { name: 'Bài 1 · Từ "w3" không có trong từ điển' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Bài 1 · Một · Từ "w3" không có trong từ điển' }))
     expect(p.onToggleSeen).toHaveBeenCalledWith(reviews[3])
   })
 

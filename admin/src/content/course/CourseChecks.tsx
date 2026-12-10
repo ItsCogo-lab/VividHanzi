@@ -33,7 +33,10 @@ export function CourseChecks({
 }) {
   const [all, setAll] = useState(false)
   const name = (vi: string) => vi || text.course.untitled
-  const groups: Group[] = [{ key: 'course', title: t.courseGroup, issues: issues.filter((i) => !i.chapterId && !i.lessonId), selection: { type: 'course' } }]
+  const known = new Set([...course.chapters.map((c) => c.id), ...course.chapters.flatMap((c) => c.lessons.map((l) => l.id))])
+  // An error pointing at something no longer in the course still counts, so it goes with the course's own
+  const placed = (i: CourseIssue) => (i.lessonId ? known.has(i.lessonId) : i.chapterId ? known.has(i.chapterId) : false)
+  const groups: Group[] = [{ key: 'course', title: t.courseGroup, issues: issues.filter((i) => !placed(i)), selection: { type: 'course' } }]
   const labels = new Map<string, string>()
   course.chapters.forEach((chapter, ci) => {
     groups.push({
@@ -43,8 +46,8 @@ export function CourseChecks({
       selection: { type: 'chapter', id: chapter.id },
     })
     chapter.lessons.forEach((l, li) => {
-      const title = t.lessonGroup(li + 1, name(l.title.vi))
-      labels.set(l.id, `Bài ${li + 1}`)
+      const title = text.course.lessonItem(li + 1, name(l.title.vi))
+      labels.set(l.id, title)
       groups.push({ key: l.id, title, issues: issues.filter((i) => i.lessonId === l.id), selection: { type: 'lesson', id: l.id }, lessonId: l.id })
     })
   })
@@ -67,7 +70,7 @@ export function CourseChecks({
           {withErrors.map((group) => (
             <div key={group.key}>
               <h4 className="text-sm font-medium text-ink-muted">{group.title}</h4>
-              <ValidationList errors={group.issues.map((i) => i.message)} warnings={[]} onPick={() => onPick(group.selection)} />
+              <ValidationList errors={group.issues.map((i) => i.message)} warnings={[]} hideHeading onPick={() => onPick(group.selection)} />
             </div>
           ))}
         </div>

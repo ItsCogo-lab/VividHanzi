@@ -49,7 +49,6 @@ export function CourseOverview({ course, source, statuses, infoForm, onOpenLesso
     ['review', t.filters.review(summary.review)],
     ['ready', t.filters.ready(summary.ready)],
   ]
-  let lessonNumber = 0
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,9 +101,9 @@ export function CourseOverview({ course, source, statuses, infoForm, onOpenLesso
           </div>
           {filter !== 'all' && summary[filter] === 0 && <p className="text-ink-muted">{t.noMatch}</p>}
           {course.chapters.map((chapter, index) => {
-            const rows = chapter.lessons.map((lesson) => ({
+            const rows = chapter.lessons.map((lesson, li) => ({
               lesson,
-              number: ++lessonNumber,
+              number: li + 1,
               status: statuses.get(lesson.id)!,
             }))
             const shown = rows.filter((r) => filter === 'all' || r.status.state === filter)
