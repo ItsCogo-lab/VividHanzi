@@ -31,7 +31,7 @@ const DOT: Record<LessonState, string> = { ready: 'text-status-published', error
 function StatusDot({ state }: { state: LessonState }) {
   return (
     <>
-      <span aria-hidden="true" className={`ml-1 ${DOT[state]}`}>
+      <span aria-hidden="true" className={`ml-1 shrink-0 ${DOT[state]}`}>
         ●
       </span>
       <span className="sr-only">{` ${text.course.statusLabel[state]}`}</span>
@@ -65,9 +65,9 @@ export function CourseOutline({ course, selection, publishedIds, issues, statuse
                   type="button"
                   aria-current={isOn('chapter', chapter.id)}
                   onClick={() => onSelect({ type: 'chapter', id: chapter.id })}
-                  className={`${itemClasses(isOn('chapter', chapter.id))} font-semibold`}
+                  className={`${itemClasses(isOn('chapter', chapter.id))} flex items-center font-semibold`}
                 >
-                  {name}
+                  <span className="min-w-0 truncate">{name}</span>
                   <ErrorDot on={chapterHasErrors(chapter.id)} />
                 </button>
                 <div className={rowTools}>
@@ -105,9 +105,9 @@ export function CourseOutline({ course, selection, publishedIds, issues, statuse
                         aria-current={isOn('lesson', lesson.id)}
                         onClick={() => onSelect({ type: 'lesson', id: lesson.id })}
                         title={text.course.lessonItem(li + 1, lessonName)}
-                        className={`${itemClasses(isOn('lesson', lesson.id))} truncate`}
+                        className={`${itemClasses(isOn('lesson', lesson.id))} flex items-center`}
                       >
-                        {text.course.lessonItem(li + 1, lessonName)}
+                        <span className="min-w-0 truncate">{text.course.lessonItem(li + 1, lessonName)}</span>
                         <StatusDot state={statuses.get(lesson.id)?.state ?? 'ready'} />
                       </button>
                       <div className={rowTools}>
