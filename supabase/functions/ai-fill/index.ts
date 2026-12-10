@@ -49,8 +49,10 @@ Deno.serve(async (request: Request) => {
     auth: { persistSession: false },
   })
 
-  // AI_DAILY_LIMIT: unset -> 50; empty -> 0 (blocks); non-numeric or negative -> 50.
-  const configured = Number(Deno.env.get('AI_DAILY_LIMIT') ?? 50)
+  // The admin sets the limit on the AI page (ai_settings). Fallback if that row can't be read:
+  // AI_DAILY_LIMIT, where unset -> 50; empty -> 0 (blocks); non-numeric or negative -> 50.
+  const { data: settings } = await admin.from('ai_settings').select('daily_limit').maybeSingle()
+  const configured = typeof settings?.daily_limit === 'number' ? settings.daily_limit : Number(Deno.env.get('AI_DAILY_LIMIT') ?? 50)
   const limit = Number.isFinite(configured) && configured >= 0 ? configured : 50
 
   // Reserve the call first so parallel requests cannot all pass a read-then-record check.

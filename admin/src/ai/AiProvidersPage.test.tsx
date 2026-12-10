@@ -13,22 +13,44 @@ const provider = {
 
 function setup(role: 'admin' | 'teacher' = 'admin') {
   const inserted: unknown[] = []
+  const limitUpdates: unknown[] = []
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
     role,
-    tables: { ai_providers: [provider] },
+    tables: { ai_providers: [provider], ai_settings: [{ id: true, daily_limit: 50 }] },
     rpc: { set_active_ai_provider: () => ({ data: null }) },
   })
   const from = fake.from.bind(fake)
   fake.from = ((table: string) =>
     table === 'ai_providers'
       ? Object.assign(from(table), { insert: async (v: unknown) => (inserted.push(v), { error: null }) })
-      : from(table)) as typeof fake.from
+      : table === 'ai_settings'
+        ? Object.assign(from(table) as object, {
+            update: (v: unknown) => ({ eq: async () => (limitUpdates.push(v), { error: null }) }),
+          })
+        : from(table)) as unknown as typeof fake.from
   renderAdmin('/ai', fake)
-  return { fake, inserted }
+  return { fake, inserted, limitUpdates }
 }
 
 describe('AiProvidersPage', () => {
+  it('shows the daily AI call limit and saves a new one', async () => {
+    const user = userEvent.setup()
+    const { limitUpdates } = setup()
+    const input = await screen.findByLabelText('Số lượt mỗi người mỗi ngày')
+    await waitFor(() => expect(input).toHaveValue(50))
+    const save = screen.getByRole('button', { name: 'Lưu giới hạn' })
+    expect(save).toBeDisabled()
+    await user.clear(input)
+    expect(save).toBeDisabled()
+    await user.type(input, '120')
+    await user.click(save)
+    expect(await screen.findByText('Đã lưu giới hạn.')).toBeInTheDocument()
+    expect(limitUpdates).toEqual([{ daily_limit: 120 }])
+    expect(save).toBeDisabled()
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['+ Thêm nhà cung cấp'])
+  })
+
   it('lists providers and activates one through the rpc', async () => {
     const user = userEvent.setup()
     const { fake } = setup()
@@ -56,7 +78,7 @@ describe('AiProvidersPage', () => {
     expect(screen.getByRole('list', { name: 'Nhà cung cấp AI' })).toBeInTheDocument()
     expect(screen.queryByText('Đang dùng')).not.toBeInTheDocument()
     cleanup()
-    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [{ ...provider, is_active: true }] } })
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [{ ...provider, is_active: true }], ai_settings: [{ id: true, daily_limit: 50 }] } })
     renderAdmin('/ai', fake)
     const card = within(await screen.findByRole('list', { name: 'Nhà cung cấp AI' })).getByRole('listitem')
     expect(within(card).getByText('Đang dùng')).toBeInTheDocument()
@@ -64,7 +86,7 @@ describe('AiProvidersPage', () => {
   })
 
   it('shows a short explanation when there is no provider', async () => {
-    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [] } })
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [], ai_settings: [{ id: true, daily_limit: 50 }] } })
     renderAdmin('/ai', fake)
     expect(await screen.findByText(/Chưa có nhà cung cấp AI nào/)).toBeInTheDocument()
   })
@@ -72,7 +94,7 @@ describe('AiProvidersPage', () => {
   it('closes the dialog after saving and on Escape without saving', async () => {
     const user = userEvent.setup()
     const updates: unknown[] = []
-    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider] } })
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider], ai_settings: [{ id: true, daily_limit: 50 }] } })
     const from = fake.from.bind(fake) as unknown as (t: string) => object
     fake.from = ((table: string) =>
       Object.assign(from(table), {
@@ -116,7 +138,7 @@ describe('AiProvidersPage', () => {
   it('edits a provider: sends an update with its id and shows the new model', async () => {
     const user = userEvent.setup()
     const updates: unknown[][] = []
-    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider] } })
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider], ai_settings: [{ id: true, daily_limit: 50 }] } })
     const from = fake.from.bind(fake) as unknown as (t: string) => object
     fake.from = ((table: string) =>
       Object.assign(from(table), {
@@ -179,7 +201,7 @@ describe('AiProvidersPage', () => {
 
   it('leaves edit mode when the row being edited is deleted', async () => {
     const user = userEvent.setup()
-    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider] } })
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider], ai_settings: [{ id: true, daily_limit: 50 }] } })
     const from = fake.from.bind(fake) as unknown as (t: string) => object
     fake.from = ((table: string) =>
       Object.assign(from(table), { delete: () => ({ eq: async () => ({ error: null }) }) })) as unknown as typeof fake.from
@@ -192,10 +214,10 @@ describe('AiProvidersPage', () => {
 
   it('shows a failed save inside the dialog', async () => {
     const user = userEvent.setup()
-    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider] } })
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider], ai_settings: [{ id: true, daily_limit: 50 }] } })
     const from = fake.from.bind(fake) as unknown as (t: string) => object
     fake.from = ((table: string) =>
-      Object.assign(from(table), { update: () => ({ eq: async () => ({ error: { message: 'boom' } }) }) })) as unknown as typeof fake.from
+      table === 'ai_providers' ? Object.assign(from(table), { update: () => ({ eq: async () => ({ error: { message: 'boom' } }) }) }) : from(table)) as unknown as typeof fake.from
     renderAdmin('/ai', fake)
     await user.click(await screen.findByRole('button', { name: 'Sửa OpenAI' }))
     await user.click(screen.getByRole('button', { name: 'Lưu' }))

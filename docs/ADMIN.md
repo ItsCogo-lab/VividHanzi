@@ -97,8 +97,12 @@ the admin UI; the key itself is a Supabase secret.
 npx supabase db push                               # 1. creates the AI tables
 npx supabase functions deploy ai-fill
 npx supabase secrets set AI_KEY_OPENAI=sk-...      # name must match key_secret
-npx supabase secrets set AI_DAILY_LIMIT=50         # optional, calls per user per day
 ```
+
+The number of AI calls each user may make per day is set on the admin's AI
+page ("Giới hạn lượt gọi AI", default 50, 0 turns AI off). The count starts again
+at 00:00 UTC (07:00 in Vietnam). The `AI_DAILY_LIMIT` secret is only a fallback
+if that setting can't be read.
 
 Each `ai-fill` call counts against the daily limit as soon as it starts and is
 given back if it fails on our side or the provider's: missing key, provider
@@ -126,7 +130,7 @@ by one and added to the course; save and submit as usual.
   browser; only extracted text is sent to `ai-fill`.
 - Cost: 1 AI call for the outline plus 1 per lesson. The sample 146-page
   textbook has 14 lessons, so 15 calls. The default daily limit is 50 calls per
-  user (`AI_DAILY_LIMIT`), so a large book may need two days or a higher limit.
+  user, so a large book may need two days or a higher limit (set it on the AI page).
 - Outline and lesson calls allow up to 8000 output tokens. For
   `api.deepseek.com` the function turns DeepSeek's thinking mode off, since it
   can use the whole budget and return no answer.

@@ -99,3 +99,15 @@ export async function setActiveAiProvider(client: SupabaseClient, id: string): P
   const { error } = await client.rpc('set_active_ai_provider', { p_id: id })
   if (error) throw toAdminApiError(error)
 }
+
+/** AI calls each user may make per day (the ai_settings row, admins only). */
+export async function getAiDailyLimit(client: SupabaseClient): Promise<number> {
+  const { data, error } = await client.from('ai_settings').select('daily_limit').single()
+  if (error) throw toAdminApiError(error)
+  return (data as { daily_limit: number }).daily_limit
+}
+
+export async function setAiDailyLimit(client: SupabaseClient, limit: number): Promise<void> {
+  const { error } = await client.from('ai_settings').update({ daily_limit: limit }).eq('id', true)
+  if (error) throw toAdminApiError(error)
+}

@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import { isAllowedKeySecret } from '../../../supabase/functions/ai-fill/request.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { Dialog } from '../components/Dialog.tsx'
 import { text } from '../text.ts'
-import { deleteAiProvider, listAiProviders, saveAiProvider, setActiveAiProvider, type AiProvider } from './aiApi.ts'
+import { deleteAiProvider, getAiDailyLimit, listAiProviders, saveAiProvider, setActiveAiProvider, setAiDailyLimit, type AiProvider } from './aiApi.ts'
 
 const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
 const SAMPLE_URLS = [
@@ -183,11 +184,11 @@ export function AiProvidersPage() {
           </div>
         </form>
       </Dialog>
+      <DailyLimit client={client} />
       <div className="rounded-xl border border-line bg-surface p-4">
         <p className="text-sm text-ink-muted">
           {text.ai.secretsNote} <code>{text.ai.secretsCommand}</code>
         </p>
-        <p className="mt-2 text-sm text-ink-muted">{text.ai.dailyLimit}</p>
         <p className="mt-2 text-sm text-ink-muted">{text.ai.sampleUrls}</p>
         <ul className="list-disc pl-5 font-mono text-sm text-ink-muted">
           {SAMPLE_URLS.map((url) => (
@@ -196,5 +197,91 @@ export function AiProvidersPage() {
         </ul>
       </div>
     </>
+  )
+}
+
+/** AI calls each teacher or admin may make per day; ai-fill reads it from ai_settings. */
+function DailyLimit({ client }: { client: SupabaseClient }) {
+  const id = useId()
+  const [saved, setSaved] = useState<number | null>(null)
+  const [value, setValue] = useState('')
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed' | 'loadFailed'>('idle')
+
+  useEffect(() => {
+    let cancelled = false
+    getAiDailyLimit(client).then(
+      (limit) => {
+        if (cancelled) return
+        setSaved(limit)
+        setValue(String(limit))
+      },
+      () => !cancelled && setState('loadFailed'),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [client])
+
+  const limit = Number(value)
+  const valid = value.trim() !== '' && Number.isInteger(limit) && limit >= 0 && limit <= 10000
+  const save = async () => {
+    setState('saving')
+    try {
+      await setAiDailyLimit(client, limit)
+      setSaved(limit)
+      setState('saved')
+    } catch {
+      setState('failed')
+    }
+  }
+
+  return (
+    <section aria-labelledby={`${id}-title`} className="rounded-xl border border-line bg-surface p-4">
+      <h2 id={`${id}-title`} className="font-semibold">
+        {text.ai.limitTitle}
+      </h2>
+      {state === 'loadFailed' ? (
+        <p role="alert" className="mt-2 text-danger">
+          {text.ai.limitLoadError}
+        </p>
+      ) : (
+        <form
+          className="mt-3 flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (valid && limit !== saved) void save()
+          }}
+        >
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-limit`} className="font-medium">
+              {text.ai.limitLabel}
+            </label>
+            <input
+              id={`${id}-limit`}
+              type="number"
+              min={0}
+              max={10000}
+              value={value}
+              disabled={saved === null}
+              onChange={(event) => {
+                setValue(event.target.value)
+                setState('idle')
+              }}
+              className="w-32 rounded-xl border border-line bg-surface px-3 py-2"
+            />
+          </div>
+          <Button type="submit" variant="secondary" disabled={!valid || limit === saved || state === 'saving'}>
+            {text.ai.limitSave}
+          </Button>
+          {state === 'saved' && <p role="status">{text.ai.limitSaved}</p>}
+          {state === 'failed' && (
+            <p role="alert" className="text-danger">
+              {text.ai.limitError}
+            </p>
+          )}
+        </form>
+      )}
+      <p className="mt-2 text-sm text-ink-muted">{text.ai.limitHint}</p>
+    </section>
   )
 }
