@@ -1,7 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
+import { ToastProvider } from '../components/Toast.tsx'
+import { text } from '../text.ts'
 import { AdminAuthContext, type AdminAuthValue } from '../auth/adminAuthContext.ts'
 import { createFakeSupabase } from '../test/fakeSupabase.ts'
 import { AiFillButton } from './AiFillButton.tsx'
@@ -13,10 +15,12 @@ function renderButton(n: number, handlers: Array<(items: { id: string }[]) => { 
   const fake = createFakeSupabase({})
   fake.functions.invoke = (async (_n: string, o: { body: { items: { id: string }[] } }) => handlers[call++]!(o.body.items)) as typeof fake.functions.invoke
   const auth = { status: 'ready', client: fake, userId: 'me', email: 'e', role: 'teacher' } as unknown as AdminAuthValue
-  const wrap = ({ children }: { children: ReactNode }) => <AdminAuthContext value={auth}>{children}</AdminAuthContext>
+  const wrap = ({ children }: { children: ReactNode }) => <AdminAuthContext value={auth}><ToastProvider>{children}</ToastProvider></AdminAuthContext>
   const { unmount } = render(<AiFillButton kind="reading" blanks={blanks(n)} onResults={onResults} />, { wrapper: wrap })
   return { calls: () => call, unmount }
 }
+const successToast = () => within(screen.getByRole('status', { name: text.toast.successRegion }))
+const errorToast = () => within(screen.getByRole('alert', { name: text.toast.errorRegion }))
 const ok = (items: { id: string }[]) => ({ data: { items: items.map((i) => ({ id: i.id, vi: 'x' })) } })
 const failWith = (code: string) => () => ({ error: Object.assign(new Error('x'), { context: new Response(JSON.stringify({ error: code }), { status: 429 }) }) })
 
@@ -32,10 +36,10 @@ describe('AiFillButton', () => {
     const applied: number[] = []
     const { calls } = renderButton(450, [ok, failWith('daily_limit')], (r) => (applied.push(r.length), r.length))
     await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Đã hết lượt AI hôm nay.')
+    expect(await errorToast().findByText('Đã hết lượt AI hôm nay.')).toBeInTheDocument()
     expect(applied).toEqual([200])
     expect(calls()).toBe(2)
-    expect(screen.getByRole('status')).toHaveTextContent('Đã điền 200/450 ô')
+    expect(successToast().getByText('Đã điền 200/450 ô')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' })).toBeEnabled()
   })
 
@@ -43,7 +47,7 @@ describe('AiFillButton', () => {
     const user = userEvent.setup()
     renderButton(3, [failWith(code)])
     await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(await errorToast().findByText(message)).toBeInTheDocument()
   })
 
   it('shows that the AI is working while a batch is pending', async () => {
@@ -53,10 +57,10 @@ describe('AiFillButton', () => {
     renderButton(3, [() => pending as never])
     await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
     expect(screen.getByRole('button', { name: 'AI đang hoàn thiện nội dung…' })).toBeDisabled()
-    expect(screen.getByRole('status')).toHaveTextContent('AI đang hoàn thiện nội dung… 0/3 ô')
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('AI đang hoàn thiện nội dung… 0/3 ô')
     release({ data: { items: [{ id: 'v0', vi: 'x' }, { id: 'v1', vi: 'x' }, { id: 'v2', vi: 'x' }] } })
     expect(await screen.findByRole('button', { name: 'AI hoàn thiện nội dung' })).toBeEnabled()
-    expect(screen.getByRole('status')).toHaveTextContent('Đã điền 3/3 ô')
+    expect(successToast().getByText('Đã điền 3/3 ô')).toBeInTheDocument()
   })
 
   it('stops calling the AI once unmounted', async () => {
@@ -75,6 +79,6 @@ describe('AiFillButton', () => {
     const user = userEvent.setup()
     renderButton(3, [failWith('no_provider')])
     await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Chưa cấu hình AI (admin vào trang AI).')
+    expect(await errorToast().findByText('Chưa cấu hình AI (admin vào trang AI).')).toBeInTheDocument()
   })
 })

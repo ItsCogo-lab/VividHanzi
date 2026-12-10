@@ -15,6 +15,7 @@ import { LIST_PATHS } from '../listPaths.ts'
 import { DeleteContentDialog } from '../DeleteContentDialog.tsx'
 import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
 import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
+import { useToast } from '../../components/toastContext.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { courseKind } from '../kinds.tsx'
@@ -214,7 +215,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
   const [importing, setImporting] = useState(false)
   // Mounted from the first open on and then kept, so a build goes on while the dialog is closed
   const [importUsed, setImportUsed] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const toast = useToast()
   const publishedIds = publishedLessonIds(published)
   const { reviews, seen, toggleSeen, refresh: refreshReviews } = useImportReviews(initialRow.id)
   // Validation needs the dictionary items the draft uses
@@ -276,7 +277,6 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
   const run = async (submit: boolean) => {
     setBusy(true)
     setFailure(null)
-    setNotice(null)
     try {
       let next = await saveContent(client, row, content, source, sourceConfirmed)
       setRow(next)
@@ -284,9 +284,11 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         next = await submitContent(client, next)
         setRow(next)
       }
-      setNotice(submit ? text.topicSet.submitted : text.topicSet.saved)
+      toast.success(submit ? text.topicSet.submitted : text.topicSet.saved)
     } catch (error) {
-      setFailure(toFailure(error))
+      const failed = toFailure(error)
+      if (failed.kind === 'conflict') setFailure(failed)
+      else toast.error(failed.message)
     } finally {
       setBusy(false)
     }
@@ -353,11 +355,6 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
 
   const messages = (
     <>
-      {notice && (
-        <p role="status" className="text-ink-muted">
-          {notice}
-        </p>
-      )}
       {row.status === 'changes_requested' && row.reviewNote && (
         <p className="rounded-xl border border-line bg-surface p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
       )}

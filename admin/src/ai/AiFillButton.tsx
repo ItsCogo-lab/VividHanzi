@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../src/components/ui/Button.tsx'
 import type { AiFillItem, AiFillKind } from '../../../supabase/functions/ai-fill/request.ts'
+import { useToast } from '../components/toastContext.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { text } from '../text.ts'
 import { AiFillError, callAiFill } from './aiApi.ts'
@@ -22,9 +23,9 @@ function message(error: unknown): string {
 
 export function AiFillButton({ kind, blanks, onResults }: Props) {
   const auth = useAdminAuth()
+  const toast = useToast()
   const [running, setRunning] = useState(false)
   const [progress, setProgress] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -39,7 +40,6 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
     const total = blanks.length
     let filled = 0
     setRunning(true)
-    setError(null)
     setProgress(text.ai.working(0, total))
     try {
       for (const batch of chunkItems(blanks)) {
@@ -49,11 +49,15 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
         filled += onResults(results)
         setProgress(text.ai.working(filled, total))
       }
-      if (mounted.current) setProgress(text.ai.progress(filled, total))
+      if (mounted.current) {
+        setProgress(null)
+        toast.success(text.ai.progress(filled, total))
+      }
     } catch (e) {
       if (mounted.current) {
-        setProgress(text.ai.progress(filled, total))
-        setError(message(e))
+        setProgress(null)
+        toast.success(text.ai.progress(filled, total))
+        toast.error(message(e))
       }
     } finally {
       if (mounted.current) setRunning(false)
@@ -69,11 +73,6 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
       {progress && (
         <p role="status" className="text-ink-muted">
           {progress}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-danger">
-          {error}
         </p>
       )}
     </>

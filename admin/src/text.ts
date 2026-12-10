@@ -98,6 +98,7 @@ export const text = {
     confirm: 'Xoá',
     cancel: 'Huỷ',
     failed: 'Không xoá được.',
+    deleted: (slug: string) => `Đã xoá "${slug}".`,
     conflict: 'Có người vừa sửa nội dung này. Tải lại trang rồi thử lại.',
   },
   course: {
