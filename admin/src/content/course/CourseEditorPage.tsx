@@ -202,6 +202,8 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
   const [row, setRow] = useState(initialRow)
   const [content, setContent] = useState<CourseContent>(() => parseCourseContent(initialRow.draft) ?? emptyCourse())
   const [chosen, setChosen] = useState<CourseSelection>({ type: 'course' })
+  // The word or sentence of the review item last opened from the checks, for its lesson's editor
+  const [reviewFocus, setReviewFocus] = useState<{ lessonId: string; text: string; n: number } | null>(null)
   // Lessons opened so far: their editors stay mounted (hidden), so half-typed text survives moving around
   const [visited, setVisited] = useState<string[]>([])
   const setSelection = (next: CourseSelection) => {
@@ -390,6 +392,10 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         statuses={statuses}
         grammar={pendingGrammar(content, reviews, seen)}
         onMarkSeen={markSeen}
+        onOpenReview={(item) => {
+          setSelection({ type: 'lesson', id: item.lessonId })
+          setReviewFocus((f) => ({ lessonId: item.lessonId, text: item.detail, n: (f?.n ?? 0) + 1 }))
+        }}
         currentLessonId={selection.type === 'lesson' ? selection.id : undefined}
         onPick={setSelection}
       />
@@ -507,6 +513,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
             <LessonEditor
               lesson={lesson}
               client={client}
+              focus={reviewFocus?.lessonId === lesson.id ? reviewFocus : undefined}
               onChange={(update) =>
                 setContent((current) => {
                   const found = current.chapters.flatMap((c) => c.lessons).find((l) => l.id === lesson.id)

@@ -22,6 +22,7 @@ const props = (over: Partial<Parameters<typeof CourseChecks>[0]> = {}) => ({
   statuses: new Map<string, LessonStatus>(),
   grammar: [] as { detail: string; items: ReviewItem[] }[],
   onMarkSeen: vi.fn(),
+  onOpenReview: vi.fn(),
   onPick: vi.fn(),
   ...over,
 })
@@ -58,6 +59,8 @@ describe('CourseChecks', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(7)
     await user.click(screen.getByRole('checkbox', { name: 'Từ "w3" không có trong từ điển' }))
     expect(p.onMarkSeen).toHaveBeenCalledWith([reviews[3]])
+    await user.click(screen.getByRole('button', { name: 'Từ "w2" không có trong từ điển' }))
+    expect(p.onOpenReview).toHaveBeenCalledWith(reviews[2])
   })
 
   it('groups review items under their lesson, each with a button marking all of its items seen', async () => {
