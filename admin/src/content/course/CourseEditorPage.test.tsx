@@ -410,6 +410,20 @@ describe('CourseEditorPage PDF import', () => {
     expect(second!.p_draft.chapters.map((c) => c.id)).toEqual(['n1', 'n2'])
   })
 
+  it('saves the draft after each AI batch, so a reload keeps what was filled', async () => {
+    const user = userEvent.setup()
+    const sentence = { words: [{ text: '你好' }], translation: { vi: '' } }
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0]!, lessons: [{ ...lesson('l1', 'Một'), sentences: [sentence] }] }] }
+    const { fake } = setup('/content/c1', { row: { ...baseRow, draft } })
+    fake.functions.invoke = (async (_n: string, o: { body: { items: { id: string }[] } }) => ({
+      data: { items: o.body.items.map((i) => ({ id: i.id, vi: 'Xin chào' })) },
+    })) as typeof fake.functions.invoke
+    await user.click(await screen.findByRole('button', { name: 'AI hoàn thiện nội dung' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    const saved = rpcCalls(fake.calls, 'save_content')[0]!.args as { p_draft: CourseContent }
+    expect(saved.p_draft.chapters[0]!.lessons[0]!.sentences[0]!.translation.vi).toBe('Xin chào')
+  })
+
   it('shows the conflict and stops on a stale save', async () => {
     const user = userEvent.setup()
     const { fake } = setup('/content/c1', { rpc: { save_content: () => ({ error: { code: 'PT409', message: 'conflict' } }) } })

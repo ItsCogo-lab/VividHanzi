@@ -249,7 +249,8 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
     sourceRef.current = suggestion
     setSource(suggestion)
   }
-  const saveImportedLesson = async (append: (course: CourseContent) => CourseContent) => {
+  // Saves a change made by the PDF import or the AI right away, so a reload keeps it
+  const saveNow = async (append: (course: CourseContent) => CourseContent) => {
     const previous = latest.current
     const next = append(previous)
     latest.current = next
@@ -267,10 +268,14 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
       throw error
     }
   }
-  // Applied to the content as it is when the reply arrives, so text typed meanwhile survives
-  const applyAiFill = (results: { id: string; vi: string }[]) => {
-    const { filled } = applyCourseFill(latest.current, results)
-    setContent((current) => applyCourseFill(current, results).content)
+  // Applied to the content as it is when the reply arrives, so text typed meanwhile survives; saved batch by batch
+  const applyAiFill = async (results: { id: string; vi: string }[]) => {
+    let filled = 0
+    await saveNow((course) => {
+      const applied = applyCourseFill(course, results)
+      filled = applied.filled
+      return applied.content
+    })
     return filled
   }
 
@@ -468,7 +473,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
           open={importing}
           onClose={() => setImporting(false)}
           onSourceSuggestion={suggestSource}
-          onLessonBuilt={saveImportedLesson}
+          onLessonBuilt={saveNow}
           onBuildingChange={(b) => {
             setBuilding(b)
             if (!b) refreshReviews()

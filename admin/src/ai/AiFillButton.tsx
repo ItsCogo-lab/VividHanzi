@@ -12,8 +12,8 @@ type Props = {
   kind: AiFillKind
   /** The blanks as of now: read when the button is pressed. */
   blanks: AiFillItem[]
-  /** Applies a batch to the editor's CURRENT content; returns how many cells it filled. */
-  onResults: (results: AiFillResult[]) => number
+  /** Applies a batch to the editor's CURRENT content (and may save it); returns how many cells it filled. */
+  onResults: (results: AiFillResult[]) => number | Promise<number>
 }
 
 function message(error: unknown): string {
@@ -33,6 +33,13 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
       mounted.current = false
     }
   }, [])
+  // Leaving stops the AI: ask first (the browser shows its own wording)
+  useEffect(() => {
+    if (!running) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [running])
   if (auth.status !== 'ready') return null
   const client = auth.client
 
@@ -46,7 +53,7 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
         if (!mounted.current) return
         const results = await callAiFill(client, kind, batch)
         if (!mounted.current) return
-        filled += onResults(results)
+        filled += await onResults(results)
         setProgress(text.ai.working(filled, total))
       }
       if (mounted.current) {

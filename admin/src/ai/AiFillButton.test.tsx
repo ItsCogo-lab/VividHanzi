@@ -10,7 +10,7 @@ import { AiFillButton } from './AiFillButton.tsx'
 
 const blanks = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `v${i}`, zh: '字' }))
 
-function renderButton(n: number, handlers: Array<(items: { id: string }[]) => { data?: unknown; error?: unknown }>, onResults = (r: { id: string; vi: string }[]) => r.length) {
+function renderButton(n: number, handlers: Array<(items: { id: string }[]) => { data?: unknown; error?: unknown }>, onResults: (r: { id: string; vi: string }[]) => number | Promise<number> = (r) => r.length) {
   let call = 0
   const fake = createFakeSupabase({})
   fake.functions.invoke = (async (_n: string, o: { body: { items: { id: string }[] } }) => handlers[call++]!(o.body.items)) as typeof fake.functions.invoke
@@ -49,6 +49,37 @@ describe('AiFillButton', () => {
     await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
     expect(await errorToast().findByText(message)).toBeInTheDocument()
     expect(successToast().queryByText(/Đã điền/)).not.toBeInTheDocument()
+  })
+
+  it('asks before the page is left while the AI works, and no longer once done', async () => {
+    const user = userEvent.setup()
+    let release: (v: { data: unknown }) => void = () => {}
+    const pending = new Promise<{ data: unknown }>((r) => (release = r))
+    renderButton(1, [() => pending as never])
+    await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
+    const leave = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(leave()).toBe(true)
+    release({ data: { items: [{ id: 'v0', vi: 'x' }] } })
+    expect(await screen.findByRole('button', { name: 'AI hoàn thiện nội dung' })).toBeEnabled()
+    expect(leave()).toBe(false)
+  })
+
+  it('waits for results that are saved before sending the next batch', async () => {
+    const user = userEvent.setup()
+    const order: string[] = []
+    const { calls } = renderButton(450, [(i) => (order.push('call'), ok(i)), (i) => (order.push('call'), ok(i)), (i) => (order.push('call'), ok(i))], async (r) => {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      order.push('saved')
+      return r.length
+    })
+    await user.click(screen.getByRole('button', { name: 'AI hoàn thiện nội dung' }))
+    expect(await successToast().findByText('Đã điền 450/450 ô')).toBeInTheDocument()
+    expect(calls()).toBe(3)
+    expect(order).toEqual(['call', 'saved', 'call', 'saved', 'call', 'saved'])
   })
 
   it('shows that the AI is working while a batch is pending', async () => {
