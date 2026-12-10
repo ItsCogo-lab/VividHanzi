@@ -20,10 +20,14 @@ import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, listContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { grammarPoints } from '../../../../src/data/grammar.ts'
 import type { ReviewItem } from './pdfImport/buildLesson.ts'
+import { reviewKey } from './pdfImport/importRecord.ts'
 import { courseKind } from '../kinds.tsx'
 import { SourceFields } from '../SourceFields.tsx'
 import { EditorShell } from '../EditorShell.tsx'
 import { AiFillButton } from '../../ai/AiFillButton.tsx'
+import { callPinyin } from '../../ai/aiApi.ts'
+import { PINYIN_MAX_ITEMS } from '../../../../supabase/functions/ai-fill/reviewFixes.ts'
+import { applyPinyin, pinyinTargets } from './reviewFixes.ts'
 import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
 import { PdfImportDialog } from './pdfImport/PdfImportDialog.tsx'
 import { LessonPreview } from './LessonPreview.tsx'
@@ -322,6 +326,27 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
     return filled
   }
 
+  // Batches of at most PINYIN_MAX_ITEMS (the server refuses more); each is saved, then its review items are marked seen
+  const fixPinyin = async (items: ReviewItem[], onProgress: (done: number) => void) => {
+    const { asks, byItem } = pinyinTargets(latest.current, items)
+    const asked = new Map(asks.map((a) => [a.id, a.zh]))
+    const finished = new Set<string>()
+    for (let i = 0; i < asks.length; i += PINYIN_MAX_ITEMS) {
+      const results = await callPinyin(client, asks.slice(i, i + PINYIN_MAX_ITEMS))
+      try {
+        await saveNow((course) => {
+          const applied = applyPinyin(course, results, asked)
+          applied.done.forEach((id) => finished.add(id))
+          return applied.course
+        })
+      } catch {
+        return // saveNow already shows why
+      }
+      markSeen(items.filter((item) => byItem.get(reviewKey(item))?.every((id) => finished.has(id))))
+      onProgress(finished.size)
+    }
+  }
+
   const run = async (submit: boolean) => {
     setBusy(true)
     setFailure(null)
@@ -433,6 +458,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         statuses={statuses}
         grammar={pendingGrammar(content, reviews, seen)}
         onMarkSeen={markSeen}
+        onAiPinyin={fixPinyin}
         grammarNotes={grammarNotes}
         onAttachGrammar={(slug, items) => void attachGrammar(slug, items)}
         onOpenReview={(item) => {

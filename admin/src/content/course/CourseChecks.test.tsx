@@ -7,6 +7,9 @@ import { text } from '../../text.ts'
 import type { ReviewItem } from './pdfImport/buildLesson.ts'
 import type { LessonStatus } from './courseStatus.ts'
 import { CourseChecks } from './CourseChecks.tsx'
+import { ToastProvider } from '../../components/Toast.tsx'
+
+const renderChecks = (ui: React.ReactElement) => render(<MemoryRouter><ToastProvider>{ui}</ToastProvider></MemoryRouter>)
 
 const lesson = (id: string, vi: string) => ({ id, title: { vi }, words: [], grammar: [], sentences: [], dialogue: null, questions: [] })
 const course: CourseContent = {
@@ -23,6 +26,7 @@ const props = (over: Partial<Parameters<typeof CourseChecks>[0]> = {}) => ({
   grammar: [] as { detail: string; items: ReviewItem[] }[],
   onMarkSeen: vi.fn(),
   onOpenReview: vi.fn(),
+  onAiPinyin: vi.fn(async () => {}),
   grammarNotes: [] as { slug: string; title: string }[],
   onAttachGrammar: vi.fn(),
   onPick: vi.fn(),
@@ -40,7 +44,7 @@ describe('CourseChecks', () => {
       { message: 'Lỗi mồ côi', chapterId: 'gone', lessonId: 'gone' },
     ]
     const p = props({ issues, currentLessonId: 'l2' })
-    render(<CourseChecks {...p} />)
+    renderChecks(<CourseChecks {...p} />)
     expect(screen.getByText(text.course.checks.errorsTitle(5))).toBeInTheDocument()
     const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
     expect(headings).toEqual(['Bài 2 · Hai', text.course.checks.courseGroup, 'Chương 1 · Chương A', 'Bài 1 · Một'])
@@ -54,7 +58,7 @@ describe('CourseChecks', () => {
     const reviews: ReviewItem[] = Array.from({ length: 7 }, (_, i) => ({ lessonId: 'l1', kind: 'missing_word', detail: `w${i}` }))
     const statuses = new Map<string, LessonStatus>([['l1', { errors: 0, reviews, state: 'review' }]])
     const p = props({ statuses })
-    render(<CourseChecks {...p} />)
+    renderChecks(<CourseChecks {...p} />)
     expect(screen.getByText(text.course.checks.reviewTitle(7))).toBeInTheDocument()
     expect(screen.getAllByRole('checkbox')).toHaveLength(5)
     await user.click(screen.getByRole('button', { name: 'Xem cả 7 mục' }))
@@ -74,10 +78,25 @@ describe('CourseChecks', () => {
       ['l2', { errors: 0, reviews: two, state: 'review' }],
     ])
     const p = props({ statuses })
-    render(<CourseChecks {...p} />)
+    renderChecks(<CourseChecks {...p} />)
     expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['Bài 1 · Một', 'Bài 2 · Hai'])
     await user.click(screen.getByRole('button', { name: 'Đánh dấu đã xem mọi mục của Bài 2 · Hai' }))
     expect(p.onMarkSeen).toHaveBeenCalledWith(two)
+  })
+
+  it('offers AI pinyin only when a review item has words to ask for', async () => {
+    const user = userEvent.setup()
+    const sentence = { words: [{ text: '长', pinyin: 'cháng' }, { text: '大' }], translation: { vi: '' } }
+    const withSentence = { ...course, chapters: [{ ...course.chapters[0]!, lessons: [{ ...lesson('l1', 'Một'), sentences: [sentence] }, lesson('l2', 'Hai')] }] }
+    const reviews: ReviewItem[] = [{ lessonId: 'l1', kind: 'uncertain_pinyin', detail: '长' }]
+    const statuses = new Map<string, LessonStatus>([['l1', { errors: 0, reviews, state: 'review' }]])
+    const p = props({ course: withSentence, statuses })
+    const { unmount } = renderChecks(<CourseChecks {...p} />)
+    await user.click(screen.getByRole('button', { name: text.course.checks.aiPinyin(1) }))
+    expect(p.onAiPinyin).toHaveBeenCalledWith(reviews, expect.any(Function))
+    unmount()
+    renderChecks(<CourseChecks {...props({ statuses })} />)
+    expect(screen.queryByRole('button', { name: /AI sửa pinyin/ })).not.toBeInTheDocument()
   })
 
   it('lists grammar points without a note once, with a link to create one and a way to skip', async () => {
@@ -87,7 +106,7 @@ describe('CourseChecks', () => {
       { lessonId: 'l2', kind: 'unmatched_grammar', detail: 'Câu hỏi 吗' },
     ]
     const p = props({ grammar: [{ detail: 'Câu hỏi 吗', items }] })
-    render(<CourseChecks {...p} />, { wrapper: MemoryRouter })
+    renderChecks(<CourseChecks {...p} />)
     expect(screen.getByText(text.course.checks.grammarTitle(1))).toBeInTheDocument()
     expect(within(screen.getByRole('listitem')).getByText('· 2 bài')).toBeInTheDocument()
     const link = screen.getByRole('link', { name: 'Tạo ghi chú ngữ pháp "Câu hỏi 吗" (mở thẻ mới)' })
@@ -101,7 +120,7 @@ describe('CourseChecks', () => {
     const user = userEvent.setup()
     const items: ReviewItem[] = ['l1', 'l2'].map((lessonId) => ({ lessonId, kind: 'unmatched_grammar', detail: 'Câu hỏi 吗' }))
     const p = props({ grammar: [{ detail: 'Câu hỏi 吗', items }], grammarNotes: [{ slug: 'ma-question', title: 'Câu hỏi với 吗' }] })
-    render(<CourseChecks {...p} />, { wrapper: MemoryRouter })
+    renderChecks(<CourseChecks {...p} />)
     const attach = screen.getByRole('button', { name: 'Gắn vào 2 bài' })
     expect(attach).toBeDisabled()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Ghi chú có sẵn cho ngữ pháp "Câu hỏi 吗"' }), 'ma-question')
@@ -113,7 +132,7 @@ describe('CourseChecks', () => {
     const user = userEvent.setup()
     const reviews: ReviewItem[] = ['a', 'b'].map((detail) => ({ lessonId: 'l1', kind: 'missing_word', detail }))
     const statuses = new Map<string, LessonStatus>([['l1', { errors: 0, reviews, state: 'review' }]])
-    render(<CourseChecks {...props({ statuses })} />)
+    renderChecks(<CourseChecks {...props({ statuses })} />)
     const [first, second] = screen.getAllByRole('checkbox')
     first!.focus()
     await user.keyboard(' ')
@@ -123,7 +142,7 @@ describe('CourseChecks', () => {
   })
 
   it('shows the valid line when nothing is left', () => {
-    render(<CourseChecks {...props()} />)
+    renderChecks(<CourseChecks {...props()} />)
     expect(screen.getByText(text.topicSet.valid)).toBeInTheDocument()
     expect(screen.queryByRole('checkbox')).toBeNull()
   })

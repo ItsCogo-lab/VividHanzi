@@ -8,6 +8,8 @@ import type { CourseSelection } from './CourseOutline.tsx'
 import type { LessonStatus } from './courseStatus.ts'
 import { reviewKey } from './pdfImport/importRecord.ts'
 import type { ReviewItem } from './pdfImport/buildLesson.ts'
+import { AiPinyinButton } from './AiPinyinButton.tsx'
+import { pinyinTargets } from './reviewFixes.ts'
 
 const SHOWN = 5
 const t = text.course.checks
@@ -23,6 +25,7 @@ export function CourseChecks({
   grammar,
   onMarkSeen,
   onOpenReview,
+  onAiPinyin,
   grammarNotes,
   onAttachGrammar,
   currentLessonId,
@@ -35,6 +38,8 @@ export function CourseChecks({
   grammar: { detail: string; items: ReviewItem[] }[]
   onMarkSeen: (items: ReviewItem[]) => void
   onOpenReview: (item: ReviewItem) => void
+  /** Asks the AI for the pinyin of these review items, saving batch by batch; reports the places fixed so far */
+  onAiPinyin: (items: ReviewItem[], onProgress: (done: number) => void) => Promise<void>
   /** Grammar notes that exist, to attach to the lessons of a point the AI found */
   grammarNotes: { slug: string; title: string }[]
   onAttachGrammar: (slug: string, items: ReviewItem[]) => void
@@ -79,6 +84,8 @@ export function CourseChecks({
   const lessonIds = course.chapters.flatMap((c) => c.lessons.map((l) => l.id))
   const ordered = currentLessonId ? [currentLessonId, ...lessonIds.filter((id) => id !== currentLessonId)] : lessonIds
   const items = ordered.flatMap((id) => (statuses.get(id)?.reviews ?? []).map((item) => ({ item, lessonId: id })))
+  const pinyinItems = items.map((s) => s.item).filter((item) => item.kind === 'uncertain_pinyin')
+  const pinyinCount = pinyinTargets(course, pinyinItems).asks.length
   const shown = all ? items : items.slice(0, SHOWN)
   const shownLessons = [...new Set(shown.map((s) => s.lessonId))]
   const shownGrammar = allGrammar ? grammar : grammar.slice(0, SHOWN)
@@ -107,6 +114,7 @@ export function CourseChecks({
       {items.length > 0 && (
         <div>
           <h3 className="font-medium text-status-review-ink">{t.reviewTitle(items.length)}</h3>
+          <AiPinyinButton n={pinyinCount} run={(onProgress) => onAiPinyin(pinyinItems, onProgress)} />
           {shownLessons.map((lessonId) => (
             <div key={lessonId} className="mt-2">
               <div className="flex items-center justify-between gap-2">

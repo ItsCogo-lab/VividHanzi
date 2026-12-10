@@ -124,6 +124,6 @@ export function parseGrammarNoteReply(body: unknown): GrammarNoteReply | null {
     if (text(zh) === '' || text(vi) === '') return null
     examples.push({ zh: text(zh), vi: text(vi) })
   }
-  const [w, py, t, pat, ex] = fields
+  const [w = '', py = '', t = '', pat = '', ex = ''] = fields
   return { slug, word: w, pinyin: py, title: t, pattern: pat, explanation: ex, examples }
 }

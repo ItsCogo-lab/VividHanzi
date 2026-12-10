@@ -522,6 +522,28 @@ describe('CourseEditorPage review items', () => {
     expect(JSON.parse(localStorage.getItem(key)!).seen).toHaveLength(2)
   })
 
+  it('fixes uncertain pinyin with the AI, saves it and hides the item', async () => {
+    const user = userEvent.setup()
+    const item = { lessonId: 'l1', kind: 'uncertain_pinyin', detail: '长' }
+    const key = 'vividhanzi-admin:pdf-import:c1:f.pdf:1:1'
+    localStorage.setItem(
+      key,
+      JSON.stringify({ fingerprint: 'f.pdf:1:1', outline: { chapters: [], skipped: [], pageCount: 1 }, built: {}, chapters: {}, review: [item], seen: [] }),
+    )
+    const sentence = { words: [{ text: '长', pinyin: 'cháng' }, { text: '大', pinyin: 'dà' }], translation: { vi: 'lớn' } }
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), sentences: [sentence] }] }] }
+    const { fake } = setup('/content/c1', { row: { ...baseRow, draft } })
+    fake.functions.invoke = (async (_n: string, o: { body: { kind: string; items: { id: string }[] } }) => ({
+      data: { items: o.body.items.map((i) => ({ id: i.id, pinyin: 'zhǎng' })) },
+    })) as typeof fake.functions.invoke
+    await user.click(await screen.findByRole('button', { name: text.course.checks.aiPinyin(1) }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    const saved = rpcCalls(fake.calls, 'save_content')[0]!.args as { p_draft: CourseContent }
+    expect(saved.p_draft.chapters[0]!.lessons[0]!.sentences[0]!.words[0]!.pinyin).toBe('zhǎng')
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:uncertain_pinyin:长']))
+    expect(screen.queryByRole('button', { name: /AI sửa pinyin/ })).not.toBeInTheDocument()
+  })
+
   it('opens a review item at its word, in the sentences tab', async () => {
     const user = userEvent.setup()
     const item = { lessonId: 'l1', kind: 'uncertain_pinyin', detail: '好' }
