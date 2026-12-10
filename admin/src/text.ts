@@ -90,6 +90,16 @@ export const text = {
     failedHint: 'Nếu một bài lỗi nhiều lần, thử chia nhỏ khoảng trang của bài đó.',
     progress: 'Tiến độ dựng bài',
   },
+  rebuildLesson: {
+    open: 'Dựng lại từ PDF',
+    title: 'Dựng lại bài từ PDF',
+    fromPage: 'Từ trang',
+    toPage: 'Đến trang',
+    warning: 'Nội dung bài (từ mới, câu mẫu, hội thoại, câu hỏi, ngữ pháp) sẽ được thay bằng bản AI dựng lại. Tên bài giữ nguyên.',
+    run: 'Dựng lại (1 lượt AI)',
+    running: 'AI đang dựng lại bài…',
+    done: 'Đã dựng lại bài.',
+  },
   deleteContent: {
     menuItem: 'Xoá bản nháp',
     title: 'Xoá bản nháp',

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { primaryButtons } from '../../test/primaryButtons.ts'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -124,6 +124,17 @@ describe('NewCoursePage', () => {
 })
 
 describe('CourseEditorPage', () => {
+  it('offers rebuilding a lesson from the PDF only while the course is editable', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    await user.click(await screen.findByRole('button', { name: /^Bài 2 · Bài mới/ }))
+    expect(await screen.findByRole('button', { name: 'Dựng lại từ PDF' })).toBeInTheDocument()
+    cleanup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft, status: 'in_review' } })
+    await user.click(await screen.findByRole('button', { name: /^Bài 2 · Bài mới/ }))
+    expect(screen.queryByRole('button', { name: 'Dựng lại từ PDF' })).not.toBeInTheDocument()
+  })
+
   it('shows the course title in the header', async () => {
     setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
     expect(await screen.findByRole('heading', { level: 1, name: 'Khoá một' })).toBeInTheDocument()

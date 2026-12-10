@@ -6,7 +6,7 @@ import { AiFillError, callCourseLesson } from '../../../ai/aiApi.ts'
 import { contentTitle, listContent } from '../../contentApi.ts'
 import { text } from '../../../text.ts'
 import { useAnnotate } from '../../reading/pinyinEngine.ts'
-import { assembleLesson, grammarCatalog, lessonText, type ReviewItem } from './buildLesson.ts'
+import { assembleLesson, grammarCatalog, lessonText } from './buildLesson.ts'
 import { appendImported, type ImportRecord } from './importRecord.ts'
 import { selectedLessons, type DraftOutline } from './outlineEdits.ts'
 import { cleanPages, type PdfBook } from './pdfPages.ts'
@@ -24,6 +24,41 @@ export type BuildStatus = {
 const idle: BuildStatus = { running: false, index: 0, total: 0, title: '', built: 0, failed: [], finished: false, message: null }
 // Stop the whole build; any other code only spoils one lesson
 const STOPPING = ['daily_limit', 'no_provider', 'missing_key']
+
+/** The grammar notes the AI may pick from: the built-in ones and the ones teachers wrote. */
+export async function loadGrammarCatalog(client: SupabaseClient) {
+  let extra: { slug: string; title: string }[] = []
+  try {
+    extra = (await listContent(client, { kind: 'grammar' })).map((row) => ({ slug: row.slug, title: contentTitle(row.kind, row.draft) }))
+  } catch {
+    // Only the built-in grammar notes then
+  }
+  return grammarCatalog(extra)
+}
+
+type Built = Awaited<ReturnType<typeof assembleLesson>>
+
+/** One AI call turning pages `from`..`to` into a lesson called `title` (the title the teacher sees wins). */
+export async function buildOneLesson(
+  client: SupabaseClient,
+  { cleaned, from, to, title, grammar, id, store, annotate }: {
+    cleaned: ReturnType<typeof cleanPages>
+    from: number
+    to: number
+    title: string
+    grammar: ReturnType<typeof grammarCatalog>
+    id: string
+    store: ReturnType<typeof useDictionaryStore>
+    annotate: NonNullable<ReturnType<typeof useAnnotate>['annotate']>
+  },
+): Promise<Built> {
+  const source = lessonText(cleaned, from, to)
+  const asked = await callCourseLesson(client, source.text, title, grammar)
+  // The dialogue title translation follows the title
+  const reply = { ...asked, title: { ...asked.title, vi: title.trim() || asked.title.vi } }
+  const made = await assembleLesson(reply, { id, store, annotate })
+  return source.truncated ? { ...made, review: [...made.review, { lessonId: id, kind: 'truncated', detail: title }] } : made
+}
 
 type Deps = {
   client: SupabaseClient
@@ -63,13 +98,7 @@ export function useLessonBuilder({ client, recordRef, commit, onSourceSuggestion
     const state: BuildStatus = { ...idle, running: true, total: todo.length }
     const show = (change: Partial<BuildStatus>) => setStatus({ ...Object.assign(state, change) })
     show({})
-    let extra: { slug: string; title: string }[] = []
-    try {
-      extra = (await listContent(client, { kind: 'grammar' })).map((row) => ({ slug: row.slug, title: contentTitle(row.kind, row.draft) }))
-    } catch {
-      // Only the built-in grammar notes then
-    }
-    const grammar = grammarCatalog(extra)
+    const grammar = await loadGrammarCatalog(client)
     const cleaned = cleanPages(book.pages)
     let message: string | null = null
     // Two lessons failing in a row means the AI itself is failing: stop before more calls are charged
@@ -77,15 +106,9 @@ export function useLessonBuilder({ client, recordRef, commit, onSourceSuggestion
     for (let i = 0; i < todo.length && !stopRef.current; i++) {
       const { chapter, lesson } = todo[i]!
       show({ index: i, title: lesson.title })
-      let made: Awaited<ReturnType<typeof assembleLesson>>
-      let review: ReviewItem[]
+      let made: Built
       try {
-        const source = lessonText(cleaned, lesson.from, lesson.to)
-        const asked = await callCourseLesson(client, source.text, lesson.title, grammar)
-        // The title the teacher sees wins; the dialogue title translation follows it
-        const reply = { ...asked, title: { ...asked.title, vi: lesson.title.trim() || asked.title.vi } }
-        made = await assembleLesson(reply, { id: '', store, annotate })
-        review = source.truncated ? [...made.review, { lessonId: '', kind: 'truncated', detail: lesson.title }] : made.review
+        made = await buildOneLesson(client, { cleaned, from: lesson.from, to: lesson.to, title: lesson.title, grammar, id: '', store, annotate })
       } catch (error) {
         const code = error instanceof AiFillError ? error.code : 'other'
         if (STOPPING.includes(code)) {
@@ -105,7 +128,7 @@ export function useLessonBuilder({ client, recordRef, commit, onSourceSuggestion
         await onLessonBuilt((course) => {
           // The id is chosen against the course as it is now, so it cannot collide with the latest content
           const id = newLessonId(new Set(course.chapters.flatMap((c) => [c.id, ...c.lessons.map((l) => l.id)])))
-          const result = appendImported(course, recordRef.current!, chapter, { ...made.lesson, id }, lesson.key, review.map((r) => ({ ...r, lessonId: id })))
+          const result = appendImported(course, recordRef.current!, chapter, { ...made.lesson, id }, lesson.key, made.review.map((r) => ({ ...r, lessonId: id })))
           next = result.record
           return result.course
         })

@@ -41,6 +41,8 @@ type Props = {
   client: SupabaseClient
   /** Text a review item points at (a word or a sentence): shown and focused when `n` changes. */
   focus?: { text: string; n: number }
+  /** Given only while the course can be edited and no import runs: shows the "rebuild from PDF" button. */
+  onRebuild?: () => void
 }
 
 const textOf = (el: Element) => Array.from(el.querySelectorAll('[role="group"] button'), (b) => b.textContent ?? '').join('')
@@ -54,7 +56,7 @@ function findTarget(root: HTMLElement, target: string): HTMLElement | null {
 }
 
 /** Everything of one lesson: title, words, grammar, example sentences, dialogue and questions. */
-export function LessonEditor({ lesson, onChange, client, focus }: Props) {
+export function LessonEditor({ lesson, onChange, client, focus, onRebuild }: Props) {
   const id = useId()
   const root = useRef<HTMLElement>(null)
   const pending = useRef<string | null>(null)
@@ -152,6 +154,11 @@ export function LessonEditor({ lesson, onChange, client, focus }: Props) {
           />
         </div>
       </div>
+      {onRebuild && (
+        <div>
+          <Button variant="secondary" onClick={onRebuild}>{text.rebuildLesson.open}</Button>
+        </div>
+      )}
       {engineFailed && (
         <p role="alert" className="text-danger">
           {text.reading.engineError}

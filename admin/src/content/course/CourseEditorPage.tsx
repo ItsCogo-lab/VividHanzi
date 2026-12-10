@@ -30,6 +30,7 @@ import { PINYIN_MAX_ITEMS } from '../../../../supabase/functions/ai-fill/reviewF
 import { applyPinyin, grammarDraft, grammarNoteRequest, pinyinTargets } from './reviewFixes.ts'
 import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
 import { PdfImportDialog } from './pdfImport/PdfImportDialog.tsx'
+import { RebuildLessonDialog } from './pdfImport/RebuildLessonDialog.tsx'
 import { LessonPreview } from './LessonPreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
 import { CourseChecks } from './CourseChecks.tsx'
@@ -244,6 +245,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
   const selected = selection.type === 'lesson' ? content.chapters.flatMap((c) => c.lessons).find((l) => l.id === selection.id) : undefined
 
   const [building, setBuilding] = useState(false)
+  const [rebuilding, setRebuilding] = useState<string | null>(null)
   const latest = useRef(content)
   // Imported lessons are saved one after another inside one render, so they read these instead of state
   const rowRef = useRef(row)
@@ -632,6 +634,18 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
           }}
         />
       )}
+      {rebuilding && selected?.id === rebuilding && (
+        <RebuildLessonDialog
+          client={client}
+          contentId={row.id}
+          lessonId={rebuilding}
+          lessonTitle={selected.title.vi}
+          open
+          onClose={() => setRebuilding(null)}
+          onApply={saveNow}
+          onReviewsChanged={refreshReviews}
+        />
+      )}
       {selection.type === 'course' && (
         <CourseOverview
           course={content}
@@ -659,6 +673,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
             <LessonEditor
               lesson={lesson}
               client={client}
+              onRebuild={(row.status === 'draft' || row.status === 'changes_requested') && !building ? () => setRebuilding(lesson.id) : undefined}
               focus={reviewFocus?.lessonId === lesson.id ? reviewFocus : undefined}
               onChange={(update) =>
                 setContent((current) => {
