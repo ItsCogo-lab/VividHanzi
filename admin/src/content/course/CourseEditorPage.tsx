@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { MoreMenu } from '../../components/MoreMenu.tsx'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../../src/components/ui/PageHeader.tsx'
 import { emptyCourse, parseCourseContent, type CourseContent } from '../../../../src/features/content/course.ts'
@@ -23,7 +24,7 @@ import { LessonPreview } from './LessonPreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
 import { CourseChecks } from './CourseChecks.tsx'
 import { CourseOverview } from './CourseOverview.tsx'
-import { lessonStatuses } from './courseStatus.ts'
+import { courseSummary, lessonStatuses } from './courseStatus.ts'
 import { useImportReviews } from './pdfImport/useImportReviews.ts'
 import { CourseOutline, type CourseSelection } from './CourseOutline.tsx'
 import { publishedLessonIds, renameChapter, updateLesson } from './courseEdits.ts'
@@ -301,8 +302,16 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const chapterIndex = selection.type === 'chapter' ? content.chapters.findIndex((c) => c.id === selection.id) : -1
   const chapter = chapterIndex >= 0 ? content.chapters[chapterIndex] : undefined
 
+  const { ready, lessons } = courseSummary(statuses)
+  const menuItem = 'px-4 py-2 text-ink hover:bg-paper'
   const actions = (
     <>
+      {lessons > 0 && (
+        <label className="flex items-center gap-2 text-sm text-ink-muted">
+          <progress value={ready} max={lessons} aria-label={text.course.progress(ready, lessons)} />
+          {text.course.progress(ready, lessons)}
+        </label>
+      )}
       {(row.status === 'draft' || row.status === 'changes_requested') && (
         <Button variant="secondary" onClick={() => {
             setImporting(true)
@@ -317,14 +326,16 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       <Button variant="primary" disabled={!canSubmit || building} onClick={() => void run(true)}>
         {text.topicSet.submit}
       </Button>
-      {canReview && (
-        <Link to={`/content/${row.id}/review`} className="font-medium text-accent-strong hover:underline">
-          {text.topicSet.review}
+      <MoreMenu label={text.course.more}>
+        {canReview && (
+          <Link role="menuitem" to={`/content/${row.id}/review`} className={menuItem}>
+            {text.topicSet.review}
+          </Link>
+        )}
+        <Link role="menuitem" to={LIST_PATHS.course} className={menuItem}>
+          {text.topicSet.back}
         </Link>
-      )}
-      <Link to={LIST_PATHS.course} className="text-accent-strong hover:underline">
-        {text.topicSet.back}
-      </Link>
+      </MoreMenu>
     </>
   )
 
@@ -428,6 +439,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
           selection={selection}
           publishedIds={publishedIds}
           issues={issues}
+          statuses={statuses}
           onChange={setContent}
           onSelect={setSelection}
         />

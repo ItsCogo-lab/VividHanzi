@@ -1,6 +1,7 @@
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import type { CourseContent, CourseIssue } from '../../../../src/features/content/course.ts'
 import { text } from '../../text.ts'
+import type { LessonState, LessonStatus } from './courseStatus.ts'
 import { addChapter, addLesson, moveChapter, moveLesson, removeChapter, removeLesson } from './courseEdits.ts'
 
 export type CourseSelection = { type: 'course' } | { type: 'chapter'; id: string } | { type: 'lesson'; id: string }
@@ -11,6 +12,7 @@ type CourseOutlineProps = {
   /** Live lessons: their delete button stays disabled. */
   publishedIds: ReadonlySet<string>
   issues: CourseIssue[]
+  statuses: Map<string, LessonStatus>
   onChange: (course: CourseContent) => void
   onSelect: (selection: CourseSelection) => void
 }
@@ -18,35 +20,40 @@ type CourseOutlineProps = {
 const small = 'px-2 py-1 text-sm'
 // Compact square buttons for the row tools, so the names keep their room
 const tool = 'h-7 w-7 px-0! py-0! text-sm'
-// Muted until the row is hovered or holds the focus: always there for the keyboard
-const rowTools = 'flex shrink-0 gap-1 opacity-50 group-hover:opacity-100 group-focus-within:opacity-100'
+// Hidden until the row is hovered or holds the focus: always there for the keyboard
+const rowTools = 'flex shrink-0 gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
 
 const itemClasses = (on: boolean) =>
   `min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left break-words ${on ? 'bg-accent-soft font-medium text-accent-strong' : 'hover:bg-paper'}`
 
-function ErrorDot({ on }: { on: boolean }) {
-  if (!on) return null
+const DOT: Record<LessonState, string> = { ready: 'text-status-published', error: 'text-status-changes', review: 'text-status-review' }
+
+function StatusDot({ state }: { state: LessonState }) {
   return (
     <>
-      <span aria-hidden="true" className="ml-1 text-danger">
+      <span aria-hidden="true" className={`ml-1 ${DOT[state]}`}>
         ●
       </span>
-      <span className="sr-only">{` ${text.course.hasErrors}`}</span>
+      <span className="sr-only">{` ${text.course.statusLabel[state]}`}</span>
     </>
   )
 }
 
+/** A chapter shows a dot only for errors of its own. */
+function ErrorDot({ on }: { on: boolean }) {
+  return on ? <StatusDot state="error" /> : null
+}
+
 /** Left column of the course editor: course info, then chapters and lessons to pick and arrange. */
-export function CourseOutline({ course, selection, publishedIds, issues, onChange, onSelect }: CourseOutlineProps) {
+export function CourseOutline({ course, selection, publishedIds, issues, statuses, onChange, onSelect }: CourseOutlineProps) {
   const isOn = (type: CourseSelection['type'], id?: string) =>
     selection.type === type && (selection.type === 'course' || ('id' in selection && selection.id === id))
-  const lessonHasErrors = (id: string) => issues.some((issue) => issue.lessonId === id)
   const chapterHasErrors = (id: string) => issues.some((issue) => issue.chapterId === id && !issue.lessonId)
 
   return (
     <div className="flex flex-col gap-2">
       <button type="button" aria-current={isOn('course')} onClick={() => onSelect({ type: 'course' })} className={itemClasses(isOn('course'))}>
-        ⚙ {text.course.courseInfo}
+        {text.course.courseInfo}
       </button>
       <ul className="flex flex-col gap-2">
         {course.chapters.map((chapter, ci) => {
@@ -97,10 +104,11 @@ export function CourseOutline({ course, selection, publishedIds, issues, onChang
                         type="button"
                         aria-current={isOn('lesson', lesson.id)}
                         onClick={() => onSelect({ type: 'lesson', id: lesson.id })}
-                        className={itemClasses(isOn('lesson', lesson.id))}
+                        title={text.course.lessonItem(li + 1, lessonName)}
+                        className={`${itemClasses(isOn('lesson', lesson.id))} truncate`}
                       >
                         {text.course.lessonItem(li + 1, lessonName)}
-                        <ErrorDot on={lessonHasErrors(lesson.id)} />
+                        <StatusDot state={statuses.get(lesson.id)?.state ?? 'ready'} />
                       </button>
                       <div className={rowTools}>
                         <Button
