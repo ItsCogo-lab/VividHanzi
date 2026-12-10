@@ -13,6 +13,8 @@ import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
 import { LIST_PATHS } from '../listPaths.ts'
 import { DeleteContentDialog } from '../DeleteContentDialog.tsx'
+import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
+import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { courseKind } from '../kinds.tsx'
@@ -123,7 +125,7 @@ export function CourseEditorPage() {
         setLoaded(
           result
             ? { state: 'ready', row: result.row, published: result.published ? parseCourseContent(result.published.data) : null,
-                neverPublished: result.published === null && result.revisions.length === 0,
+                neverPublished: isNeverPublished(result),
               }
             : { state: 'missing' },
         ),
@@ -175,7 +177,7 @@ export function CourseEditorPage() {
           initialRow={loaded.row}
           published={loaded.published}
           canReview={auth.status === 'ready' && auth.role === 'admin'}
-          canDelete={loaded.neverPublished && auth.status === 'ready' && (auth.role === 'admin' || loaded.row.authorId === auth.userId)}
+          canDelete={canDeleteDraft(loaded.neverPublished, auth, loaded.row.authorId)}
           onReload={reload}
         />
       )
@@ -343,9 +345,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
           {text.topicSet.back}
         </Link>
         {canDelete && !building && (
-          <button type="button" role="menuitem" className={`${menuItem} text-left text-danger`} onClick={() => setDeleting(true)}>
-            {text.deleteContent.menuItem}
-          </button>
+          <DeleteDraftMenuItem onSelect={() => setDeleting(true)} />
         )}
       </MoreMenu>
     </>

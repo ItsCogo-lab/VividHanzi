@@ -21,6 +21,8 @@ import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
 import { LIST_PATHS } from '../listPaths.ts'
 import { DeleteContentDialog } from '../DeleteContentDialog.tsx'
+import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
+import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
@@ -117,7 +119,7 @@ export function TopicSetEditorPage() {
         !cancelled &&
         setLoaded(
           result
-            ? { state: 'ready', row: result.row, neverPublished: result.published === null && result.revisions.length === 0 }
+            ? { state: 'ready', row: result.row, neverPublished: isNeverPublished(result) }
             : { state: 'missing' },
         ),
       () => !cancelled && setLoaded({ state: 'error' }),
@@ -161,7 +163,7 @@ export function TopicSetEditorPage() {
           client={client}
           initialRow={loaded.row}
           canReview={auth.status === 'ready' && auth.role === 'admin'}
-          canDelete={loaded.neverPublished && auth.status === 'ready' && (auth.role === 'admin' || loaded.row.authorId === auth.userId)}
+          canDelete={canDeleteDraft(loaded.neverPublished, auth, loaded.row.authorId)}
           onReload={reload}
         />
       )
@@ -277,9 +279,7 @@ function TopicSetEditor({ client, initialRow, canReview, canDelete, onReload }: 
       </Link>
       {canDelete && (
         <MoreMenu label={text.course.more}>
-          <button type="button" role="menuitem" className="px-4 py-2 text-left text-danger hover:bg-paper" onClick={() => setDeleting(true)}>
-            {text.deleteContent.menuItem}
-          </button>
+          <DeleteDraftMenuItem onSelect={() => setDeleting(true)} />
         </MoreMenu>
       )}
     </>

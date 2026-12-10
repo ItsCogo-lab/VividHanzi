@@ -22,6 +22,8 @@ const emptyDraft = {
   reference: null,
 }
 
+type PublishedRow = { content_id: string; version: number; data: unknown; published_at: string }
+
 const baseRow = {
   id: 'g1',
   kind: 'grammar',
@@ -62,7 +64,7 @@ function setup(
     role = 'teacher',
     fetch = fetchFn,
     published = [],
-  }: { published?: never[]; row?: Row; rpc?: FakeSupabaseOptions['rpc']; role?: Role; fetch?: typeof fetchFn } = {},
+  }: { published?: PublishedRow[]; row?: Row; rpc?: FakeSupabaseOptions['rpc']; role?: Role; fetch?: typeof fetchFn } = {},
 ) {
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
@@ -446,7 +448,7 @@ describe('delete', () => {
   })
 
   it('has no delete item once the content was published', async () => {
-    setup('/content/g1', { published: [{ content_id: 'g1', version: 1, data: {}, published_at: baseRow.updated_at }] as never[] })
+    setup('/content/g1', { published: [{ content_id: 'g1', version: 1, data: {}, published_at: baseRow.updated_at }] })
     await screen.findByLabelText('Từ')
     expect(screen.queryByRole('button', { name: text.course.more })).not.toBeInTheDocument()
   })

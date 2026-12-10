@@ -96,11 +96,12 @@ describe('DeleteContentDialog', () => {
   it('locks Huỷ and ignores closing while the delete is in flight', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
+    const onDeleted = vi.fn()
     let finish = () => {}
     const pending = new Promise<{ data: null }>((resolve) => (finish = () => resolve({ data: null })))
     const client = createFakeSupabase({})
     client.rpc = vi.fn(() => pending) as never
-    render(<DeleteContentDialog client={client} row={row} open onClose={onClose} onDeleted={() => {}} />)
+    render(<DeleteContentDialog client={client} row={row} open onClose={onClose} onDeleted={onDeleted} />)
     await user.type(screen.getByLabelText(text.deleteContent.typeSlug('khoa-thu')), 'khoa-thu')
     await user.click(confirm())
     expect(screen.getByRole('button', { name: text.deleteContent.cancel })).toBeDisabled()
@@ -108,5 +109,6 @@ describe('DeleteContentDialog', () => {
     await user.keyboard('{Escape}')
     expect(onClose).not.toHaveBeenCalled()
     finish()
+    await waitFor(() => expect(onDeleted).toHaveBeenCalled())
   })
 })

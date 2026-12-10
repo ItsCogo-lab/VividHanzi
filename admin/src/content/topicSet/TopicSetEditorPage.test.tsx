@@ -12,6 +12,8 @@ const LOADED_AT = '2026-12-05T10:00:00.123456+00:00'
 const SAVED_AT = '2026-12-05T10:05:00.654321+00:00'
 const SUBMITTED_AT = '2026-12-05T10:05:01.111111+00:00'
 
+type PublishedRow = { content_id: string; version: number; data: unknown; published_at: string }
+
 const baseRow = {
   id: 'c1',
   kind: 'topic_set',
@@ -38,7 +40,7 @@ function setup(
     role = 'teacher',
     published = [],
     loadChunk,
-  }: { published?: never[]; row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions']; role?: Role; loadChunk?: () => Promise<DictionaryChunk> } = {},
+  }: { published?: PublishedRow[]; row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions']; role?: Role; loadChunk?: () => Promise<DictionaryChunk> } = {},
 ) {
   const content = [row]
   const fake = createFakeSupabase({
@@ -361,7 +363,7 @@ describe('delete', () => {
   })
 
   it('has no delete item once the content was published', async () => {
-    setup('/content/c1', { published: [{ content_id: 'c1', version: 1, data: {}, published_at: baseRow.updated_at }] as never[] })
+    setup('/content/c1', { published: [{ content_id: 'c1', version: 1, data: {}, published_at: baseRow.updated_at }] })
     await screen.findByLabelText('Tên (tiếng Việt)')
     expect(screen.queryByRole('button', { name: text.course.more })).not.toBeInTheDocument()
   })

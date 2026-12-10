@@ -19,6 +19,8 @@ const emptyDraft = {
   vocabulary: [],
 }
 
+type PublishedRow = { content_id: string; version: number; data: unknown; published_at: string }
+
 const baseRow = {
   id: 'r1',
   kind: 'reading',
@@ -35,7 +37,7 @@ const baseRow = {
 }
 type Row = typeof baseRow
 
-function setup(path: string, { row = baseRow, rpc = {}, functions = {}, published = [] }: { published?: never[]; row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions'] } = {}) {
+function setup(path: string, { row = baseRow, rpc = {}, functions = {}, published = [] }: { published?: PublishedRow[]; row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions'] } = {}) {
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
     role: 'teacher',
@@ -470,7 +472,7 @@ describe('delete', () => {
   })
 
   it('has no delete item once the content was published', async () => {
-    setup('/content/r1', { published: [{ content_id: 'r1', version: 1, data: {}, published_at: baseRow.updated_at }] as never[] })
+    setup('/content/r1', { published: [{ content_id: 'r1', version: 1, data: {}, published_at: baseRow.updated_at }] })
     await screen.findByLabelText('Văn bản tiếng Trung')
     expect(screen.queryByRole('button', { name: text.course.more })).not.toBeInTheDocument()
   })
