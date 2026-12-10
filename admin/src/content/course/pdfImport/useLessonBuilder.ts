@@ -27,7 +27,6 @@ const STOPPING = ['daily_limit', 'no_provider', 'missing_key']
 
 type Deps = {
   client: SupabaseClient
-  open: boolean
   recordRef: RefObject<ImportRecord | null>
   commit: (record: ImportRecord) => void
   onSourceSuggestion: (source: string) => void
@@ -35,20 +34,20 @@ type Deps = {
 }
 
 /** Builds the selected, not yet built lessons one after another, saving each through onLessonBuilt. */
-export function useLessonBuilder({ client, open, recordRef, commit, onSourceSuggestion, onLessonBuilt }: Deps) {
+export function useLessonBuilder({ client, recordRef, commit, onSourceSuggestion, onLessonBuilt }: Deps) {
   const store = useDictionaryStore()
   const { annotate } = useAnnotate()
   const [status, setStatus] = useState<BuildStatus>(idle)
   const stopRef = useRef(false)
   const runningRef = useRef(false)
 
-  // Closing (or unmounting) stops after the lesson in hand
-  useEffect(() => {
-    if (!open) stopRef.current = true
-    return () => {
+  // Closing the dialog keeps the build going (Dừng stops it); only unmounting stops it
+  useEffect(
+    () => () => {
       stopRef.current = true
-    }
-  }, [open])
+    },
+    [],
+  )
 
   const build = async (book: PdfBook, draft: DraftOutline) => {
     const first = recordRef.current
@@ -112,5 +111,5 @@ export function useLessonBuilder({ client, open, recordRef, commit, onSourceSugg
     show({ running: false, message, finished: message === null })
   }
 
-  return { status, build, stop: () => (stopRef.current = true) }
+  return { status, build, reset: () => !runningRef.current && setStatus(idle), stop: () => (stopRef.current = true) }
 }

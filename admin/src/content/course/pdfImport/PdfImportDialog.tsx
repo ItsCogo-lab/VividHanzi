@@ -46,12 +46,13 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
   const [dragging, setDragging] = useState(false)
   const [record, setRecord] = useState<ImportRecord | null>(null)
   const recordRef = useRef<ImportRecord | null>(null)
+  const outlined = useRef<PdfBook | null>(null)
   const commit = (next: ImportRecord) => {
     recordRef.current = next
     setRecord(next)
     saveRecord(contentId, next)
   }
-  const builder = useLessonBuilder({ client, open, recordRef, commit, onSourceSuggestion, onLessonBuilt })
+  const builder = useLessonBuilder({ client, recordRef, commit, onSourceSuggestion, onLessonBuilt })
 
   const pick = (chosen: File | undefined, from: HTMLElement) => {
     if (!chosen) return
@@ -61,6 +62,7 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
       return
     }
     keepFocusInDialog(from)
+    builder.reset()
     setBook(null)
     setState({ step: 'reading' })
     setFile(chosen)
@@ -68,7 +70,8 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
 
   // Closing (open=false) cancels any read or AI call still running: results are dropped
   useEffect(() => {
-    if (!open || !file) return
+    // A book already read stays: closing and reopening must not disturb a build in progress
+    if (!open || !file || book) return
     let cancelled = false
     readPdf(file).then(
       (read) => {
@@ -84,27 +87,32 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
     return () => {
       cancelled = true
     }
-  }, [open, file])
+  }, [open, file]) // eslint-disable-line react-hooks/exhaustive-deps -- book is only checked, never a trigger
 
   useEffect(() => {
-    if (!open || !book) return
+    if (!open || !book || outlined.current === book) return
     let cancelled = false
     const cleaned = cleanPages(book.pages)
     const share = textlessShare(cleaned)
     const warning = share >= 0.2 ? text.pdfImport.someTextless(Math.round(share * book.pages.length)) : undefined
     const fingerprint = fingerprintOf(file!, book.pages.length)
     const saved = loadRecord(contentId)
-    if (saved?.fingerprint === fingerprint) {
-      commit(saved)
-      setState({ step: 'outline', book, warning, draft: saved.outline })
-      return
-    }
-    callCourseOutline(client, buildDigest(book, cleaned), book.pages.length).then(
-      (outline) => {
+    const found: Promise<ImportRecord> =
+      saved?.fingerprint === fingerprint
+        ? Promise.resolve(saved)
+        : callCourseOutline(client, buildDigest(book, cleaned), book.pages.length).then((outline) => ({
+            fingerprint,
+            outline: toDraft(outline, book.pages.length),
+            built: {},
+            chapters: {},
+            review: [],
+          }))
+    found.then(
+      (record) => {
         if (cancelled) return
-        const draft = toDraft(outline, book.pages.length)
-        commit({ fingerprint, outline: draft, built: {}, chapters: {}, review: [] })
-        setState({ step: 'outline', book, warning, draft })
+        outlined.current = book
+        commit(record)
+        setState({ step: 'outline', book, warning, draft: record.outline })
       },
       (error) => {
         if (cancelled) return
@@ -244,6 +252,8 @@ function OutlineEditor({ draft, edit, built }: { draft: DraftOutline; edit: (cha
           )}
           {chapter.lessons.map((lesson, li) => {
             const name = lesson.title || text.pdfImport.lessonFallback(li + 1)
+            const done = lesson.key in built
+            const afterBuilt = li > 0 && chapter.lessons[li - 1]!.key in built
             return (
               <div
                 key={lesson.key}
@@ -257,6 +267,7 @@ function OutlineEditor({ draft, edit, built }: { draft: DraftOutline; edit: (cha
                 <input
                   aria-label={`${text.pdfImport.lessonName}, ${name}`}
                   value={lesson.title}
+                  disabled={done}
                   onChange={(event) => edit((d) => renameLesson(d, lesson.key, event.target.value))}
                   className={`${inputClasses} w-full`}
                 />
@@ -264,12 +275,14 @@ function OutlineEditor({ draft, edit, built }: { draft: DraftOutline; edit: (cha
                   <PageInput
                     label={text.pdfImport.fromPage(name)}
                     value={lesson.from}
+                    disabled={done}
                     onCommit={(n) => edit((d) => setRange(d, lesson.key, n, lesson.to))}
                   />
                   <span aria-hidden="true">–</span>
                   <PageInput
                     label={text.pdfImport.toPage(name)}
                     value={lesson.to}
+                    disabled={done}
                     onCommit={(n) => edit((d) => setRange(d, lesson.key, lesson.from, n))}
                   />
                 </div>
@@ -279,6 +292,7 @@ function OutlineEditor({ draft, edit, built }: { draft: DraftOutline; edit: (cha
                       variant="secondary"
                       aria-label={`${text.pdfImport.merge}, ${name}`}
                       title={text.pdfImport.merge}
+                      disabled={done || afterBuilt}
                       className="px-3! py-1.5! text-sm!"
                       onClick={() => edit((d) => mergeWithPrevious(d, lesson.key))}
                     >
@@ -287,6 +301,7 @@ function OutlineEditor({ draft, edit, built }: { draft: DraftOutline; edit: (cha
                   )}
                   <Button
                     variant="danger-quiet"
+                    disabled={done}
                     aria-label={`${text.pdfImport.remove}, ${name}`}
                     className="px-3! py-1.5! text-sm!"
                     onClick={() => edit((d) => removeLesson(d, lesson.key))}
@@ -319,7 +334,7 @@ function OutlineEditor({ draft, edit, built }: { draft: DraftOutline; edit: (cha
 }
 
 /** Keeps what is being typed as text; the range is clamped and swapped only on blur or Enter. */
-function PageInput({ label, value, onCommit }: { label: string; value: number; onCommit: (n: number) => void }) {
+function PageInput({ label, value, disabled, onCommit }: { label: string; value: number; disabled: boolean; onCommit: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   const commit = () => {
     if (draft !== null && draft.trim() !== '' && Number.isFinite(Number(draft))) onCommit(Number(draft))
@@ -329,6 +344,7 @@ function PageInput({ label, value, onCommit }: { label: string; value: number; o
     <input
       type="number"
       aria-label={label}
+      disabled={disabled}
       value={draft ?? String(value)}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}

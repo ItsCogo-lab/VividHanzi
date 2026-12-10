@@ -199,6 +199,8 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
   const [importing, setImporting] = useState(false)
+  // Mounted from the first open on and then kept, so a build goes on while the dialog is closed
+  const [importUsed, setImportUsed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const publishedIds = publishedLessonIds(published)
   // Validation needs the dictionary items the draft uses
@@ -291,7 +293,10 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const actions = (
     <>
       {(row.status === 'draft' || row.status === 'changes_requested') && (
-        <Button variant="secondary" onClick={() => setImporting(true)}>
+        <Button variant="secondary" onClick={() => {
+            setImporting(true)
+            setImportUsed(true)
+          }}>
           {text.pdfImport.open}
         </Button>
       )}
@@ -397,14 +402,16 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       check={check}
       preview={preview}
     >
-      {importing && <PdfImportDialog
+      {importUsed && (
+        <PdfImportDialog
           client={client}
           contentId={row.id}
-          open
+          open={importing}
           onClose={() => setImporting(false)}
           onSourceSuggestion={suggestSource}
           onLessonBuilt={saveImportedLesson}
-        />}
+        />
+      )}
       {selection.type === 'course' && (
         <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
           {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}

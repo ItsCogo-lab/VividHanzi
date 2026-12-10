@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { primaryButtons } from '../../../test/primaryButtons.ts'
@@ -244,6 +244,53 @@ describe('PdfImportDialog', () => {
     expect(await screen.findByText('Không lưu được khoá học. Đóng hộp này và tải lại trang trước khi dựng tiếp.')).toBeInTheDocument()
     expect(callCourseLesson).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('Đã dựng')).not.toBeInTheDocument()
+  })
+
+  it('keeps building through a close and reopen without asking the AI twice', async () => {
+    const user = userEvent.setup()
+    let finish!: (reply: ReturnType<typeof lessonReply>) => void
+    callCourseLesson.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    const view = renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    await waitFor(() => expect(callCourseLesson).toHaveBeenCalledTimes(1))
+    view.rerender(dialog(false))
+    view.rerender(dialog(true))
+    expect(await screen.findByText('Đang dựng bài 1/2: Bài một')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Dựng/ })).toBeDisabled()
+    expect(callCourseLesson).toHaveBeenCalledTimes(1)
+    finish(lessonReply('Bài một'))
+    expect(await screen.findByText('Đã dựng 2 bài.')).toBeInTheDocument()
+    expect(callCourseLesson).toHaveBeenCalledTimes(2)
+    expect(course.chapters[0]!.lessons.map((l) => l.title.vi)).toEqual(['Bài một', 'Bài hai'])
+  })
+
+  it('stops after the lesson in hand when Dừng is pressed', async () => {
+    const user = userEvent.setup()
+    let finish!: (reply: ReturnType<typeof lessonReply>) => void
+    callCourseLesson.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    await user.click(await screen.findByRole('button', { name: 'Dừng' }))
+    finish(lessonReply('Bài một'))
+    expect(await screen.findByText('Đã dựng 1 bài.')).toBeInTheDocument()
+    expect(callCourseLesson).toHaveBeenCalledTimes(1)
+    expect(course.chapters[0]!.lessons).toHaveLength(1)
+  })
+
+  it('locks the controls of a built lesson', async () => {
+    const user = userEvent.setup()
+    callCourseLesson.mockResolvedValueOnce(lessonReply('Bài một')).mockRejectedValueOnce(new AiFillError('daily_limit'))
+    renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    await screen.findByText('Đã hết lượt AI hôm nay.')
+    for (const name of ['Từ trang, Bài một', 'Đến trang, Bài một', 'Tên bài, Bài một']) expect(screen.getByLabelText(name)).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Xoá, Bài một' })).toBeDisabled()
+    // An unbuilt lesson cannot be merged into a built one
+    expect(screen.getByRole('button', { name: 'Gộp với bài trên, Bài hai' })).toBeDisabled()
+    expect(screen.getByLabelText('Từ trang, Bài hai')).toBeEnabled()
   })
 
   it('suggests the source from the PDF metadata once', async () => {
