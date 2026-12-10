@@ -3,6 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isInstallPromptDismissed } from '../install.ts'
+import { markLessonDone, saveCourseProgress } from '../../courses/progress.ts'
+import { CourseProgressProvider } from '../../courses/CourseProgressProvider.tsx'
+import { createEmptyProgress, recordAnswer } from '../../progress/progress.ts'
+import { ProgressProvider } from '../../progress/ProgressProvider.tsx'
+import { saveProgress } from '../../progress/storage.ts'
+import { memoryStorage } from '../../../test/memoryStorage.ts'
 import { listenForInstallPrompt } from '../nativeInstallPrompt.ts'
 import { InstallBanner } from './InstallBanner.tsx'
 
@@ -18,10 +24,20 @@ function fireInstallPrompt(outcome: 'accepted' | 'dismissed') {
   return event
 }
 
-function renderBanner(path = '/') {
+type Seed = 'none' | 'answer' | 'lesson'
+
+/** Renders with progress stored as `seed`: by default the learner has finished something. */
+function renderBanner(path = '/', seed: Seed = 'answer') {
+  const storage = memoryStorage()
+  if (seed === 'answer') saveProgress(recordAnswer(createEmptyProgress(), 'char:你', true, new Date()), storage)
+  if (seed === 'lesson') saveCourseProgress(markLessonDone({}, 'c', 'l1', 90, new Date()), storage)
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <InstallBanner />
+      <ProgressProvider storage={storage}>
+        <CourseProgressProvider storage={storage}>
+          <InstallBanner />
+        </CourseProgressProvider>
+      </ProgressProvider>
     </MemoryRouter>,
   )
 }
@@ -72,6 +88,24 @@ describe('InstallBanner', () => {
 
   it("doesn't cover the buttons during a session", () => {
     renderBanner('/study/practice?set=hsk-1&mode=learn')
+    fireInstallPrompt('accepted')
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+
+  it("doesn't show before the learner has finished anything", () => {
+    renderBanner('/', 'none')
+    fireInstallPrompt('accepted')
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+
+  it('shows after a finished lesson, even with no practice answers', () => {
+    renderBanner('/', 'lesson')
+    fireInstallPrompt('accepted')
+    expect(screen.getByRole('complementary')).toBeInTheDocument()
+  })
+
+  it("doesn't cover a lesson page", () => {
+    renderBanner('/courses/x/lessons/y')
     fireInstallPrompt('accepted')
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
   })
