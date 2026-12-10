@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFakeSupabase, type FakeSupabaseOptions } from '../test/fakeSupabase.ts'
 import { text } from '../text.ts'
@@ -37,7 +38,7 @@ describe('DeleteContentDialog', () => {
     const { input } = setup()
     expect(confirm()).toBeDisabled()
     expect(confirm()).toHaveAttribute('data-variant', 'danger')
-    expect(screen.getByRole('button', { name: 'Huỷ' })).toHaveAttribute('data-variant', 'secondary')
+    expect(screen.getByRole('button', { name: text.deleteContent.cancel })).toHaveAttribute('data-variant', 'secondary')
     await user.type(input, 'KHOA-THU')
     expect(confirm()).toBeDisabled()
     await user.clear(input)
@@ -70,5 +71,25 @@ describe('DeleteContentDialog', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(text.deleteContent.conflict)
     expect(onDeleted).not.toHaveBeenCalled()
     expect(localStorage.getItem('vividhanzi-admin:pdf-import:c1:f.pdf:1:1')).toBe('{}')
+  })
+
+  it('starts locked and empty again after being closed', async () => {
+    const user = userEvent.setup()
+    function Host() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>reopen</button>
+          <DeleteContentDialog client={createFakeSupabase({})} row={row} open={open} onClose={() => setOpen(false)} onDeleted={() => {}} />
+        </>
+      )
+    }
+    render(<Host />)
+    await user.type(screen.getByLabelText(text.deleteContent.typeSlug('khoa-thu')), 'khoa-thu')
+    expect(confirm()).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: text.deleteContent.cancel }))
+    await user.click(screen.getByRole('button', { name: 'reopen' }))
+    expect(screen.getByLabelText(text.deleteContent.typeSlug('khoa-thu'))).toHaveValue('')
+    expect(confirm()).toBeDisabled()
   })
 })

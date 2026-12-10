@@ -94,6 +94,7 @@ export const text = {
     warning: (slug: string) => `Xoá hẳn "${slug}" và mọi bản nháp của nó. Không hoàn tác được.`,
     typeSlug: (slug: string) => `Gõ ${slug} để xác nhận`,
     confirm: 'Xoá',
+    cancel: 'Huỷ',
     failed: 'Không xoá được.',
     conflict: 'Có người vừa sửa nội dung này. Tải lại trang rồi thử lại.',
   },

@@ -26,6 +26,13 @@ export function DeleteContentDialog({
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
+  // A destructive confirmation never comes back pre-filled
+  const close = () => {
+    setTyped('')
+    setFailure(null)
+    onClose()
+  }
+
   const remove = async () => {
     setBusy(true)
     setFailure(null)
@@ -40,7 +47,7 @@ export function DeleteContentDialog({
   }
 
   return (
-    <Dialog title={text.deleteContent.title} open={open} onClose={onClose}>
+    <Dialog title={text.deleteContent.title} open={open} onClose={close}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -65,8 +72,8 @@ export function DeleteContentDialog({
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <Button variant="secondary" onClick={onClose}>
-            Huỷ
+          <Button variant="secondary" onClick={close}>
+            {text.deleteContent.cancel}
           </Button>
           <Button type="submit" variant="danger" disabled={busy || typed !== row.slug}>
             {text.deleteContent.confirm}
