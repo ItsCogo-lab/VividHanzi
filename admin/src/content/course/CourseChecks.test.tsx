@@ -58,6 +58,19 @@ describe('CourseChecks', () => {
     expect(p.onToggleSeen).toHaveBeenCalledWith(reviews[3])
   })
 
+  it('moves the focus to the next item after one is ticked with the keyboard', async () => {
+    const user = userEvent.setup()
+    const reviews: ReviewItem[] = ['a', 'b'].map((detail) => ({ lessonId: 'l1', kind: 'missing_word', detail }))
+    const statuses = new Map<string, LessonStatus>([['l1', { errors: 0, reviews, state: 'review' }]])
+    render(<CourseChecks {...props({ statuses })} />)
+    const [first, second] = screen.getAllByRole('checkbox')
+    first!.focus()
+    await user.keyboard(' ')
+    expect(second).toHaveFocus()
+    await user.keyboard(' ')
+    expect(first).toHaveFocus()
+  })
+
   it('shows the valid line when nothing is left', () => {
     render(<CourseChecks {...props()} />)
     expect(screen.getByText(text.topicSet.valid)).toBeInTheDocument()

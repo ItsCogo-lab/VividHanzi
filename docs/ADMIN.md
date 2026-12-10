@@ -132,8 +132,8 @@ by one and added to the course; save and submit as usual.
   can use the whole budget and return no answer.
 - After two failed lessons in a row the build stops, so no more calls are
   charged. Fix the provider and click "Dựng" again.
-- To resume an interrupted import, open the same file again (it is matched by a
-  fingerprint of the file).
+- To resume an interrupted import, open the same file again (it is matched by its
+  name, size and page count).
 - Items that need a look, and the "đã xem" marks you make on them, are kept in
   this browser (localStorage), not in the course. They show in the course
   overview and in the check column; a lesson is "ready" once it has no errors

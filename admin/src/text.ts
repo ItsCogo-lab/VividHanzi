@@ -156,6 +156,7 @@ export const text = {
       },
     },
     more: 'Thêm thao tác',
+    savedAt: (time: string) => `Đã lưu lúc ${time}`,
     progress: (ready: number, lessons: number) => `${ready}/${lessons} bài sẵn sàng`,
     statusLabel: { error: 'Còn lỗi', review: 'Cần xem', ready: 'Sẵn sàng' },
     previewPickLesson: 'Chọn một bài để xem trước.',

@@ -93,7 +93,7 @@ export function CourseOverview({ course, source, statuses, infoForm, onOpenLesso
                 variant="secondary"
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
-                className={filter === value ? 'border-accent-strong' : ''}
+                className={filter === value ? 'border-accent! bg-accent-soft!' : ''}
               >
                 {label}
               </Button>
@@ -126,7 +126,7 @@ export function CourseOverview({ course, source, statuses, infoForm, onOpenLesso
                       className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 text-left hover:bg-paper"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{text.course.lessonItem(number, name)}</span>
+                        <span className="block truncate font-medium">{text.course.lessonItem(number, name)}</span>
                         <span className="block truncate text-sm text-ink-muted">
                           {t.counts(
                             lesson.words.length,

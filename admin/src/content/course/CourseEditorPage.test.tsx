@@ -23,6 +23,25 @@ vi.mock('./pdfImport/PdfImportDialog.tsx', () => ({
       <button onClick={() => props.onSourceSuggestion('Sách A')}>suggest</button>
       <button onClick={() => props.onBuildingChange?.(true)}>start building</button>
       <button onClick={() => props.onBuildingChange?.(false)}>stop building</button>
+      <button
+        onClick={() => {
+          // The builder commits its record after onLessonBuilt returns, then reports that it stopped
+          localStorage.setItem(
+            'vividhanzi-admin:pdf-import:c1:f.pdf:1:1',
+            JSON.stringify({
+              fingerprint: 'f.pdf:1:1',
+              outline: { chapters: [], skipped: [], pageCount: 1 },
+              built: {},
+              chapters: {},
+              review: [{ lessonId: 'l1', kind: 'missing_word', detail: 'xyz' }],
+              seen: [],
+            }),
+          )
+          props.onBuildingChange?.(false)
+        }}
+      >
+        finish with review
+      </button>
     </div>
   ),
 }))
@@ -422,6 +441,25 @@ describe('CourseEditorPage PDF import', () => {
 
 describe('CourseEditorPage review items', () => {
   afterEach(() => localStorage.clear())
+
+  it('shows review items when the build stops, not one lesson late', async () => {
+    const user = userEvent.setup()
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), words: ['word:我'] }] }] }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
+    expect(screen.queryByText(/^1 cần xem$/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'finish with review' }))
+    expect(await screen.findByText(/^1 cần xem$/)).toBeInTheDocument()
+  })
+
+  it('shows when the draft was last saved, and updates it after saving', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    const at = (iso: string) => text.course.savedAt(new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso)))
+    expect(await screen.findByText(at(LOADED_AT))).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    expect(await screen.findByText(at(SAVED_AT))).toBeInTheDocument()
+  })
 
   it('turns a lesson ready once its last review item is marked seen', async () => {
     const user = userEvent.setup()

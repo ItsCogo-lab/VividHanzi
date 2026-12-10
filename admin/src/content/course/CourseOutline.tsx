@@ -21,7 +21,7 @@ const small = 'px-2 py-1 text-sm'
 // Compact square buttons for the row tools, so the names keep their room
 const tool = 'h-7 w-7 px-0! py-0! text-sm'
 // Hidden until the row is hovered or holds the focus: always there for the keyboard
-const rowTools = 'flex shrink-0 gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+const rowTools = 'flex shrink-0 gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
 
 const itemClasses = (on: boolean) =>
   `min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left break-words ${on ? 'bg-accent-soft font-medium text-accent-strong' : 'hover:bg-paper'}`

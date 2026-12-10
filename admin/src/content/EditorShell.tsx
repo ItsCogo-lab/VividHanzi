@@ -9,6 +9,8 @@ type EditorShellProps = {
   title: string
   status: ContentStatus
   slug: string
+  /** Small line under the title, such as when it was last saved. */
+  subtitle?: string
   /** Save, submit, review and back: the right side of the sticky header. */
   actions: ReactNode
   /** Save notices, conflicts, errors and review notes, under the header. */
@@ -22,14 +24,17 @@ type EditorShellProps = {
 }
 
 /** The frame every content editor shares (spec 2026-12-09-admin-ui-design §5). */
-export function EditorShell({ title, status, slug, actions, messages, outline, outlineLabel, check, preview, children }: EditorShellProps) {
+export function EditorShell({ title, status, slug, subtitle, actions, messages, outline, outlineLabel, check, preview, children }: EditorShellProps) {
   const [side, setSide] = useState('check')
   return (
     <div className="@container flex flex-col gap-4">
       {/* React 19 hoists this into <head>, like PageHeader does for other pages */}
       <title>{`${title} · ${t('app.name')}`}</title>
       <header className="sticky top-0 z-10 -mx-8 -mt-8 flex flex-wrap items-center gap-3 border-b border-line bg-paper px-8 py-4">
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <div>
+          <h1 className="text-2xl font-semibold">{title}</h1>
+          {subtitle && <p className="text-sm text-ink-muted">{subtitle}</p>}
+        </div>
         <StatusBadge status={status} />
         <span className="font-mono text-sm text-ink-muted">{slug}</span>
         <div className="ml-auto flex flex-wrap items-center gap-3">{actions}</div>

@@ -428,6 +428,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   return (
     <EditorShell
       title={contentTitle(row.kind, content)}
+      subtitle={text.course.savedAt(new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(row.updatedAt)))}
       status={row.status}
       slug={row.slug}
       actions={actions}
@@ -455,7 +456,10 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
           onClose={() => setImporting(false)}
           onSourceSuggestion={suggestSource}
           onLessonBuilt={saveImportedLesson}
-          onBuildingChange={setBuilding}
+          onBuildingChange={(b) => {
+            setBuilding(b)
+            if (!b) refreshReviews()
+          }}
         />
       )}
       {selection.type === 'course' && (

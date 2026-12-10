@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { CourseContent, CourseIssue } from '../../../../src/features/content/course.ts'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import { text } from '../../text.ts'
@@ -32,6 +32,9 @@ export function CourseChecks({
   onPick: (selection: CourseSelection) => void
 }) {
   const [all, setAll] = useState(false)
+  // Ticking an item unmounts its checkbox: hand the focus to a neighbour so a keyboard user keeps their place
+  const focusKey = useRef<string | null>(null)
+  const [, rerender] = useState(0)
   const name = (vi: string) => vi || text.course.untitled
   const known = new Set([...course.chapters.map((c) => c.id), ...course.chapters.flatMap((c) => c.lessons.map((l) => l.id))])
   // An error pointing at something no longer in the course still counts, so it goes with the course's own
@@ -83,7 +86,24 @@ export function CourseChecks({
             {shown.map(({ item, label }) => (
               <li key={reviewKey(item)}>
                 <label className="flex items-start gap-2">
-                  <input type="checkbox" checked={false} onChange={() => onToggleSeen(item)} className="mt-1" />
+                  <input
+                    type="checkbox"
+                    checked={false}
+                    ref={(el) => {
+                      if (el && focusKey.current === reviewKey(item)) {
+                        focusKey.current = null
+                        el.focus()
+                      }
+                    }}
+                    onChange={() => {
+                      const at = shown.findIndex((s) => s.item === item)
+                      const next = shown[at + 1] ?? shown[at - 1]
+                      focusKey.current = next ? reviewKey(next.item) : null
+                      rerender((n) => n + 1)
+                      onToggleSeen(item)
+                    }}
+                    className="mt-1"
+                  />
                   <span>{`${label} · ${t.reviewKind[item.kind](item.detail)}`}</span>
                 </label>
               </li>
