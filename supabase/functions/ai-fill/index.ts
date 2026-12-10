@@ -1,8 +1,9 @@
 // Supabase Edge Function (Deno). Fills Vietnamese meanings through an
 // OpenAI-compatible provider chosen by an admin. Keys live in function secrets.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { isAllowedKeySecret, parseAiFillRequest, type AiFillItem } from './request.ts'
-import { buildChatRequest, parseChatReply, splitForProvider } from './provider.ts'
+import { isAllowedKeySecret, parseAiFillRequest } from './request.ts'
+import { buildChatRequest, parseChatReply, splitForProvider, type ChatRequest } from './provider.ts'
+import { buildOutlineRequest, parseCourseOutlineRequest, parseOutlineReply } from './courseImport.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -36,7 +37,8 @@ Deno.serve(async (request: Request) => {
   } catch {
     // leave null: rejected as bad_request below
   }
-  const parsed = parseAiFillRequest(body)
+  const isOutline = (body as { kind?: unknown } | null)?.kind === 'course_outline'
+  const parsed = isOutline ? parseCourseOutlineRequest(body) : parseAiFillRequest(body)
   if (!parsed.ok) return respond(parsed.status, { error: parsed.error })
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
@@ -68,36 +70,59 @@ Deno.serve(async (request: Request) => {
   const key = isAllowedKeySecret(provider.key_secret) ? Deno.env.get(provider.key_secret) : undefined
   if (!key) return refundAndRespond(500, 'missing_key')
 
-  type Outcome = { items: { id: string; vi: string }[] } | { failure: 'http' | 'fetch' | 'timeout' | 'unparseable'; status?: number }
-  const callProvider = async (batch: AiFillItem[], jsonMode: boolean): Promise<Outcome> => {
+  type Outcome<T> = { result: T } | { failure: 'http' | 'fetch' | 'timeout' | 'unparseable'; status?: number }
+  const callProvider = async <T>(build: (jsonMode: boolean) => ChatRequest, parse: (reply: unknown) => T | null, jsonMode: boolean): Promise<Outcome<T>> => {
     try {
       const res = await fetch(`${String(provider.base_url).replace(/\/$/, '')}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: JSON.stringify(buildChatRequest(parsed.kind, batch, provider.model, { jsonMode })),
+        body: JSON.stringify(build(jsonMode)),
         signal: AbortSignal.timeout(60000),
       })
       if (!res.ok) return { failure: 'http', status: res.status }
-      const items = parseChatReply(await res.json(), new Set(batch.map((i) => i.id)))
-      return items && items.length > 0 ? { items } : { failure: 'unparseable' }
+      const result = parse(await res.json())
+      return result ? { result } : { failure: 'unparseable' }
     } catch (e) {
       return { failure: (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'fetch' }
     }
   }
-
-  const collected: { id: string; vi: string }[] = []
-  let firstFailure: Extract<Outcome, { failure: string }> | null = null
-  for (const batch of splitForProvider(parsed.items)) {
-    let outcome = await callProvider(batch, true)
+  const callWithRetry = async <T>(build: (jsonMode: boolean) => ChatRequest, parse: (reply: unknown) => T | null) => {
+    const outcome = await callProvider(build, parse, true)
     if ('failure' in outcome && outcome.failure === 'http' && outcome.status === 400) {
-      outcome = await callProvider(batch, false) // some providers reject response_format
+      return callProvider(build, parse, false) // some providers reject response_format
     }
-    if ('items' in outcome) collected.push(...outcome.items)
+    return outcome
+  }
+  // A timeout or an unusable reply may still have been billed, so it keeps the charge.
+  const failWith = (failure: Extract<Outcome<unknown>, { failure: string }> | null) => {
+    const charged = failure?.failure === 'timeout' || failure?.failure === 'unparseable'
+    return charged ? respond(502, { error: 'provider_error' }) : refundAndRespond(502, 'provider_error')
+  }
+
+  if (parsed.kind === 'course_outline') {
+    const { digest, pageCount } = parsed
+    const outcome = await callWithRetry(
+      (jsonMode) => buildOutlineRequest(digest, pageCount, provider.model, { jsonMode }),
+      (reply) => parseOutlineReply(reply, pageCount),
+    )
+    return 'result' in outcome ? respond(200, { outline: outcome.result }) : failWith(outcome)
+  }
+
+  const { kind, items } = parsed
+  const collected: { id: string; vi: string }[] = []
+  let firstFailure: Extract<Outcome<unknown>, { failure: string }> | null = null
+  for (const batch of splitForProvider(items)) {
+    const askedIds = new Set(batch.map((i) => i.id))
+    const outcome = await callWithRetry(
+      (jsonMode) => buildChatRequest(kind, batch, provider.model, { jsonMode }),
+      (reply) => {
+        const items = parseChatReply(reply, askedIds)
+        return items && items.length > 0 ? items : null
+      },
+    )
+    if ('result' in outcome) collected.push(...outcome.result)
     else firstFailure ??= outcome
   }
   if (collected.length > 0) return respond(200, { items: collected })
-
-  // No batch gave anything: a timeout or an unusable reply may still have been billed, so it keeps the charge.
-  const charged = firstFailure?.failure === 'timeout' || firstFailure?.failure === 'unparseable'
-  return charged ? respond(502, { error: 'provider_error' }) : refundAndRespond(502, 'provider_error')
+  return failWith(firstFailure)
 })
