@@ -29,6 +29,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText(/Start a course, or pick an HSK level/)).toBeInTheDocument()
     expect(getStat('Due for review')).toBe('0')
     expect(getStat('Day streak')).toBe('0')
+    expect(screen.queryByText(/^\d+ days?$/)).not.toBeInTheDocument()
     expect(getStat('Studied')).toBe(`0 of ${hskWordItems.length}`)
     expect(screen.getByRole('link', { name: 'Start session' })).toHaveAttribute('href', '/study/practice')
   })
@@ -44,6 +45,7 @@ describe('DashboardPage', () => {
     expect(getStat('Due for review')).toBe('1')
     expect(getStat('Studied')).toMatch(/^2 of/)
     expect(getStat('Day streak')).toBe('1')
+    expect(screen.getByText('1 day')).toBeInTheDocument() // the chip beside the title, course or not
     // Characters are learned through words: 朋友 and 谢谢 give 朋, 友 and 谢
     expect(screen.getByRole('progressbar', { name: /^Characters: 3 of \d+ studied/ })).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: /^Words: 2 of 1196 studied/ })).toBeInTheDocument()

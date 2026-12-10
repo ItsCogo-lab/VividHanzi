@@ -23,11 +23,12 @@ export function InstallBanner() {
   const { progress: courses } = useCourseProgress()
 
   const finishedSomething =
-    Object.keys(progress.items).length > 0 || Object.values(courses).some((c) => Object.keys(c.lessons).length > 0)
+    // Answers make the day's activity; an item added from the word page does not
+    Object.keys(progress.activity).length > 0 || Object.values(courses).some((c) => Object.keys(c.lessons).length > 0)
   const hidden =
     !finishedSomething ||
     pathname.startsWith('/study/practice') ||
-    /^\/courses\/[^/]+\/lessons\//.test(pathname) ||
+    /^\/courses\/[^/]+\/(lessons\/|placement)/.test(pathname) ||
     pathname === '/settings'
   if (!mode || dismissed || hidden) return null
 

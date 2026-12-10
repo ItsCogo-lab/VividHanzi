@@ -74,8 +74,10 @@ function CourseView({ slug, course }: { slug: string; course: Parameters<typeof 
         )}
       </header>
       <div className="flex flex-col gap-4">
-        {course.chapters.map((chapter) => {
+        {course.chapters.map((chapter, chapterIndex) => {
           const groups = groupParts(chapter)
+          // Lessons are numbered across the whole course, as in the book
+          const before = course.chapters.slice(0, chapterIndex).reduce((n, c) => n + groupParts(c).length, 0)
           const isCurrentChapter = groups.some((g) => g.parts.some((p) => p.id === next?.id))
           return (
             <section key={chapter.id} aria-labelledby={`chapter-${chapter.id}`} className="rounded-2xl border border-line bg-surface p-4 sm:p-6">
@@ -107,7 +109,7 @@ function CourseView({ slug, course }: { slug: string; course: Parameters<typeof 
                   const label = isCurrent ? [...first.title.vi].find((ch) => /\p{Script=Han}/u.test(ch)) : undefined
                   const partIndex = isCurrent ? group.parts.findIndex((p) => p.id === next?.id) : -1
                   const inner =
-                    status === 'done' ? <CheckIcon /> : status === 'locked' ? <LockIcon /> : <span className="text-2xl font-bold">{label ?? groups.indexOf(group) + 1}</span>
+                    status === 'done' ? <CheckIcon /> : status === 'locked' ? <LockIcon /> : <span className="text-2xl font-bold">{label ?? before + groups.indexOf(group) + 1}</span>
                   return (
                     <li key={group.id} className="flex w-full max-w-sm flex-col items-center gap-2">
                       {isCurrent && next && (
