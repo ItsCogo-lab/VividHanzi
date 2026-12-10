@@ -173,6 +173,15 @@ export async function listStaffNames(client: SupabaseClient): Promise<Map<string
   }
 }
 
+export async function deleteContent(client: SupabaseClient, row: Pick<ContentRow, 'id' | 'updatedAt'>): Promise<void> {
+  try {
+    const { error } = await client.rpc('delete_content', { p_id: row.id, p_expected_updated_at: row.updatedAt })
+    if (error) throw error
+  } catch (error) {
+    throw toAdminApiError(error)
+  }
+}
+
 export function createContent(
   client: SupabaseClient,
   kind: ContentKind,

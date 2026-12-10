@@ -54,6 +54,17 @@ export function listRecords(contentId: string): ImportRecord[] {
   }
 }
 
+/** Forgets every file imported into this course (it was deleted). */
+export function removeRecords(contentId: string): void {
+  try {
+    const prefix = prefixOf(contentId)
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k): k is string => k?.startsWith(prefix) ?? false)
+    keys.forEach((k) => localStorage.removeItem(k))
+  } catch {
+    // Blocked storage: nothing to forget.
+  }
+}
+
 export function saveRecord(contentId: string, record: ImportRecord): void {
   try {
     localStorage.setItem(prefixOf(contentId) + record.fingerprint, JSON.stringify(record))

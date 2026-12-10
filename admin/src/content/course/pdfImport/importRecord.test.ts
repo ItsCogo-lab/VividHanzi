@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CourseContent, LessonContent } from '../../../../../src/features/content/course.ts'
-import { appendImported, fingerprintOf, listRecords, loadRecord, reviewKey, saveRecord, type ImportRecord } from './importRecord.ts'
+import { appendImported, fingerprintOf, listRecords, loadRecord, removeRecords, reviewKey, saveRecord, type ImportRecord } from './importRecord.ts'
 
 const record = (): ImportRecord => ({
   fingerprint: fingerprintOf({ name: 'a.pdf', size: 10 }, 5),
@@ -113,5 +113,16 @@ describe('appendImported keeps the book order', () => {
     }
     expect(c.chapters.map((x) => x.title.vi)).toEqual(['Old', 'A', 'B'])
     expect(c.chapters[1]!.lessons.map((l) => l.id)).toEqual(['L-a1', 'L-a2'])
+  })
+})
+
+describe('removeRecords', () => {
+  it('removes the records of one content only', () => {
+    saveRecord('c1', record())
+    saveRecord('c2', record())
+    removeRecords('c1')
+    expect(listRecords('c1')).toEqual([])
+    expect(listRecords('c2')).toHaveLength(1)
+    localStorage.clear()
   })
 })

@@ -88,6 +88,15 @@ export const text = {
     failedHint: 'Nếu một bài lỗi nhiều lần, thử chia nhỏ khoảng trang của bài đó.',
     progress: 'Tiến độ dựng bài',
   },
+  deleteContent: {
+    menuItem: 'Xoá bản nháp',
+    title: 'Xoá bản nháp',
+    warning: (slug: string) => `Xoá hẳn "${slug}" và mọi bản nháp của nó. Không hoàn tác được.`,
+    typeSlug: (slug: string) => `Gõ ${slug} để xác nhận`,
+    confirm: 'Xoá',
+    failed: 'Không xoá được.',
+    conflict: 'Có người vừa sửa nội dung này. Tải lại trang rồi thử lại.',
+  },
   course: {
     level: (level: number) => `HSK ${level}`,
     wordCount: (count: number) => `${count} từ`,
