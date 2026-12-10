@@ -12,7 +12,7 @@ export type AiFillResult = { id: string; vi: string }
 const isBlank = (text: string | undefined) => text === undefined || text.trim() === ''
 const textOf = (sentence: ReadingContentSentence) => sentence.words.map((word) => word.text).join('')
 
-function sentenceKeys(content: ReadingContent): SentenceKey[] {
+export function sentenceKeys(content: ReadingContent): SentenceKey[] {
   const keys: SentenceKey[] = ['title']
   content.paragraphs.forEach((paragraph, p) => {
     if (paragraph.speaker) keys.push(`p${p}-speaker`)

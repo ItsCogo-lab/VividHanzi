@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest'
+import { buildGrammarNoteRequest, buildPinyinRequest, parseGrammarNoteReply, parseGrammarNoteRequest, parsePinyinReply, parsePinyinRequest } from './reviewFixes'
+
+const wrap = (content: string) => ({ choices: [{ message: { content } }] })
+const reply = (o: unknown) => wrap(JSON.stringify(o))
+const BAD = { ok: false, status: 400, error: 'bad_request' }
+
+describe('parsePinyinRequest', () => {
+  const item = { id: 'a', zh: '王', context: '王老师好' }
+  it('accepts a valid body', () => {
+    expect(parsePinyinRequest({ kind: 'pinyin', items: [item] })).toEqual({ ok: true, kind: 'pinyin', items: [item] })
+  })
+  it('accepts the limits', () => {
+    const items = Array.from({ length: 50 }, (_, i) => ({ id: `i${i}`, zh: '王', context: '' }))
+    expect(parsePinyinRequest({ items }).ok).toBe(true)
+    expect(parsePinyinRequest({ items: [{ id: 'a'.repeat(100), zh: '王', context: '' }] }).ok).toBe(true)
+    expect(parsePinyinRequest({ items: [{ id: 'a', zh: 'a'.repeat(100), context: 'b'.repeat(300) }] }).ok).toBe(true)
+  })
+  it.each([
+    ['no items', { items: [] }],
+    ['51 items', { items: Array.from({ length: 51 }, (_, i) => ({ id: `i${i}`, zh: '王', context: '' })) }],
+    ['zh 101', { items: [{ ...item, zh: 'a'.repeat(101) }] }],
+    ['empty zh', { items: [{ ...item, zh: ' ' }] }],
+    ['context 301', { items: [{ ...item, context: 'a'.repeat(301) }] }],
+    ['missing context', { items: [{ id: 'a', zh: '王' }] }],
+    ['duplicate id', { items: [item, item] }],
+    ['id 101', { items: [{ ...item, id: 'a'.repeat(101) }] }],
+    ['null', null],
+  ])('rejects %s', (_n, body) => {
+    expect(parsePinyinRequest(body)).toEqual(BAD)
+  })
+})
+
+describe('buildPinyinRequest', () => {
+  it('asks for json with the items, 4000 tokens', () => {
+    const r = buildPinyinRequest([{ id: 'a', zh: '王', context: 'x' }], 'm')
+    expect(r.model).toBe('m')
+    expect(r.max_tokens).toBe(4000)
+    expect(r.response_format).toEqual({ type: 'json_object' })
+    expect(r.messages[0].content).toContain('"pinyin"')
+    expect(r.messages[1].content).toContain('"id":"a"')
+  })
+  it('omits response_format without json mode', () => {
+    expect('response_format' in buildPinyinRequest([], 'm', { jsonMode: false })).toBe(false)
+  })
+})
+
+describe('parsePinyinReply', () => {
+  const asked = new Map([['a', '王'], ['b', '你好'], ['c', '儿']])
+  it('keeps matching syllable counts and drops the rest', () => {
+    const r = reply({ items: [{ id: 'a', pinyin: 'wáng' }, { id: 'b', pinyin: 'nǐ' }, { id: 'zz', pinyin: 'x' }] })
+    expect(parsePinyinReply(r, asked)).toEqual([{ id: 'a', pinyin: 'wáng' }])
+  })
+  it('accepts r for 儿 and a two-syllable word', () => {
+    expect(parsePinyinReply(reply({ items: [{ id: 'c', pinyin: 'r' }, { id: 'b', pinyin: 'nǐ hǎo' }] }), asked)).toEqual([
+      { id: 'c', pinyin: 'r' },
+      { id: 'b', pinyin: 'nǐ hǎo' },
+    ])
+  })
+  it('counts only Han characters of a mixed word', () => {
+    expect(parsePinyinReply(reply({ items: [{ id: 'm', pinyin: 'huò' }] }), new Map([['m', 'A货']]))).toEqual([{ id: 'm', pinyin: 'huò' }])
+  })
+  it('drops non-letter pinyin and duplicates', () => {
+    expect(parsePinyinReply(reply({ items: [{ id: 'a', pinyin: '123' }, { id: 'a', pinyin: 'wàng' }, { id: 'a', pinyin: 'wáng' }] }), asked)).toEqual([{ id: 'a', pinyin: 'wàng' }])
+  })
+  it('accepts json in code fences or prose', () => {
+    const json = JSON.stringify({ items: [{ id: 'a', pinyin: 'wáng' }] })
+    expect(parsePinyinReply(wrap('```json\n' + json + '\n```'), asked)).toHaveLength(1)
+    expect(parsePinyinReply(wrap('Đây: ' + json + ' xong'), asked)).toHaveLength(1)
+  })
+  it.each([
+    ['nothing usable', reply({ items: [{ id: 'a', pinyin: 'a b' }] })],
+    ['no items', reply({})],
+    ['not json', wrap('hello')],
+    ['no content', {}],
+  ])('returns null for %s', (_n, body) => {
+    expect(parsePinyinReply(body, asked)).toBeNull()
+  })
+})
+
+describe('parseGrammarNoteRequest', () => {
+  const ok = { kind: 'grammar_note', point: '把字句', level: 3, examples: [{ zh: '我把书给他', vi: 'Tôi đưa sách cho anh ấy' }] }
+  it('accepts a valid body, null level and no examples', () => {
+    expect(parseGrammarNoteRequest(ok)).toEqual({ ok: true, ...ok })
+    expect(parseGrammarNoteRequest({ point: 'p', level: null, examples: [] }).ok).toBe(true)
+  })
+  it('accepts the limits', () => {
+    const ex = { zh: 'a'.repeat(100), vi: 'b'.repeat(300) }
+    expect(parseGrammarNoteRequest({ point: 'a'.repeat(200), level: 9, examples: Array(6).fill(ex) }).ok).toBe(true)
+    expect(parseGrammarNoteRequest({ point: 'p', level: 1, examples: [] }).ok).toBe(true)
+  })
+  it.each([
+    ['empty point', { ...ok, point: ' ' }],
+    ['point 201', { ...ok, point: 'a'.repeat(201) }],
+    ['level 0', { ...ok, level: 0 }],
+    ['level 10', { ...ok, level: 10 }],
+    ['level 1.5', { ...ok, level: 1.5 }],
+    ['level missing', { point: 'p', examples: [] }],
+    ['7 examples', { ...ok, examples: Array(7).fill(ok.examples[0]) }],
+    ['zh 101', { ...ok, examples: [{ zh: 'a'.repeat(101), vi: 'x' }] }],
+    ['vi 301', { ...ok, examples: [{ zh: 'a', vi: 'x'.repeat(301) }] }],
+    ['examples not array', { ...ok, examples: 'x' }],
+    ['null', null],
+  ])('rejects %s', (_n, body) => {
+    expect(parseGrammarNoteRequest(body)).toEqual(BAD)
+  })
+})
+
+describe('buildGrammarNoteRequest', () => {
+  it('uses 8000 tokens and json mode', () => {
+    const r = buildGrammarNoteRequest({ point: '把字句', level: null, examples: [] }, 'm')
+    expect(r.max_tokens).toBe(8000)
+    expect(r.response_format).toEqual({ type: 'json_object' })
+    expect(r.messages[1].content).toContain('把字句')
+    expect('response_format' in buildGrammarNoteRequest({ point: 'p', level: 1, examples: [] }, 'm', { jsonMode: false })).toBe(false)
+  })
+})
+
+describe('parseGrammarNoteReply', () => {
+  const note = { slug: 'ba-sentence', word: '把', pinyin: 'ba', title: 'Câu chữ 把', pattern: 'S + 把 + O + V', explanation: 'Đưa tân ngữ lên trước.', examples: [{ zh: '我把书给他', vi: 'Tôi đưa sách cho anh ấy' }] }
+  it('accepts a valid note, also in fences or prose', () => {
+    expect(parseGrammarNoteReply(reply(note))).toEqual(note)
+    expect(parseGrammarNoteReply(wrap('```json\n' + JSON.stringify(note) + '\n```'))).toEqual(note)
+    expect(parseGrammarNoteReply(wrap('Đây: ' + JSON.stringify(note)))).toEqual(note)
+  })
+  it('accepts 4 examples and a 60-char slug', () => {
+    expect(parseGrammarNoteReply(reply({ ...note, examples: Array(4).fill(note.examples[0]), slug: 'a'.repeat(60) }))).not.toBeNull()
+  })
+  it.each([
+    ['uppercase slug', { ...note, slug: 'Ba' }],
+    ['slug with space', { ...note, slug: 'ba sentence' }],
+    ['double dash', { ...note, slug: 'ba--x' }],
+    ['slug 61', { ...note, slug: 'a'.repeat(61) }],
+    ['0 examples', { ...note, examples: [] }],
+    ['5 examples', { ...note, examples: Array(5).fill(note.examples[0]) }],
+    ['example missing vi', { ...note, examples: [{ zh: '我' }] }],
+    ['empty word', { ...note, word: ' ' }],
+    ['empty pinyin', { ...note, pinyin: '' }],
+    ['missing title', { ...note, title: undefined }],
+    ['empty pattern', { ...note, pattern: '' }],
+    ['empty explanation', { ...note, explanation: '' }],
+  ])('returns null for %s', (_n, body) => {
+    expect(parseGrammarNoteReply(reply(body))).toBeNull()
+  })
+  it('returns null for non-json', () => {
+    expect(parseGrammarNoteReply(wrap('hello'))).toBeNull()
+  })
+})

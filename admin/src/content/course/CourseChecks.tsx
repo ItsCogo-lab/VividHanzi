@@ -8,6 +8,8 @@ import type { CourseSelection } from './CourseOutline.tsx'
 import type { LessonStatus } from './courseStatus.ts'
 import { reviewKey } from './pdfImport/importRecord.ts'
 import type { ReviewItem } from './pdfImport/buildLesson.ts'
+import { AiPinyinButton } from './AiPinyinButton.tsx'
+import { pinyinTargets } from './reviewFixes.ts'
 
 const SHOWN = 5
 const t = text.course.checks
@@ -23,8 +25,12 @@ export function CourseChecks({
   grammar,
   onMarkSeen,
   onOpenReview,
+  onAiPinyin,
   grammarNotes,
   onAttachGrammar,
+  onAiGrammar,
+  aiGrammarProgress,
+  aiBusy,
   currentLessonId,
   onPick,
 }: {
@@ -35,9 +41,17 @@ export function CourseChecks({
   grammar: { detail: string; items: ReviewItem[] }[]
   onMarkSeen: (items: ReviewItem[]) => void
   onOpenReview: (item: ReviewItem) => void
+  /** Asks the AI for the pinyin of these review items, saving batch by batch; reports the places fixed so far */
+  onAiPinyin: (items: ReviewItem[], onProgress: (done: number) => void) => Promise<void>
   /** Grammar notes that exist, to attach to the lessons of a point the AI found */
   grammarNotes: { slug: string; title: string }[]
   onAttachGrammar: (slug: string, items: ReviewItem[]) => void
+  /** Has the AI write a draft note for each point; the page runs it, so it goes on when the section goes */
+  onAiGrammar: (points: { detail: string; items: ReviewItem[] }[]) => void
+  /** Progress text while the AI writes notes, else null */
+  aiGrammarProgress: string | null
+  /** Any AI run of the page is going: one at a time, their saves would collide */
+  aiBusy: boolean
   currentLessonId?: string
   onPick: (selection: CourseSelection) => void
 }) {
@@ -79,6 +93,8 @@ export function CourseChecks({
   const lessonIds = course.chapters.flatMap((c) => c.lessons.map((l) => l.id))
   const ordered = currentLessonId ? [currentLessonId, ...lessonIds.filter((id) => id !== currentLessonId)] : lessonIds
   const items = ordered.flatMap((id) => (statuses.get(id)?.reviews ?? []).map((item) => ({ item, lessonId: id })))
+  const pinyinItems = items.map((s) => s.item).filter((item) => item.kind === 'uncertain_pinyin')
+  const pinyinCount = pinyinTargets(course, pinyinItems).asks.length
   const shown = all ? items : items.slice(0, SHOWN)
   const shownLessons = [...new Set(shown.map((s) => s.lessonId))]
   const shownGrammar = allGrammar ? grammar : grammar.slice(0, SHOWN)
@@ -104,6 +120,8 @@ export function CourseChecks({
         </div>
       )}
       {warnings.length > 0 && <ValidationList errors={[]} warnings={warnings} />}
+      {/* Outside the block below: marking the last item seen must not unmount it mid-run */}
+      <AiPinyinButton n={pinyinCount} disabled={aiBusy} run={(onProgress) => onAiPinyin(pinyinItems, onProgress)} />
       {items.length > 0 && (
         <div>
           <h3 className="font-medium text-status-review-ink">{t.reviewTitle(items.length)}</h3>
@@ -162,10 +180,18 @@ export function CourseChecks({
           )}
         </div>
       )}
+      {aiGrammarProgress !== null && (
+        <p role="status" className="text-sm text-ink-muted">
+          {aiGrammarProgress}
+        </p>
+      )}
       {grammar.length > 0 && (
         <div>
           <h3 className="font-medium text-ink">{t.grammarTitle(grammar.length)}</h3>
           <p className="text-sm text-ink-muted">{t.grammarHint}</p>
+          <Button variant="secondary" disabled={aiBusy} onClick={() => onAiGrammar(grammar)}>
+            {t.aiGrammarAll(grammar.length)}
+          </Button>
           <ul className="mt-1 flex flex-col gap-2">
             {shownGrammar.map(({ detail, items: found }) => (
               <li key={detail} className="flex flex-col gap-1">
@@ -189,6 +215,15 @@ export function CourseChecks({
                     className="text-ink-muted hover:underline"
                   >
                     {t.grammarSkip}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t.aiGrammarLabel(detail)}
+                    disabled={aiBusy}
+                    onClick={() => onAiGrammar([{ detail, items: found }])}
+                    className="text-accent-strong hover:underline disabled:opacity-50"
+                  >
+                    {t.aiGrammar}
                   </button>
                 </span>
                 {grammarNotes.length > 0 && (

@@ -4,7 +4,7 @@ import type { AiFillItem, AiFillKind } from '../../../supabase/functions/ai-fill
 import { useToast } from '../components/toastContext.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { text } from '../text.ts'
-import { AiFillError, callAiFill } from './aiApi.ts'
+import { aiErrorMessage, callAiFill } from './aiApi.ts'
 import type { AiFillResult } from './aiFill.ts'
 import { chunkItems } from './aiFill.ts'
 
@@ -14,14 +14,12 @@ type Props = {
   blanks: AiFillItem[]
   /** Applies a batch to the editor's CURRENT content (and may save it); returns how many cells it filled. */
   onResults: (results: AiFillResult[]) => number | Promise<number>
+  /** Another AI run is going on the same page */
+  disabled?: boolean
+  onRunningChange?: (running: boolean) => void
 }
 
-function message(error: unknown): string {
-  const code = error instanceof AiFillError ? error.code : undefined
-  return code === 'daily_limit' || code === 'no_provider' || code === 'missing_key' ? text.ai.errors[code] : text.ai.errors.other
-}
-
-export function AiFillButton({ kind, blanks, onResults }: Props) {
+export function AiFillButton({ kind, blanks, onResults, disabled = false, onRunningChange }: Props) {
   const auth = useAdminAuth()
   const toast = useToast()
   const [running, setRunning] = useState(false)
@@ -33,6 +31,7 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
       mounted.current = false
     }
   }, [])
+  useEffect(() => onRunningChange?.(running), [running, onRunningChange])
   // Leaving stops the AI: ask first (the browser shows its own wording)
   useEffect(() => {
     if (!running) return
@@ -64,7 +63,7 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
       if (mounted.current) {
         setProgress(null)
         if (filled > 0) toast.success(text.ai.progress(filled, total))
-        toast.error(message(e))
+        toast.error(aiErrorMessage(e))
       }
     } finally {
       if (mounted.current) setRunning(false)
@@ -73,7 +72,7 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
 
   return (
     <>
-      <Button variant="secondary" disabled={running || blanks.length === 0} aria-busy={running} onClick={() => void run()}>
+      <Button variant="secondary" disabled={running || disabled || blanks.length === 0} aria-busy={running} onClick={() => void run()}>
         {running ? text.ai.filling : text.ai.fillButton}
       </Button>
       {blanks.length === 0 && !progress && <span className="text-sm text-ink-muted">{text.ai.nothingToFill}</span>}
