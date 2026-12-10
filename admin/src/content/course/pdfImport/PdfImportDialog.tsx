@@ -1,0 +1,199 @@
+import { useEffect, useState } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { Button } from '../../../../../src/components/ui/Button.tsx'
+import { Dialog } from '../../../components/Dialog.tsx'
+import { AiFillError, callCourseOutline } from '../../../ai/aiApi.ts'
+import { text } from '../../../text.ts'
+import { buildDigest, cleanPages, textlessShare, type PdfBook } from './pdfPages.ts'
+import { readPdf } from './readPdf.ts'
+import {
+  addLesson, mergeWithPrevious, removeLesson, renameChapter, renameLesson, selectedLessons, setRange, toDraft, toggleLesson,
+  type DraftOutline,
+} from './outlineEdits.ts'
+
+const inputClasses = 'rounded-xl border border-line bg-surface px-3 py-2'
+
+type State =
+  | { step: 'choose'; error?: string }
+  | { step: 'reading' }
+  | { step: 'outlining'; book: PdfBook; warning?: string }
+  | { step: 'failed'; book: PdfBook; warning?: string; message: string }
+  | { step: 'outline'; book: PdfBook; warning?: string; draft: DraftOutline }
+
+type Props = { client: SupabaseClient; open: boolean; onClose: () => void; onBuild?: (book: PdfBook, outline: DraftOutline) => void }
+
+export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
+  const [state, setState] = useState<State>({ step: 'choose' })
+  const [file, setFile] = useState<File | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [book, setBook] = useState<PdfBook | null>(null)
+
+  // Closing (open=false) cancels any read or AI call still running: results are dropped
+  useEffect(() => {
+    if (!open || !file) return
+    let cancelled = false
+    readPdf(file).then(
+      (read) => {
+        if (cancelled) return
+        const share = textlessShare(cleanPages(read.pages))
+        if (share >= 0.9) return setState({ step: 'choose', error: text.pdfImport.noText })
+        setBook(read)
+        setState({ step: 'outlining', book: read, warning: share >= 0.2 ? text.pdfImport.someTextless(Math.round(share * read.pages.length)) : undefined })
+      },
+      () => !cancelled && setState({ step: 'choose', error: text.pdfImport.unreadable }),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [open, file])
+
+  useEffect(() => {
+    if (!open || !book) return
+    let cancelled = false
+    const cleaned = cleanPages(book.pages)
+    const share = textlessShare(cleaned)
+    const warning = share >= 0.2 ? text.pdfImport.someTextless(Math.round(share * book.pages.length)) : undefined
+    callCourseOutline(client, buildDigest(book, cleaned), book.pages.length).then(
+      (outline) => !cancelled && setState({ step: 'outline', book, warning, draft: toDraft(outline, book.pages.length) }),
+      (error) => {
+        if (cancelled) return
+        const code = error instanceof AiFillError ? error.code : 'other'
+        const errors = text.ai.errors as Record<string, string>
+        setState({ step: 'failed', book, warning, message: errors[code] ?? errors.other! })
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [open, book, attempt, client])
+
+  const edit = (change: (d: DraftOutline) => DraftOutline) =>
+    setState((s) => (s.step === 'outline' ? { ...s, draft: change(s.draft) } : s))
+
+  const title = state.step === 'outline' ? text.pdfImport.title(state.book.fileName, state.book.pages.length) : text.pdfImport.titleEmpty
+  const picking = state.step === 'choose'
+
+  return (
+    <Dialog title={title} open={open} onClose={onClose}>
+      <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto">
+        {picking && (
+          <>
+            <label className="flex flex-col gap-1 font-medium">
+              {text.pdfImport.chooseFile}
+              <input
+                type="file"
+                accept="application/pdf"
+                onChange={(event) => {
+                  const chosen = event.target.files?.[0]
+                  if (!chosen) return
+                  setBook(null)
+                  setState({ step: 'reading' })
+                  setFile(chosen)
+                }}
+              />
+            </label>
+            {state.error && <p role="alert" className="text-danger">{state.error}</p>}
+          </>
+        )}
+        {state.step === 'reading' && <p role="status">{text.pdfImport.reading}</p>}
+        {'warning' in state && state.warning && <p className="text-ink-muted">{state.warning}</p>}
+        {state.step === 'outlining' && <p role="status">{text.pdfImport.outlining}</p>}
+        {state.step === 'failed' && (
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-danger">{state.message}</p>
+            <Button variant="secondary" onClick={() => {
+                setState({ step: 'outlining', book: state.book, warning: state.warning })
+                setAttempt((n) => n + 1)
+              }}>{text.pdfImport.retry}</Button>
+          </div>
+        )}
+        {state.step === 'outline' && <OutlineEditor draft={state.draft} edit={edit} />}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+        {state.step === 'outline' && (
+          <>
+            <p className="mr-auto">{text.pdfImport.selectedCount(selectedLessons(state.draft).length)}</p>
+            {onBuild && (
+              <Button
+                variant="primary"
+                disabled={selectedLessons(state.draft).length === 0}
+                onClick={() => onBuild(state.book, state.draft)}
+              >
+                {text.pdfImport.build(selectedLessons(state.draft).length)}
+              </Button>
+            )}
+          </>
+        )}
+        <Button variant="secondary" onClick={onClose}>{text.pdfImport.close}</Button>
+      </div>
+    </Dialog>
+  )
+}
+
+function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d: DraftOutline) => DraftOutline) => void }) {
+  return (
+    <>
+      {draft.chapters.map((chapter, ci) => (
+        <section key={chapter.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+          <input
+            aria-label={text.pdfImport.chapterName(ci + 1)}
+            value={chapter.title}
+            onChange={(event) => edit((d) => renameChapter(d, chapter.key, event.target.value))}
+            className={`${inputClasses} font-semibold`}
+          />
+          {chapter.lessons.map((lesson, li) => {
+            const name = lesson.title || text.pdfImport.lessonFallback(li + 1)
+            return (
+              <div key={lesson.key} className="flex flex-wrap items-center gap-2">
+                <input type="checkbox" aria-label={name} checked={lesson.selected} onChange={() => edit((d) => toggleLesson(d, lesson.key))} />
+                <input
+                  aria-label={text.pdfImport.lessonName}
+                  value={lesson.title}
+                  onChange={(event) => edit((d) => renameLesson(d, lesson.key, event.target.value))}
+                  className={`${inputClasses} min-w-40 flex-1`}
+                />
+                <input
+                  type="number"
+                  aria-label={text.pdfImport.fromPage(name)}
+                  value={lesson.from}
+                  onChange={(event) => edit((d) => setRange(d, lesson.key, Number(event.target.value), lesson.to))}
+                  className={`${inputClasses} w-20`}
+                />
+                <input
+                  type="number"
+                  aria-label={text.pdfImport.toPage(name)}
+                  value={lesson.to}
+                  onChange={(event) => edit((d) => setRange(d, lesson.key, lesson.from, Number(event.target.value)))}
+                  className={`${inputClasses} w-20`}
+                />
+                {li > 0 && (
+                  <Button variant="secondary" onClick={() => edit((d) => mergeWithPrevious(d, lesson.key))}>
+                    {text.pdfImport.merge}
+                  </Button>
+                )}
+                <Button variant="danger-quiet" onClick={() => edit((d) => removeLesson(d, lesson.key))}>
+                  {text.pdfImport.remove}
+                </Button>
+              </div>
+            )
+          })}
+          <div>
+            <Button variant="secondary" onClick={() => edit((d) => addLesson(d, chapter.key))}>
+              {text.pdfImport.addLesson}
+            </Button>
+          </div>
+        </section>
+      ))}
+      {draft.skipped.length > 0 && (
+        <div>
+          <h3 className="font-medium">{text.pdfImport.skipped}</h3>
+          <ul className="text-ink-muted">
+            {draft.skipped.map((s, i) => (
+              <li key={i}>{text.pdfImport.skippedRow(s.title, s.from, s.to)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  )
+}
