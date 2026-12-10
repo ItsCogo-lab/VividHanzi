@@ -43,7 +43,7 @@ describe('assembleLesson', () => {
     expect(review).toEqual([{ lessonId: 'abc', kind: 'missing_word', detail: '龘龘' }])
   })
 
-  it('makes one paragraph per turn, and flags uncertain pinyin', async () => {
+  it('makes one paragraph per turn, fills a guessed pinyin and lists the word once to check', async () => {
     const { lesson, review } = await build({
       dialogueTitle: '你好',
       dialogue: [
@@ -59,7 +59,10 @@ describe('assembleLesson', () => {
     expect(lesson.dialogue?.paragraphs[0]?.sentences[0]?.translation.vi).toBe('Chào! Bạn đi đâu?')
     expect(lesson.sentences[0]?.translation.vi).toBe('Tôi là học sinh.')
     expect(lesson.questions).toEqual([{ prompt: { vi: 'Ai?' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 1 }])
-    expect(review.filter((r) => r.kind === 'uncertain_pinyin').map((r) => r.detail)).toContain('这个长。')
+    const long = lesson.dialogue?.paragraphs[1]?.sentences[0]?.words.find((w) => w.text === '长')
+    expect(long?.pinyin).toBe(annotate('这个长。').find((t) => t.text.includes('长'))?.pinyin)
+    expect(review.filter((r) => r.kind === 'uncertain_pinyin').map((r) => r.detail)).toEqual(expect.arrayContaining(['长']))
+    expect(review.filter((r) => r.detail === '长')).toHaveLength(1)
   })
 
   it('builds a lesson that passes course validation, titling the dialogue after the lesson', async () => {

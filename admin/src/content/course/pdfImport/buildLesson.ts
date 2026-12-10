@@ -39,9 +39,28 @@ export async function assembleLesson(
   const index = store.wordIndex
   const lacksPinyin = (s: { words: { text: string; pinyin?: string }[] }) => s.words.some((w) => HAN.test(w.text) && w.pinyin === undefined)
   const flagged = new Set<string>()
+  // Words whose pinyin the engine only guessed: filled anyway, and listed once each for the teacher to check
+  const guessed = new Set<string>()
+  const draft = (zh: string) => {
+    const s = draftSentence(zh, index, annotate)
+    const guesses = annotate(zh).flatMap((token) => Array.from(token.text, () => (HAN.test(token.text) ? token.pinyin : undefined)))
+    let offset = 0
+    const words = s.words.map((w) => {
+      const chars = Array.from(w.text)
+      const at = offset
+      offset += chars.length
+      // A lone 儿 (erhua "r" or syllable "ér") stays for the teacher to choose
+      if (w.pinyin !== undefined || !HAN.test(w.text) || w.text === '儿') return w
+      const readings = chars.map((_, i) => guesses[at + i])
+      if (readings.some((r) => !r)) return w
+      guessed.add(w.text)
+      return { ...w, pinyin: readings.join(' ') }
+    })
+    return { ...s, words }
+  }
   // Speakers and the title repeat, so each distinct text is flagged once
   const label = (zh: string) => {
-    const s = draftSentence(zh, index, annotate)
+    const s = draft(zh)
     if (lacksPinyin(s) && !flagged.has(zh)) {
       flagged.add(zh)
       flag('uncertain_pinyin', zh)
@@ -49,7 +68,7 @@ export async function assembleLesson(
     return s
   }
   const sentence = (zh: string, vi: string) => {
-    const s = draftSentence(zh, index, annotate)
+    const s = draft(zh)
     if (lacksPinyin(s)) flag('uncertain_pinyin', zh)
     if (!vi) flag('ai_problem', `Thiếu bản dịch: ${zh}`)
     return { ...s, translation: { vi } }
@@ -83,6 +102,8 @@ export async function assembleLesson(
       }
     : null
 
+  const sentences = reply.sentences.map((s) => sentence(s.zh, s.vi))
+  guessed.forEach((word) => flag('uncertain_pinyin', word))
   reply.grammarUnmatched.forEach((g) => flag('unmatched_grammar', g))
   reply.problems.forEach((p) => flag('ai_problem', p))
 
@@ -93,7 +114,7 @@ export async function assembleLesson(
       words,
       meanings,
       grammar: [...new Set(reply.grammar)],
-      sentences: reply.sentences.map((s) => sentence(s.zh, s.vi)),
+      sentences,
       dialogue,
       questions: dialogue
         ? reply.questions.map((q) => ({ prompt: { vi: q.prompt }, options: q.options.map((vi) => ({ vi })), answer: q.answer }))
