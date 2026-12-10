@@ -37,9 +37,20 @@ export async function assembleLesson(
   const review: ReviewItem[] = []
   const flag = (kind: ReviewItem['kind'], detail: string) => review.push({ lessonId: id, kind, detail })
   const index = store.wordIndex
+  const lacksPinyin = (s: { words: { text: string; pinyin?: string }[] }) => s.words.some((w) => HAN.test(w.text) && w.pinyin === undefined)
+  const flagged = new Set<string>()
+  // Speakers and the title repeat, so each distinct text is flagged once
+  const label = (zh: string) => {
+    const s = draftSentence(zh, index, annotate)
+    if (lacksPinyin(s) && !flagged.has(zh)) {
+      flagged.add(zh)
+      flag('uncertain_pinyin', zh)
+    }
+    return s
+  }
   const sentence = (zh: string, vi: string) => {
     const s = draftSentence(zh, index, annotate)
-    if (s.words.some((w) => HAN.test(w.text) && w.pinyin === undefined)) flag('uncertain_pinyin', zh)
+    if (lacksPinyin(s)) flag('uncertain_pinyin', zh)
     return { ...s, translation: { vi } }
   }
 
@@ -63,9 +74,9 @@ export async function assembleLesson(
   const dialogue = reply.dialogue.length
     ? {
         ...emptyReading(),
-        title: { ...draftSentence(HAN.test(reply.dialogueTitle) ? reply.dialogueTitle : '对话', index, annotate), translation: { vi: reply.title.vi } },
+        title: { ...label(HAN.test(reply.dialogueTitle) ? reply.dialogueTitle : '对话'), translation: { vi: reply.title.vi } },
         paragraphs: reply.dialogue.map((turn) => ({
-          speaker: draftSentence(turn.speaker, index, annotate),
+          speaker: label(turn.speaker),
           sentences: [sentence(turn.zh, turn.vi)],
         })),
       }

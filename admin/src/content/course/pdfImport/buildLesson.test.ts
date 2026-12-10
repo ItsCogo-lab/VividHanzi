@@ -83,6 +83,16 @@ describe('assembleLesson', () => {
     expect(lesson.dialogue?.title.words.map((w) => w.text).join('')).toBe('对话')
   })
 
+  it('flags a speaker with uncertain pinyin once, however many turns', async () => {
+    const { review } = await build({
+      dialogue: [
+        { speaker: '长', zh: '我是学生。', vi: 'a' },
+        { speaker: '长', zh: '我是学生。', vi: 'b' },
+      ],
+    })
+    expect(review.filter((r) => r.detail === '长')).toEqual([{ lessonId: 'abc', kind: 'uncertain_pinyin', detail: '长' }])
+  })
+
   it('has no dialogue and no questions when there is no dialogue turn', async () => {
     const { lesson } = await build({ questions: [{ prompt: 'Ai?', options: ['A', 'B'], answer: 0 }] })
     expect(lesson.dialogue).toBeNull()
