@@ -68,6 +68,16 @@ describe('grammarNoteRequest', () => {
     expect(req.examples.some((e) => e.zh === '无')).toBe(false)
   })
 
+  it('puts first the sentences, dialogue included, that use the hanzi the point names', () => {
+    const turn = { speaker: sent('A', 'A'), sentences: [sent('您贵姓？', 'Ông họ gì?')] }
+    const l: LessonContent = { ...many, dialogue: { ...lesson.dialogue!, paragraphs: [turn] } }
+    const req = grammarNoteRequest({ ...c, chapters: [{ id: 'c', title: { vi: 'C' }, lessons: [l] }] }, [
+      { lessonId: 'l1', kind: 'unmatched_grammar', detail: 'Cách dùng 贵姓 và 请问' },
+    ])
+    expect(req.examples[0]).toEqual({ zh: '您贵姓？', vi: 'Ông họ gì?' })
+    expect(req.examples).toHaveLength(6)
+  })
+
   it('leaves out sentences the server would refuse (zh over 100, vi over 300)', () => {
     const l: LessonContent = { ...lesson, sentences: [sent('长'.repeat(101), 'a'), sent('好', 'b'.repeat(301)), sent('行', 'ok')] }
     const req = grammarNoteRequest({ ...c, chapters: [{ id: 'c', title: { vi: 'C' }, lessons: [l] }] }, [{ lessonId: 'l1', kind: 'unmatched_grammar', detail: 'x' }])

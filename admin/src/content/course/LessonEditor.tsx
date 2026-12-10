@@ -237,7 +237,7 @@ export function LessonEditor({ lesson, onChange, client, focus }: Props) {
           ) },
           { id: 'questions', label: `${text.course.lesson.questionsTab} (${lesson.questions.length})`, panel: (
             <>
-      <LessonQuestions questions={lesson.questions} onChange={(questions) => patch({ questions })} />
+      <LessonQuestions questions={lesson.questions} dialogue={lesson.dialogue} onChange={(questions) => patch({ questions })} />
             </>
           ) },
           { id: 'grammar', label: `${text.course.lesson.grammar} (${lesson.grammar.length})`, panel: (
