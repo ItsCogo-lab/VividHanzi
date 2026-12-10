@@ -76,7 +76,9 @@ describe('PracticePage: choosing exercise types before a session', () => {
     saveSettings({ ...DEFAULT_SETTINGS, exerciseTypes: ['flashcard', 'tone-choice'] }, storage)
     renderWithProviders(<PracticePage />, { storage })
 
-    expect(screen.getByRole('group', { name: 'Which exercises do you want?' })).toBeInTheDocument()
+    const choice = screen.getByText('Choose exercise types').closest('details')!
+    expect(choice).not.toHaveAttribute('open')
+    expect(within(choice).getByRole('group', { name: 'Which exercises do you want?' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /^Flashcards/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /^Meaning/ })).not.toBeChecked()
     expect(screen.queryByText(/^Card 1/)).not.toBeInTheDocument()
@@ -88,6 +90,7 @@ describe('PracticePage: choosing exercise types before a session', () => {
     const storage = memoryStorage()
     renderWithProviders(<PracticePage />, { storage })
 
+    await user.click(screen.getByText('Choose exercise types'))
     for (const checkbox of screen.getAllByRole('checkbox')) {
       if (!checkbox.matches(':checked') || within(checkbox.closest('label')!).queryByText('Tones')) continue
       await user.click(checkbox)
@@ -130,6 +133,7 @@ describe('PracticePage: choosing exercise types before a session', () => {
 
     expect(screen.getByText(/^Nothing to write here yet/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Choose other exercises' }))
+    await user.click(screen.getByText('Choose exercise types'))
     await user.click(screen.getByRole('checkbox', { name: /^Meaning/ }))
     await startSession(user)
     expect(screen.getByRole('heading', { name: 'What does it mean?' })).toBeInTheDocument()

@@ -5,8 +5,8 @@ import { t } from '../../../i18n/index.ts'
 import { ExerciseTypesChoice } from '../../settings/components/ExerciseTypesChoice.tsx'
 
 /**
- * Asked before a Study session: which exercise types to use. The choice is
- * the Settings one, so it is remembered for the next session.
+ * Before a Study session: one tap starts with the saved exercise types; the
+ * choice is folded away. It is the Settings one, so it is remembered.
  */
 export function SessionStart({ onStart }: { onStart: () => void }) {
   const startRef = useRef<HTMLButtonElement>(null)
@@ -15,11 +15,16 @@ export function SessionStart({ onStart }: { onStart: () => void }) {
 
   return (
     <Card className="mx-auto flex max-w-xl flex-col gap-4">
-      <ExerciseTypesChoice legend={<span className="text-lg font-semibold text-ink">{t('practice.start.title')}</span>} />
-      <p className="text-sm text-ink-muted">{t('practice.start.hint')}</p>
-      <Button ref={startRef} onClick={onStart} className="self-start">
+      <Button ref={startRef} onClick={onStart} className="w-full py-4 text-lg">
         {t('practice.start.button')}
       </Button>
+      <details>
+        <summary className="cursor-pointer text-ink-muted">{t('practice.start.choose')}</summary>
+        <div className="mt-3 flex flex-col gap-4">
+          <ExerciseTypesChoice legend={<span className="text-lg font-semibold text-ink">{t('practice.start.title')}</span>} />
+          <p className="text-sm text-ink-muted">{t('practice.start.hint')}</p>
+        </div>
+      </details>
     </Card>
   )
 }
