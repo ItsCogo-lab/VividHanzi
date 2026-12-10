@@ -111,7 +111,7 @@ Mỗi trang mở đầu bằng [pN]. Chỉ lấy hội thoại, từ mới và c
 "questions": 2 đến 4 câu hỏi đọc hiểu bằng tiếng Việt về hội thoại, mỗi câu có "prompt", 2 đến 4 "options" và "answer" là chỉ số bắt đầu từ 0. Không có hội thoại thì để mảng rỗng.
 "title": {"vi": tên bài tiếng Việt, "en": tên tiếng Anh nếu có}.
 Không gửi pinyin.
-Phần nào không tìm thấy thì để mảng rỗng và ghi lý do vào "problems" (mảng chuỗi tiếng Việt).
+Phần nào không tìm thấy thì để mảng rỗng và ghi lý do vào "problems" (mảng chuỗi tiếng Việt). Mỗi lý do là một câu ngắn cho giáo viên, chỉ nói điều giáo viên cần kiểm tra trong bài (ví dụ "Sách không có câu mẫu riêng cho bài này"); không nhắc tên trường JSON (như dialogueTitle, vocabulary), không kể lại yêu cầu và không ghi những điều bình thường (như thiếu tên hội thoại hay thiếu pinyin).
 Chỉ trả về JSON đúng dạng {"title":{"vi":"…","en":"…"},"dialogueTitle":"…","vocabulary":[{"zh":"…","vi":"…"}],"dialogue":[{"speaker":"…","zh":"…","vi":"…"}],"sentences":[{"zh":"…","vi":"…"}],"grammar":["slug"],"grammarUnmatched":["…"],"questions":[{"prompt":"…","options":["…","…"],"answer":0}],"problems":["…"]}, không thêm chữ nào khác.`
 
 export function buildLessonRequest(
