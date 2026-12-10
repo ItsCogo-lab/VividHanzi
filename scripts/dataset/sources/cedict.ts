@@ -5,6 +5,7 @@
  * word's traditional form. It knows nothing about HSK or other sources.
  */
 import { numberedPinyinToToneMarks, removeToneMarks } from '../../../src/lib/pinyin.ts'
+import { cvdictGlosses, isEnglishLeftover, isVietnameseTranslation, type CvdictIndex } from './cvdict.ts'
 
 /** An entry as it comes in `cedict.json`, with the pinyin already in tone marks. */
 export interface CedictEntry {
@@ -12,6 +13,11 @@ export interface CedictEntry {
   simplified: string
   pinyin: string
   english: string[]
+  /**
+   * CVDICT's glosses. With as many as the English, each translates the
+   * English one in the same position; otherwise CVDICT split or merged them.
+   */
+  vietnamese?: string[]
 }
 
 /** CC-CEDICT entries grouped by their simplified form. */
@@ -65,12 +71,30 @@ const NON_TRANSLATION_MEANINGS = [
   /^Kangxi radical/i,
 ]
 
-/** Reads `cedict.json` and groups the entries by simplified form, with the pinyin in tone marks. */
-export function createCedictIndex(json: string): CedictIndex {
+/**
+ * Reads `cedict.json` and groups the entries by simplified form, with the pinyin in tone marks.
+ * With CVDICT, each entry also gets its Vietnamese glosses.
+ */
+export function createCedictIndex(json: string, cvdict?: CvdictIndex): CedictIndex {
   const entries: CedictEntry[] = JSON.parse(json)
   const index = new Map<string, CedictEntry[]>()
+  // CC-CEDICT repeats some lines (same hanzi and pinyin); CVDICT repeats them in the same order
+  const repeats = new Map<string, number>()
   for (const entry of entries) {
-    const toneMarked = { ...entry, pinyin: numberedPinyinToToneMarks(entry.pinyin), english: withMainMeaningFirst(entry) }
+    const pinyin = numberedPinyinToToneMarks(entry.pinyin)
+    const order = mainMeaningOrder(entry)
+    const key = `${entry.traditional} ${entry.simplified} ${pinyin}`
+    const repeat = repeats.get(key) ?? 0
+    repeats.set(key, repeat + 1)
+    const vietnamese = cvdict && cvdictGlosses(cvdict, entry.traditional, entry.simplified, pinyin)[repeat]
+    const toneMarked: CedictEntry = {
+      ...entry,
+      pinyin,
+      english: order.map((position) => entry.english[position]!),
+      ...(vietnamese && {
+        vietnamese: vietnamese.length === entry.english.length ? order.map((position) => vietnamese[position]!) : [...vietnamese],
+      }),
+    }
     const list = index.get(entry.simplified) ?? []
     list.push(toneMarked)
     index.set(entry.simplified, list)
@@ -78,10 +102,11 @@ export function createCedictIndex(json: string): CedictIndex {
   return sortByTraditionalUse(index)
 }
 
-function withMainMeaningFirst(entry: CedictEntry): string[] {
-  const main = MAIN_MEANING[`${entry.simplified} ${entry.pinyin}`]
-  if (main === undefined || !entry.english.includes(main)) return entry.english
-  return [main, ...entry.english.filter((meaning) => meaning !== main)]
+/** Positions of the glosses with the main meaning (MAIN_MEANING) first. */
+function mainMeaningOrder(entry: CedictEntry): number[] {
+  const positions = entry.english.map((_meaning, position) => position)
+  const main = entry.english.indexOf(MAIN_MEANING[`${entry.simplified} ${entry.pinyin}`] ?? '')
+  return main === -1 ? positions : [main, ...positions.filter((position) => position !== main)]
 }
 
 /**
@@ -139,11 +164,11 @@ function comparablePinyin(pinyin: string): string {
 /**
  * Cleans up CC-CEDICT's internal notation so the text reads well:
  * "(abbr. to 京[Jing1])" → "(abbr. to 京)", "兩|两[liang3]" → "两",
- * and removes the classifier notes "(CL:...)" and Taiwan pronunciation notes.
+ * and removes the classifier notes "(CL:...)" and Taiwan pronunciation notes (also CVDICT's).
  */
 export function cleanMeaning(meaning: string): string {
   return meaning
-    .replace(/\s*\((CL:|Taiwan pr\.)[^)]*\)/g, '')
+    .replace(/\s*\((CL:|LT:|Taiwan pr\.|cách phát âm (ở |tại )?Đài Loan)[^)]*\)/g, '')
     .replace(/\S+\|(\S+?)\[[^\]]+\]/g, '$1')
     .replace(/([㐀-鿿]+)\[[^\]]+\]/g, '$1')
     .replace(/\[([^\]]+)\]/g, (_match, pinyin: string) => numberedPinyinToToneMarks(pinyin))
@@ -163,10 +188,47 @@ function isTranslation(meaning: string): boolean {
  * "used in 漂亮"), the notes are kept: they say something true and useful.
  */
 export function usableMeanings(entries: readonly CedictEntry[]): string[] {
-  const all = entries.flatMap((entry) => entry.english)
-  const translations = all.filter(isTranslation)
-  const meanings = (translations.length > 0 ? translations : all).map(cleanMeaning).filter((meaning) => meaning !== '')
-  return [...new Set(meanings)].slice(0, MAX_MEANINGS)
+  return [...usableGlosses(entries).keys()]
+}
+
+/**
+ * The Vietnamese of the glosses usableMeanings keeps, in the same order and
+ * never more than the English. Notes and glosses CVDICT left in English are dropped.
+ */
+export function vietnameseMeanings(entries: readonly CedictEntry[]): string[] {
+  const kept = [...usableGlosses(entries).values()]
+  const vietnamese = entries.flatMap((entry) => {
+    const positions = kept.filter((gloss) => gloss.entry === entry).map((gloss) => gloss.position)
+    if (!entry.vietnamese || positions.length === 0) return []
+    if (entry.vietnamese.length !== entry.english.length) {
+      // CVDICT split or merged the glosses, so they can't be paired: its translations are used in order
+      const english = entry.english.join(' ')
+      return entry.vietnamese.filter((gloss) => isVietnameseTranslation(gloss) && !isEnglishLeftover(gloss, english))
+    }
+    return positions.flatMap((position) => {
+      const gloss = entry.vietnamese![position]!
+      return isVietnameseTranslation(gloss) && !isEnglishLeftover(gloss, entry.english[position]!) ? [gloss] : []
+    })
+  })
+  return [...new Set(vietnamese.map(cleanMeaning))].filter((meaning) => meaning !== '').slice(0, kept.length)
+}
+
+interface Gloss {
+  entry: CedictEntry
+  position: number
+}
+
+/** The glosses usableMeanings keeps, by cleaned English meaning. */
+function usableGlosses(entries: readonly CedictEntry[]): Map<string, Gloss> {
+  const all = entries.flatMap((entry) => entry.english.map((_english, position): Gloss => ({ entry, position })))
+  const english = (gloss: Gloss) => gloss.entry.english[gloss.position]!
+  const translations = all.filter((gloss) => isTranslation(english(gloss)))
+  const glosses = new Map<string, Gloss>()
+  for (const gloss of translations.length > 0 ? translations : all) {
+    const meaning = cleanMeaning(english(gloss))
+    if (meaning !== '' && !glosses.has(meaning) && glosses.size < MAX_MEANINGS) glosses.set(meaning, gloss)
+  }
+  return glosses
 }
 
 /**

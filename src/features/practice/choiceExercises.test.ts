@@ -4,13 +4,16 @@ import { listStudyItems, type StudyItem } from '../dictionary/studyItem.ts'
 import { seededRandom } from '../../test/random.ts'
 import {
   CHOICE_OPTION_COUNT,
+  dictionaryLanguage,
   getMeaningClues,
   getMeaningLabel,
   getPinyinLabel,
   hanziChoiceDefinition,
   isCorrectOption,
   meaningChoiceDefinition,
+  meaningText,
   pickDistractors,
+  pickMeaningDistractors,
   pinyinChoiceDefinition,
 } from './choiceExercises.ts'
 import { dictionaryMeanings, type MeaningResolver } from '../meanings/resolveMeaning.ts'
@@ -280,5 +283,34 @@ describe('meaning source', () => {
       expect(exercise.options.map((option) => option.entry.hanzi)).not.toContain('二')
       expect(exercise.options).toHaveLength(CHOICE_OPTION_COUNT)
     }
+  })
+})
+
+describe('Vietnamese dictionary meanings', () => {
+  const vi = (item: StudyItem, meanings: string[]): StudyItem => ({ ...item, entry: { ...item.entry, meanings: { ...item.entry.meanings, vi: meanings } } }) as StudyItem
+  const cha = vi(word('爸爸', 'bà ba', ['dad']), ['cha'])
+  const father = vi(word('父亲', 'fù qīn', ['father']), ['cha'])
+  const mother = vi(word('妈妈', 'mā ma', ['mom']), ['mẹ'])
+  const english = word('电脑', 'diàn nǎo', ['computer'])
+
+  it('shows Vietnamese only when every item has it, so options never mix languages', () => {
+    expect(dictionaryLanguage([cha, mother], 'vi')).toBe('vi')
+    expect(dictionaryLanguage([cha, english], 'vi')).toBe('en')
+    expect(dictionaryLanguage([cha, mother], 'en')).toBe('en')
+    expect(meaningText(cha, 'dictionary', dictionaryMeanings, 'vi')).toBe('cha')
+    expect(meaningText(cha, 'dictionary', dictionaryMeanings, 'en')).toBe('dad')
+    expect(meaningText(english, 'dictionary', dictionaryMeanings, 'vi')).toBe('computer')
+  })
+
+  it('treats items with the same Vietnamese meaning as synonyms', () => {
+    expect(hanziOf(pickDistractors('meaning-choice', cha, [father, mother]))).toEqual(['妈妈'])
+  })
+
+  it('prefers distractors that have Vietnamese when the answer has it', () => {
+    const pool = [english, word('手机', 'shǒu jī', ['phone']), word('桌子', 'zhuō zi', ['table']), mother,
+      vi(word('朋友', 'péng you', ['friend']), ['bạn']), vi(word('老师', 'lǎo shī', ['teacher']), ['giáo viên'])]
+    const { distractors } = pickMeaningDistractors(cha, pool, dictionaryMeanings)
+    expect(dictionaryLanguage([cha, ...distractors], 'vi')).toBe('vi')
+    expect(hanziOf(pickMeaningDistractors(english, pool, dictionaryMeanings).distractors)).toEqual(['手机', '桌子', '妈妈'])
   })
 })

@@ -461,13 +461,13 @@ describe('PracticePage: meaning language', () => {
       ],
     ]).fetch
   const allVi = {
-    'word:苹果': { vi: 'quả táo' },
-    'word:米饭': { vi: 'cơm' },
-    'word:水': { vi: 'nước' },
-    'word:茶': { vi: 'trà' },
+    'word:苹果': { vi: 'táo tây' },
+    'word:米饭': { vi: 'cơm trắng' },
+    'word:水': { vi: 'nước lọc' },
+    'word:茶': { vi: 'trà nóng' },
   }
-  const VI_TEXT = /^(quả táo|cơm|nước|trà)$/
-  const VI_ANY = /quả táo|cơm|nước|trà/
+  const VI_TEXT = /^(táo tây|cơm trắng|nước lọc|trà nóng)$/
+  const VI_ANY = /táo tây|cơm trắng|nước lọc|trà nóng/
 
   function seededStorage(language: 'vi' | 'en', exerciseTypes: Settings['exerciseTypes'], ids: readonly StudyItemId[] = FOOD) {
     const storage = memoryStorage()
@@ -522,19 +522,19 @@ describe('PracticePage: meaning language', () => {
     expect(screen.queryByText('Dictionary', { selector: 'p' })).not.toBeInTheDocument()
   })
 
-  it('a meaning question never mixes sources: one set meaning among four items gives English options', async () => {
+  it('a meaning question never mixes sources: one set meaning among four items gives dictionary options', async () => {
     const user = userEvent.setup()
     renderWithProviders(<PracticePage />, {
       path: '/practice?set=topic-food',
       storage: seededStorage('vi', ['meaning-choice']),
       contentConfig: config,
-      fetchFn: foodContent({ 'word:苹果': { vi: 'quả táo' } }),
+      fetchFn: foodContent({ 'word:苹果': { vi: 'táo tây' } }),
     })
     await startSession(user)
 
     for (let i = 0; i < FOOD.length; i++) {
       const options = within(await screen.findByRole('list', { name: 'Options' })).getAllByRole('button')
-      for (const option of options) expect(option).not.toHaveTextContent('quả táo')
+      for (const option of options) expect(option).not.toHaveTextContent('táo tây')
       await answerCurrentExercise(user)
     }
   })
@@ -719,7 +719,7 @@ describe('PracticePage: meaning language', () => {
     expect(screen.getByText('Dictionary', { selector: 'p' })).toBeInTheDocument()
   })
 
-  it('a session without Supabase shows the English meaning as before', async () => {
+  it('a session without Supabase shows the dictionary meaning as before', async () => {
     const user = userEvent.setup()
     renderWithProviders(<PracticePage />, {
       path: '/practice?set=topic-food',

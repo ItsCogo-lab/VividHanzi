@@ -10,6 +10,8 @@ import { ningResponse } from '../../../test/tatoebaResponses.ts'
 import { paragraphWithText } from '../../../test/text.ts'
 import type { Word } from '../types.ts'
 import { EntryDetails } from './EntryDetails.tsx'
+import { memoryStorage } from '../../../test/memoryStorage.ts'
+import { DEFAULT_SETTINGS, saveSettings } from '../../settings/settings.ts'
 
 const dictionary = createDictionary([...testCharacters, ningCharacter], [...testWords, ningmengWord])
 
@@ -253,5 +255,30 @@ describe('EntryDetails for a word', () => {
       />,
     )
     expect(screen.queryByRole('heading', { name: 'Other readings' })).not.toBeInTheDocument()
+  })
+})
+
+describe('EntryDetails meanings language', () => {
+  const withVi: Word = { ...ningmengWord, meanings: { en: ['lemon'], vi: ['chanh'] } }
+  const renderIn = (meaningLanguage: 'vi' | 'en', entry: Word) => {
+    const storage = memoryStorage()
+    saveSettings({ ...DEFAULT_SETTINGS, meaningLanguage }, storage)
+    renderWithProviders(<EntryDetails item={{ kind: 'word', entry }} dictionary={dictionary} opener={{ getHref: getEntryPath }} />, { storage })
+  }
+
+  it('shows the Vietnamese meanings when the meaning language is Vietnamese', () => {
+    renderIn('vi', withVi)
+    expect(screen.getByText('chanh')).toBeInTheDocument()
+    expect(screen.queryByText('lemon')).not.toBeInTheDocument()
+  })
+
+  it('falls back to English when the entry has no Vietnamese', () => {
+    renderIn('vi', ningmengWord)
+    expect(screen.getAllByText(ningmengWord.meanings.en[0]!).length).toBeGreaterThan(0)
+  })
+
+  it('stays English for English learners', () => {
+    renderIn('en', withVi)
+    expect(screen.queryByText('chanh')).not.toBeInTheDocument()
   })
 })

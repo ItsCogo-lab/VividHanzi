@@ -10,7 +10,8 @@ import type { StudyItem } from '../../dictionary/studyItem.ts'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
 import { useMeaning } from '../../meanings/meaningContext.ts'
-import { meaningText } from '../choiceExercises.ts'
+import { useMeaningLanguage } from '../../settings/settingsContext.ts'
+import { dictionaryLanguage, meaningText } from '../choiceExercises.ts'
 import { useSessionShortcuts } from '../shortcuts.ts'
 import type { WritingExercise as WritingExerciseType } from '../types.ts'
 import { useElementWidth } from '../useElementWidth.ts'
@@ -60,7 +61,7 @@ type WritingExerciseProps = {
 export function WritingExercise({ exercise, dictionary, onAnswer, onSkip, onLookUp, inLesson = false }: WritingExerciseProps) {
   const { item } = exercise
   const meanings = useMeaning()
-  const meaningLabel = meaningText(item, meanings(item).source, meanings)
+  const meaningLabel = meaningText(item, meanings(item).source, meanings, dictionaryLanguage([item], useMeaningLanguage()))
   const characters = Array.from(item.entry.hanzi)
   const { progress, markCharactersTaught } = useProgress()
   // Fixed when the exercise opens, so marking a character taught doesn't change it

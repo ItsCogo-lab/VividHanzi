@@ -8,7 +8,7 @@ import { useDictionary, useDictionaryStore, useLoadText } from '../../dictionary
 import { getEntryPath } from '../../dictionary/entryPaths.ts'
 import { TONE_TEXT_CLASSES } from '../../dictionary/toneClasses.ts'
 import type { Hsk5Word } from '../../dictionary/types.ts'
-import { SettingsContext } from '../../settings/settingsContext.ts'
+import { SettingsContext, useMeaningLanguage } from '../../settings/settingsContext.ts'
 import { displayPinyin, getWordTones, groupWords, findSentenceWith, listSentences, readingText, sentenceText } from '../reading.ts'
 import type { Reading, ReadingSentence, ReadingWord } from '../types.ts'
 import { findWordEntry, getWordHskLevel } from '../wordEntry.ts'
@@ -310,6 +310,7 @@ function WordDetails({
   const dictionary = useDictionary()
   // Not useSettings(): the admin's preview has no SettingsProvider
   const toneColors = use(SettingsContext)?.settings.toneColors ?? true
+  const language = useMeaningLanguage()
   const entry = findWordEntry(store.wordIndex, word)
   const level = getWordHskLevel(store.wordIndex, word, hsk5Words)
   const tones = getWordTones(word)
@@ -356,7 +357,7 @@ function WordDetails({
                 <HanziText className="text-base">{character}</HanziText>
                 <span className={color(getSyllableTone(syllable))}>{syllable}</span>
                 <span className="line-clamp-2 text-ink-muted">
-                  {meanings ? getMeanings(meanings.meanings).slice(0, 3).join('; ') : '…'}
+                  {meanings ? getMeanings(meanings.meanings, language).slice(0, 3).join('; ') : '…'}
                 </span>
               </li>
             )

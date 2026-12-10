@@ -294,7 +294,7 @@ describe('Set word list meanings', () => {
             description: { vi: 'Mô tả' },
             icon: '食',
             itemIds: ['word:苹果', 'word:米饭'],
-            meanings: { 'word:苹果': { vi: 'quả táo' } },
+            meanings: { 'word:苹果': { vi: 'táo tây' } },
           },
         },
       ]),
@@ -310,19 +310,19 @@ describe('Set word list meanings', () => {
   it('lists the set meaning where there is one and the dictionary meaning elsewhere', async () => {
     renderWithProviders(<AppRoutes />, { path: '/study/sets/topic-food', storage: viSettings(), contentConfig: config, fetchFn })
     const vocabulary = await screen.findByRole('region', { name: 'Vocabulary' })
-    expect(await within(vocabulary).findByText('quả táo')).toBeInTheDocument()
-    expect(within(vocabulary).getByRole('link', { name: /米饭/ })).toHaveTextContent(/rice/i)
+    expect(await within(vocabulary).findByText('táo tây')).toBeInTheDocument()
+    expect(within(vocabulary).getByRole('link', { name: /米饭/ })).toHaveTextContent(/cơm/)
   })
 
-  it('an HSK set borrows a topic set meaning for a word and shows English for the rest', async () => {
+  it('an HSK set borrows a topic set meaning for a word and shows the dictionary meaning for the rest', async () => {
     renderWithProviders(<AppRoutes />, { path: '/study/sets/hsk-1', storage: viSettings(), contentConfig: config, fetchFn })
     const vocabulary = await screen.findByRole('region', { name: 'Vocabulary' })
-    expect(await within(vocabulary).findByRole('link', { name: /苹果.*quả táo/ })).toBeInTheDocument()
-    expect(within(vocabulary).getByRole('link', { name: /爱.*love/ })).toBeInTheDocument()
+    expect(await within(vocabulary).findByRole('link', { name: /苹果.*táo tây/ })).toBeInTheDocument()
+    expect(within(vocabulary).getByRole('link', { name: /爱.*yêu/ })).toBeInTheDocument()
   })
 
   it('without Supabase the list shows the dictionary meaning', () => {
     renderWithProviders(<AppRoutes />, { path: '/study/sets/topic-food', storage: viSettings() })
-    expect(screen.queryByText('quả táo')).not.toBeInTheDocument()
+    expect(screen.queryByText('táo tây')).not.toBeInTheDocument()
   })
 })

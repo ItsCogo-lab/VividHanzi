@@ -6,9 +6,9 @@ import type { SetMeaning, StudySet } from '../studySets/types.ts'
 
 export interface ResolvedMeaning {
   text: string
-  /** `set`: written for a set (teacher or learner); `dictionary`: CC-CEDICT. */
+  /** `set`: written for a set (teacher or learner); `dictionary`: CC-CEDICT (CVDICT for Vietnamese). */
   source: 'set' | 'dictionary'
-  /** The language of the text: `note` for a learner's own note (any language); the dictionary is English. */
+  /** The language of the text: `note` for a learner's own note (any language); the dictionary is English or Vietnamese (CVDICT). */
   lang: 'vi' | 'en' | 'note'
 }
 
@@ -45,11 +45,11 @@ function fromSet(
   return picked ? { text: picked.text, lang: picked.language } : null
 }
 
-export const dictionaryMeanings: MeaningResolver = (item) => ({
-  text: getMeanings(item.entry.meanings).join('; '),
-  source: 'dictionary',
-  lang: 'en',
-})
+/** The dictionary meanings in `language`, or in English when the entry has none in it. */
+export function dictionaryMeanings(item: StudyItem, language: ContentLanguage = 'en'): ResolvedMeaning {
+  const lang = language === 'vi' && item.entry.meanings.vi ? 'vi' : 'en'
+  return { text: getMeanings(item.entry.meanings, lang).join('; '), source: 'dictionary', lang }
+}
 
 export function resolveMeaning(item: StudyItem, context: MeaningContext, index: MeaningIndex): ResolvedMeaning {
   const id = getStudyItemId(item)
@@ -62,7 +62,7 @@ export function resolveMeaning(item: StudyItem, context: MeaningContext, index: 
     const found = fromSet(set, id, language)
     if (found) return { ...found, source: 'set' }
   }
-  return dictionaryMeanings(item)
+  return dictionaryMeanings(item, language)
 }
 
 /** The text written for a set, or undefined when the item shows its dictionary meaning (lists keep their own short form then). */

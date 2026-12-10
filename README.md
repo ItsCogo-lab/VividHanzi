@@ -70,7 +70,7 @@ accounts. See [`docs/ACCOUNTS.md`](docs/ACCOUNTS.md).
 | `npm test` | Runs the tests once |
 | `npm run test:watch` | Tests in watch mode |
 | `npm run check` | Types + lint + tests (the same thing CI runs) |
-| `npm run data:fetch` | Downloads the dataset sources (HSK list, CC-CEDICT, Unihan, Make Me a Hanzi, Tatoeba) |
+| `npm run data:fetch` | Downloads the dataset sources (HSK list, CC-CEDICT, CVDICT, Unihan, Make Me a Hanzi, Tatoeba) |
 | `npm run data:build` | Regenerates the dataset in `src/data/`, `public/strokes/` and `public/examples/` (see `docs/DATA_SOURCES.md`) |
 | `npm run data:validate` | Validates the generated dataset without downloading anything |
 | `npm run dev:admin` | Admin app dev server at http://localhost:5174 (see `docs/ADMIN.md`) |
@@ -110,9 +110,11 @@ How it fits together is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 ## Data and credits
 
 All linguistic data comes from open sources and is generated with a script;
-nothing is written by hand or by AI. Thanks to the people behind them:
+nothing is written by hand or by AI here (CVDICT's Vietnamese was machine
+translated and reviewed by its author, see below). Thanks to the people behind them:
 
 - Meanings, readings and traditional forms: [CC-CEDICT](https://cc-cedict.org/wiki/) (CC BY-SA 4.0).
+- Vietnamese meanings of HSK words and characters: [CVDICT](https://github.com/ph0ngp/CVDICT) by Phong Phan (CC BY-SA 4.0).
 - HSK 2.0 word lists: [clem109/hsk-vocabulary](https://github.com/clem109/hsk-vocabulary) (MIT).
 - Radicals and traditional forms of characters: [Unihan](https://www.unicode.org/reports/tr38/) (Unicode License v3).
 - Components and etymology: [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) (LGPL 3.0+).
@@ -132,6 +134,6 @@ The source code is released under the [MIT License](LICENSE).
 
 The linguistic data is not covered by the MIT License: each data file keeps
 the license of its source (see above). In particular, the word and character
-data derived from CC-CEDICT and wordfreq is shared under CC BY-SA 4.0, the
+data derived from CC-CEDICT, CVDICT and wordfreq is shared under CC BY-SA 4.0, the
 example sentences under CC BY 2.0 FR and the stroke data under the Arphic
 Public License.

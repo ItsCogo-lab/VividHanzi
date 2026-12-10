@@ -1,3 +1,4 @@
+import { useMeaningLanguage } from '../../settings/settingsContext.ts'
 import { formatPinyin, getMeanings } from '../dictionary.ts'
 import type { Character, Word } from '../types.ts'
 import { PinyinText } from './PinyinText.tsx'
@@ -13,6 +14,7 @@ type EntryLabelProps = {
 
 /** Hanzi and pinyin (and optionally the meaning) on one line, for lists and tables. */
 export function EntryLabel({ entry, withMeaning = false, meaning }: EntryLabelProps) {
+  const language = useMeaningLanguage()
   // The {' '} separate the words when read aloud; gap provides the visual spacing
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2">
@@ -21,7 +23,7 @@ export function EntryLabel({ entry, withMeaning = false, meaning }: EntryLabelPr
       {withMeaning && (
         <>
           {' '}
-          <span className="text-ink-muted">{meaning ?? getMeanings(entry.meanings)[0]}</span>
+          <span className="text-ink-muted">{meaning ?? getMeanings(entry.meanings, language)[0]}</span>
         </>
       )}
     </span>

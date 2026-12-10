@@ -75,3 +75,25 @@ describe('searchItems', () => {
     expect(searchItems(hskStudyItems, '   ')).toEqual([])
   })
 })
+
+describe('searching Vietnamese meanings', () => {
+  const an = { id: '吃', hanzi: '吃', pinyin: ['chī'], meanings: { en: ['to eat'], vi: ['ăn', 'Đồ ăn'] } }
+
+  it('matches with or without accents, case-insensitively', () => {
+    expect(matchesSearch(an, 'ăn')).toBe(true)
+    expect(matchesSearch(an, 'an')).toBe(true)
+    expect(matchesSearch(an, 'do an')).toBe(true)
+    expect(matchesSearch(an, 'ĐỒ ĂN')).toBe(true)
+    expect(matchesSearch(an, 'uống')).toBe(false)
+  })
+
+  it('a Vietnamese query does not match pinyin', () => {
+    const anPinyin = { id: '安', hanzi: '安', pinyin: ['ān'], meanings: { en: ['calm'] } }
+    expect(matchesSearch(anPinyin, 'an')).toBe(true)
+    expect(matchesSearch(anPinyin, 'ăn')).toBe(false)
+  })
+
+  it('finds HSK words by their Vietnamese meaning', () => {
+    expect(searchItems(hskStudyItems, 'quả táo', 3).map((item) => item.entry.hanzi)).toContain('苹果')
+  })
+})

@@ -4,6 +4,7 @@ import { Card } from '../../../components/ui/Card.tsx'
 import { HanziText } from '../../../components/ui/HanziText.tsx'
 import { t } from '../../../i18n/index.ts'
 import { GrammarNotes } from '../../grammar/components/GrammarNotes.tsx'
+import { useMeaningLanguage } from '../../settings/settingsContext.ts'
 import { formatPinyin, getMeanings, getOtherReadings, getTraditionalForms, type Dictionary } from '../dictionary.ts'
 import { getRelatedItems, getStudyItemId, type StudyItem } from '../studyItem.ts'
 import { CharacterFacts } from './CharacterFacts.tsx'
@@ -37,6 +38,7 @@ export function EntryDetails({ item, dictionary, opener, setMeaning }: EntryDeta
   const [shown, setShown] = useState({ itemId, count: RELATED_PAGE_SIZE })
   const relatedCount = shown.itemId === itemId ? shown.count : RELATED_PAGE_SIZE
   const traditional = getTraditionalForms(item.entry)
+  const language = useMeaningLanguage()
   const otherReadings = item.kind === 'word' ? getOtherReadings(dictionary, item.entry) : []
 
   return (
@@ -61,7 +63,7 @@ export function EntryDetails({ item, dictionary, opener, setMeaning }: EntryDeta
         {setMeaning !== undefined && <p className="mb-2 text-lg">{setMeaning}</p>}
         {setMeaning !== undefined && <p className="mb-1 text-sm font-medium text-ink-muted">{t('practice.dictionaryMeanings')}</p>}
         <ul className={`list-disc space-y-1 pl-5 ${setMeaning === undefined ? '' : 'text-sm text-ink-muted'}`}>
-          {getMeanings(item.entry.meanings).map((meaning) => (
+          {getMeanings(item.entry.meanings, language).map((meaning) => (
             <li key={meaning}>{meaning}</li>
           ))}
         </ul>
@@ -138,6 +140,7 @@ export function EntryDetails({ item, dictionary, opener, setMeaning }: EntryDeta
 /** A related word: hanzi, traditional, pinyin, meaning and level. */
 function RelatedWord({ item, opener }: { item: StudyItem; opener: EntryOpener }) {
   const traditional = getTraditionalForms(item.entry)
+  const language = useMeaningLanguage()
   return (
     <EntryLink item={item} opener={opener} className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2 hover:bg-paper">
       <ToneHanzi entry={item.entry} className="text-xl" />
@@ -148,7 +151,7 @@ function RelatedWord({ item, opener }: { item: StudyItem; opener: EntryOpener })
       )}
       <PinyinText pinyin={formatPinyin(item.entry)} className="text-accent-strong" />
       {/* With little room, the meaning drops to its own line instead of overflowing */}
-      <span className="min-w-32 flex-1 break-words text-ink-muted">{getMeanings(item.entry.meanings)[0]}</span>
+      <span className="min-w-32 flex-1 break-words text-ink-muted">{getMeanings(item.entry.meanings, language)[0]}</span>
       {item.entry.hskLevel !== undefined && (
         <span className="text-sm text-ink-muted">{t('dictionary.hskLevelValue', { level: item.entry.hskLevel })}</span>
       )}
