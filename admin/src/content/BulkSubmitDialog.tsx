@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../../src/components/ui/Button.tsx'
 import { parseGrammarContent, validateGrammar } from '../../../src/features/content/grammar.ts'
@@ -31,7 +31,11 @@ export function BulkSubmitDialog({ client, rows: chosen, onClose, onDone }: { cl
     return () => window.removeEventListener('beforeunload', warn)
   }, [running])
 
+  // A second click before the re-render must not start a second run
+  const started = useRef(false)
   const run = async () => {
+    if (started.current) return
+    started.current = true
     const skipped: Skipped[] = []
     let sent = 0
     let stopped = false
