@@ -31,8 +31,9 @@ export function MoreMenu({ label, children }: { label: string; children: ReactNo
       ref={rootRef}
       className="relative"
       onBlur={(event) => {
-        // Focus moved somewhere outside the menu (Tab out)
-        if (!rootRef.current?.contains(event.relatedTarget as Node | null)) setOpen(false)
+        // Tab out only: a mouse press on an item can blur with no target in Safari/Firefox, and clicks outside are handled by pointerdown
+        const next = event.relatedTarget as Node | null
+        if (next && !rootRef.current?.contains(next)) setOpen(false)
       }}
     >
       <Button

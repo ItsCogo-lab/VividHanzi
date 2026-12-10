@@ -302,6 +302,12 @@ describe('CourseEditorPage header and outline', () => {
     expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
   })
 
+  it('shows no progress bar for a course without lessons', async () => {
+    setup('/content/c1')
+    await screen.findByRole('navigation', { name: text.course.chapters })
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
   it('offers Duyệt only inside the menu, for an admin', async () => {
     const user = userEvent.setup()
     const fake = createFakeSupabase({
@@ -325,7 +331,11 @@ describe('CourseEditorPage header and outline', () => {
     expect(label).toHaveClass('truncate')
     expect(label).not.toContainHTML('●')
     expect(second).toHaveTextContent('Còn lỗi')
-    expect(within(outline).getByRole('button', { name: /Bài 1 · Bài một/ })).toHaveTextContent('Sẵn sàng')
+    const first = within(outline).getByRole('button', { name: /Bài 1 · Bài một/ })
+    expect(first).toHaveTextContent('Sẵn sàng')
+    // The ink tokens: the plain status tokens are the pale badge fills
+    expect(within(second).getByText('●')).toHaveClass('text-status-changes-ink')
+    expect(within(first).getByText('●')).toHaveClass('text-status-published-ink')
   })
 
   it('still reaches the row tools by Tab', async () => {

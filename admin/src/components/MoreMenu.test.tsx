@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { MoreMenu } from './MoreMenu.tsx'
@@ -45,5 +45,14 @@ describe('MoreMenu', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument()
     await user.click(document.body)
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('stays open when focus is lost with no target (a mouse press on an item)', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const button = screen.getByRole('button', { name: 'Thêm' })
+    await user.click(button)
+    fireEvent.focusOut(button, { relatedTarget: null })
+    expect(screen.getByRole('menu')).toBeInTheDocument()
   })
 })

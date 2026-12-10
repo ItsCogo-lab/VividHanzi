@@ -26,7 +26,7 @@ const rowTools = 'flex shrink-0 gap-1 opacity-0 group-hover:opacity-100 group-fo
 const itemClasses = (on: boolean) =>
   `min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left break-words ${on ? 'bg-accent-soft font-medium text-accent-strong' : 'hover:bg-paper'}`
 
-const DOT: Record<LessonState, string> = { ready: 'text-status-published', error: 'text-status-changes', review: 'text-status-review' }
+const DOT: Record<LessonState, string> = { ready: 'text-status-published-ink', error: 'text-status-changes-ink', review: 'text-status-review-ink' }
 
 function StatusDot({ state }: { state: LessonState }) {
   return (

@@ -155,7 +155,6 @@ export const text = {
         truncated: (x: string) => `Bài "${x}" dài, AI chỉ đọc phần đầu`,
       },
     },
-    hasErrors: 'có lỗi',
     more: 'Thêm thao tác',
     progress: (ready: number, lessons: number) => `${ready}/${lessons} bài sẵn sàng`,
     statusLabel: { error: 'Còn lỗi', review: 'Cần xem', ready: 'Sẵn sàng' },
