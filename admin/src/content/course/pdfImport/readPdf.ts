@@ -7,8 +7,10 @@ type OutlineNode = { title: string; dest: Dest }
 export async function readPdf(file: File): Promise<PdfBook> {
   const pdfjs = await import('pdfjs-dist')
   pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+  let task: ReturnType<typeof pdfjs.getDocument> | undefined
   try {
-    const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise
+    task = pdfjs.getDocument({ data: await file.arrayBuffer() })
+    const pdf = await task.promise
     const pages: string[][] = []
     for (let n = 1; n <= pdf.numPages; n++) {
       const { items } = await (await pdf.getPage(n)).getTextContent()
@@ -29,7 +31,9 @@ export async function readPdf(file: File): Promise<PdfBook> {
       }
     }
     return { fileName: file.name, title: info.Title ?? '', author: info.Author ?? '', pages, bookmarks }
-  } catch {
-    throw new Error('unreadable_pdf')
+  } catch (e) {
+    throw new Error('unreadable_pdf', { cause: e })
+  } finally {
+    await task?.destroy()
   }
 }
