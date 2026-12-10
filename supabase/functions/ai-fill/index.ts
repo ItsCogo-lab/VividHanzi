@@ -4,6 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { isAllowedKeySecret, parseAiFillRequest } from './request.ts'
 import { buildChatRequest, parseChatReply, providerExtras, splitForProvider, type ChatRequest } from './provider.ts'
 import { buildLessonRequest, buildOutlineRequest, parseCourseLessonRequest, parseCourseOutlineRequest, parseLessonReply, parseOutlineReply } from './courseImport.ts'
+import { buildGrammarNoteRequest, buildPinyinRequest, parseGrammarNoteReply, parseGrammarNoteRequest, parsePinyinReply, parsePinyinRequest } from './reviewFixes.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,6 +42,8 @@ Deno.serve(async (request: Request) => {
   const parsed =
     bodyKind === 'course_outline' ? parseCourseOutlineRequest(body)
     : bodyKind === 'course_lesson' ? parseCourseLessonRequest(body)
+    : bodyKind === 'pinyin' ? parsePinyinRequest(body)
+    : bodyKind === 'grammar_note' ? parseGrammarNoteRequest(body)
     : parseAiFillRequest(body)
   if (!parsed.ok) return respond(parsed.status, { error: parsed.error })
   const requestKind = parsed.kind
@@ -133,6 +136,25 @@ Deno.serve(async (request: Request) => {
       (reply) => parseLessonReply(reply, allowedSlugs),
     )
     return 'result' in outcome ? respond(200, { lesson: outcome.result }) : failWith(outcome)
+  }
+
+  if (parsed.kind === 'pinyin') {
+    const asked = new Map(parsed.items.map((i) => [i.id, i.zh]))
+    const askedItems = parsed.items
+    const outcome = await callWithRetry(
+      (jsonMode) => buildPinyinRequest(askedItems, provider.model, { jsonMode }),
+      (reply) => parsePinyinReply(reply, asked),
+    )
+    return 'result' in outcome ? respond(200, { items: outcome.result }) : failWith(outcome)
+  }
+
+  if (parsed.kind === 'grammar_note') {
+    const noteRequest = parsed
+    const outcome = await callWithRetry(
+      (jsonMode) => buildGrammarNoteRequest(noteRequest, provider.model, { jsonMode }),
+      parseGrammarNoteReply,
+    )
+    return 'result' in outcome ? respond(200, { note: outcome.result }) : failWith(outcome)
   }
 
   const { kind, items } = parsed
