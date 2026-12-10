@@ -5,6 +5,12 @@ export type DraftLesson = OutlineLesson & { key: string; selected: boolean }
 export type DraftChapter = { key: string; title: string; lessons: DraftLesson[] }
 export type DraftOutline = { chapters: DraftChapter[]; skipped: OutlineLesson[]; pageCount: number }
 
+/** "Bài 1: Hội thoại 1 – …" → "Hội thoại 1 – …": the course outline numbers chapters and lessons itself. */
+export function stripNumbering(title: string): string {
+  const rest = title.replace(/^\s*(chương|bài|phần|lesson|chapter|unit|part)\s*\d+\s*[:.\-–—]\s*/iu, '')
+  return rest.trim() === '' ? title.trim() : rest.trim()
+}
+
 export function toDraft(outline: ImportOutline, pageCount: number): DraftOutline {
   const used = new Set<string>()
   const key = () => {
@@ -17,8 +23,8 @@ export function toDraft(outline: ImportOutline, pageCount: number): DraftOutline
     skipped: outline.skipped,
     chapters: outline.chapters.map((c) => ({
       key: key(),
-      title: c.title,
-      lessons: c.lessons.map((l) => ({ ...l, key: key(), selected: true })),
+      title: stripNumbering(c.title),
+      lessons: c.lessons.map((l) => ({ ...l, title: stripNumbering(l.title), key: key(), selected: true })),
     })),
   }
 }

@@ -83,3 +83,25 @@ describe('appendImported', () => {
     expect(r.chapters.kA).not.toBe('gone')
   })
 })
+
+describe('appendImported keeps the book order', () => {
+  it('places chapters and lessons by the outline, whatever order they were built in', () => {
+    const outline = {
+      pageCount: 50,
+      skipped: [],
+      chapters: [
+        { key: 'A', title: 'A', lessons: [{ key: 'a1', title: 'a1', from: 1, to: 2, selected: true }, { key: 'a2', title: 'a2', from: 3, to: 4, selected: true }] },
+        { key: 'B', title: 'B', lessons: [{ key: 'b1', title: 'b1', from: 5, to: 6, selected: true }] },
+      ],
+    }
+    let r: ImportRecord = { ...record(), outline }
+    let c = course()
+    for (const [ch, key, id] of [['B', 'b1', 'L-b1'], ['A', 'a2', 'L-a2'], ['A', 'a1', 'L-a1']] as const) {
+      const next = appendImported(c, r, { key: ch, title: ch }, lesson(id), key, [])
+      c = next.course
+      r = next.record
+    }
+    expect(c.chapters.map((x) => x.title.vi)).toEqual(['Old', 'A', 'B'])
+    expect(c.chapters[1]!.lessons.map((l) => l.id)).toEqual(['L-a1', 'L-a2'])
+  })
+})

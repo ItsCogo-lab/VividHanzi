@@ -211,6 +211,7 @@ export const text = {
     itemCount: (words: number, characters: number) =>
       [words > 0 && `${words} từ`, characters > 0 && `${characters} chữ`].filter(Boolean).join(' · ') || '0 từ',
     errors: 'Lỗi',
+    repeated: (n: number) => ` (${n} chỗ)`,
     warnings: 'Cảnh báo',
     valid: 'Không có lỗi.',
     save: 'Lưu nháp',

@@ -20,7 +20,7 @@ export function parseCourseOutlineRequest(body: unknown): CourseOutlineRequest {
 
 const SYSTEM_PROMPT = `Bạn là trợ lý giúp giáo viên chia một giáo trình tiếng Trung (PDF) thành khoá học.
 Bạn nhận bản tóm tắt các trang; số trang là số trong dấu [pN] ở đầu mỗi trang.
-Hãy đề xuất dàn ý gồm các chương, mỗi chương gồm các bài. Tên chương và tên bài viết bằng tiếng Việt.
+Hãy đề xuất dàn ý gồm các chương, mỗi chương gồm các bài. Tên chương và tên bài viết bằng tiếng Việt, không ghi số thứ tự (không viết "Chương 1:" hay "Bài 1:").
 Mỗi bài là một đơn vị học có hội thoại hoặc bài khoá; nếu một bài của sách có hai hội thoại thì tách thành hai bài trong cùng một chương.
 Phần không phải bài học (lời nói đầu, mục lục, phụ lục, nhập môn phát âm) đưa vào "skipped".
 Mỗi bài có "from" và "to" là trang đầu và trang cuối (số nguyên, trong khoảng số trang của sách).

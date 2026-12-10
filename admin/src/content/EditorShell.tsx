@@ -39,7 +39,7 @@ export function EditorShell({ title, status, slug, actions, messages, outline, o
       <div
         className={`grid gap-6 ${
           outline
-            ? '@3xl:grid-cols-[15rem_minmax(0,1fr)] @7xl:grid-cols-[15rem_minmax(0,1fr)_22rem]'
+            ? '@3xl:grid-cols-[18rem_minmax(0,1fr)] @7xl:grid-cols-[18rem_minmax(0,1fr)_22rem]'
             : '@4xl:grid-cols-[minmax(0,1fr)_22rem]'
         }`}
       >

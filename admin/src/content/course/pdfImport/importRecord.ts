@@ -67,15 +67,26 @@ export function appendImported(
 ): { course: CourseContent; record: ImportRecord } {
   const chapters = [...course.chapters]
   const chapterIds = { ...record.chapters }
+  // Imported chapters and lessons keep the book's order, whatever order they were built in
+  const outlineChapters = record.outline.chapters
+  const chapterRank = new Map(outlineChapters.map((c, i) => [chapterIds[c.key], i]))
+  const ownRank = outlineChapters.findIndex((c) => c.key === chapter.key)
   let index = chapters.findIndex((c) => c.id === chapterIds[chapter.key])
   if (index < 0) {
     const used = new Set(chapters.flatMap((c) => [c.id, ...c.lessons.map((l) => l.id)]))
     const id = newLessonId(used)
-    chapters.push({ id, title: { vi: chapter.title }, lessons: [] })
+    const before = chapters.findIndex((c) => (chapterRank.get(c.id) ?? -1) > ownRank)
+    index = before < 0 ? chapters.length : before
+    chapters.splice(index, 0, { id, title: { vi: chapter.title }, lessons: [] })
     chapterIds[chapter.key] = id
-    index = chapters.length - 1
   }
-  chapters[index] = { ...chapters[index]!, lessons: [...chapters[index]!.lessons, lesson] }
+  const lessonKeys = outlineChapters.find((c) => c.key === chapter.key)?.lessons.map((l) => l.key) ?? []
+  const lessonRank = new Map(lessonKeys.map((key, i) => [record.built[key], i]))
+  const ownLessonRank = lessonKeys.indexOf(outlineLessonKey)
+  const lessons = [...chapters[index]!.lessons]
+  const beforeLesson = lessons.findIndex((l) => (lessonRank.get(l.id) ?? -1) > ownLessonRank)
+  lessons.splice(beforeLesson < 0 ? lessons.length : beforeLesson, 0, lesson)
+  chapters[index] = { ...chapters[index]!, lessons }
   return {
     course: { ...course, chapters },
     record: { ...record, chapters: chapterIds, built: { ...record.built, [outlineLessonKey]: lesson.id }, review: [...record.review, ...review] },

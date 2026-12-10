@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addLesson, mergeWithPrevious, removeLesson, selectedLessons, setRange, toDraft, toggleLesson } from './outlineEdits.ts'
+import { addLesson, mergeWithPrevious, removeLesson, selectedLessons, setRange, stripNumbering, toDraft, toggleLesson } from './outlineEdits.ts'
 
 const outline = {
   chapters: [
@@ -54,5 +54,15 @@ describe('outlineEdits', () => {
     const keys = lessonKeys(d)
     const off = toggleLesson(d, keys[1]!)
     expect(selectedLessons(off).map((s) => s.lesson.title)).toEqual(['a1', 'b1'])
+  })
+})
+
+describe('stripNumbering', () => {
+  it('drops a leading chapter or lesson number the course outline shows anyway', () => {
+    expect(stripNumbering('Bài 1: Hội thoại 1 – Gặp gỡ mọi người lần đầu')).toBe('Hội thoại 1 – Gặp gỡ mọi người lần đầu')
+    expect(stripNumbering('Chương 12. Ăn uống')).toBe('Ăn uống')
+    expect(stripNumbering('Lesson 3 - Family')).toBe('Family')
+    expect(stripNumbering('Hội thoại 1 – Bạn đến từ đâu?')).toBe('Hội thoại 1 – Bạn đến từ đâu?')
+    expect(stripNumbering('Bài 4:')).toBe('Bài 4:')
   })
 })
