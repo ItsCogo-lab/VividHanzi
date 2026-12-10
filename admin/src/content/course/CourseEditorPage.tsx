@@ -19,6 +19,7 @@ import { EditorShell } from '../EditorShell.tsx'
 import { ValidationList } from '../ValidationList.tsx'
 import { AiFillButton } from '../../ai/AiFillButton.tsx'
 import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
+import { PdfImportDialog } from './pdfImport/PdfImportDialog.tsx'
 import { LessonPreview } from './LessonPreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
 import { CourseOutline, type CourseSelection } from './CourseOutline.tsx'
@@ -197,6 +198,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const [sourceConfirmed, setSourceConfirmed] = useState(initialRow.sourceConfirmed)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
+  const [importing, setImporting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const publishedIds = publishedLessonIds(published)
   // Validation needs the dictionary items the draft uses
@@ -263,6 +265,11 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
 
   const actions = (
     <>
+      {(row.status === 'draft' || row.status === 'changes_requested') && (
+        <Button variant="secondary" onClick={() => setImporting(true)}>
+          {text.pdfImport.open}
+        </Button>
+      )}
       <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
         {text.topicSet.save}
       </Button>
@@ -365,6 +372,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       check={check}
       preview={preview}
     >
+      {importing && <PdfImportDialog client={client} open onClose={() => setImporting(false)} />}
       {selection.type === 'course' && (
         <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
           {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}

@@ -252,3 +252,21 @@ describe('CourseEditorPage validation', () => {
     expect(await screen.findByText(/"word:zzz" không có trong từ điển/)).toBeInTheDocument()
   })
 })
+
+describe('CourseEditorPage PDF import', () => {
+  it('offers a secondary import button on a draft and opens the dialog', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    const button = await screen.findByRole('button', { name: 'Nhập từ PDF' })
+    expect(button).toHaveAttribute('data-variant', 'secondary')
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+    await user.click(button)
+    expect(screen.getByRole('dialog', { name: 'Nhập từ PDF' })).toBeInTheDocument()
+  })
+
+  it('hides the import button while the course is in review', async () => {
+    setup('/content/c1', { row: { ...baseRow, status: 'in_review' } })
+    await screen.findByLabelText('Tên khoá học (tiếng Việt)')
+    expect(screen.queryByRole('button', { name: 'Nhập từ PDF' })).not.toBeInTheDocument()
+  })
+})

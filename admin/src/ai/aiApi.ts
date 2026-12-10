@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiFillItem, AiFillKind } from '../../../supabase/functions/ai-fill/request.ts'
+import type { ImportOutline } from '../../../supabase/functions/ai-fill/courseImport.ts'
 import type { AiFillResult } from './aiFill.ts'
 import { toAdminApiError } from '../lib/apiError.ts'
 
@@ -30,19 +31,29 @@ async function errorCode(error: unknown): Promise<AiFillErrorCode> {
   return 'server_error'
 }
 
-export async function callAiFill(client: SupabaseClient, kind: AiFillKind, items: AiFillItem[]): Promise<AiFillResult[]> {
-  let data: unknown
+async function invokeAiFill(client: SupabaseClient, body: Record<string, unknown>): Promise<unknown> {
   try {
-    const result = await client.functions.invoke('ai-fill', { body: { kind, items } })
+    const result = await client.functions.invoke('ai-fill', { body })
     if (result.error) throw new AiFillError(await errorCode(result.error))
-    data = result.data
+    return result.data
   } catch (error) {
     if (error instanceof AiFillError) throw error
     throw new AiFillError('network')
   }
+}
+
+export async function callAiFill(client: SupabaseClient, kind: AiFillKind, items: AiFillItem[]): Promise<AiFillResult[]> {
+  const data = await invokeAiFill(client, { kind, items })
   const list = typeof data === 'object' && data !== null ? (data as { items?: unknown }).items : undefined
   if (!Array.isArray(list)) throw new AiFillError('provider_error')
   return list.filter((r): r is AiFillResult => typeof r?.id === 'string' && typeof r?.vi === 'string')
+}
+
+export async function callCourseOutline(client: SupabaseClient, digest: string, pageCount: number): Promise<ImportOutline> {
+  const data = await invokeAiFill(client, { kind: 'course_outline', digest, pageCount })
+  const outline = typeof data === 'object' && data !== null ? (data as { outline?: ImportOutline }).outline : undefined
+  if (!Array.isArray(outline?.chapters)) throw new AiFillError('provider_error')
+  return outline
 }
 
 /** The API key itself never passes through the admin: `key_secret` is only the NAME of a function secret. */

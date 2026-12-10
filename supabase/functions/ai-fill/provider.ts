@@ -29,7 +29,7 @@ export function buildChatRequest(kind: AiFillKind, items: AiFillItem[], model: s
   return opts.jsonMode === false ? request : { ...request, response_format: { type: 'json_object' as const } }
 }
 
-function extractJson(text: string): unknown {
+export function extractJson(text: string): unknown {
   const candidates = [text, text.match(/```(?:json)?\s*([\s\S]*?)```/)?.[1], text.match(/\{[\s\S]*\}/)?.[0]]
   for (const c of candidates) {
     if (!c) continue
@@ -41,6 +41,8 @@ function extractJson(text: string): unknown {
   }
   return null
 }
+
+export type ChatRequest = ReturnType<typeof buildChatRequest>
 
 export function parseChatReply(body: unknown, askedIds: ReadonlySet<string>): { id: string; vi: string }[] | null {
   const content = (body as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content
