@@ -1,6 +1,7 @@
 import { shuffle, type RandomFn } from '../../lib/random.ts'
 import { getStudyItemId, type StudyItem } from '../dictionary/studyItem.ts'
 import { CHOICE_OPTION_COUNT, pickDistractors, sharesReading } from '../practice/choiceExercises.ts'
+import { WORD_IMAGES } from '../../data/wordImages.ts'
 import type { LessonSentence } from '../content/course.ts'
 import type { LessonExercise } from './types.ts'
 
@@ -24,6 +25,22 @@ export function buildListenChoice(
   const distractors = pickDistractors('hanzi-choice', item, shuffle(pool, random), sharesReading)
   if (distractors.length !== CHOICE_OPTION_COUNT - 1) return null
   return { type: 'listen-choice', item, options: shuffle([item, ...distractors], random) }
+}
+
+/** Hear and read a word, pick its picture. Needs 4 pictured items, no two sharing a picture (晴 and 太阳 are both the sun). */
+export function buildPictureChoice(item: StudyItem, pool: readonly StudyItem[], random: RandomFn): LessonExercise | null {
+  const answerCode = WORD_IMAGES[item.entry.hanzi]
+  if (answerCode === undefined) return null
+  const codes = new Set([answerCode])
+  const distractors: StudyItem[] = []
+  for (const other of shuffle(pool, random)) {
+    const code = WORD_IMAGES[other.entry.hanzi]
+    if (code === undefined || codes.has(code)) continue
+    codes.add(code)
+    distractors.push(other)
+    if (distractors.length === CHOICE_OPTION_COUNT - 1) return { type: 'picture-choice', item, options: shuffle([item, ...distractors], random) }
+  }
+  return null
 }
 
 export function buildSentenceOrder(
@@ -76,6 +93,7 @@ export function isChoiceCorrect(
 ): boolean {
   switch (exercise.type) {
     case 'listen-choice':
+    case 'picture-choice':
       return typeof choice === 'object' && getStudyItemId(choice) === getStudyItemId(exercise.item)
     case 'fill-blank':
       return choice === exercise.answer

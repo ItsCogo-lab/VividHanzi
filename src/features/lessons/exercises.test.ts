@@ -5,6 +5,7 @@ import type { StudyItem } from '../dictionary/studyItem.ts'
 import {
   buildFillBlank,
   buildListenChoice,
+  buildPictureChoice,
   buildSentenceOrder,
   isChoiceCorrect,
   isSentenceOrderCorrect,
@@ -119,5 +120,36 @@ describe('buildListenChoice', () => {
   it('returns null when there are not enough distractors', () => {
     const item = { kind: 'word', entry: { id: 'a', hanzi: '爱', pinyin: 'ai', meanings: 'love' } } as unknown as StudyItem
     expect(buildListenChoice(item, [item], seededRandom(1))).toBeNull()
+  })
+})
+
+describe('buildPictureChoice', () => {
+  const [apple, cat, book, tea, sun] = [
+    mk('1', '苹果', 'píng guǒ', 'apple'), mk('2', '猫', 'māo', 'cat'), mk('3', '书', 'shū', 'book'), mk('4', '茶', 'chá', 'tea'),
+    mk('5', '太阳', 'tài yáng', 'sun'),
+  ]
+  const fine = mk('6', '晴', 'qíng', 'sunny') // same picture as 太阳
+  const plain = mk('7', '爱', 'ài', 'love')
+  const exercise = (item: StudyItem, pool: StudyItem[], seed = 1) =>
+    buildPictureChoice(item, pool, seededRandom(seed)) as Extract<LessonExercise, { type: 'picture-choice' }> | null
+
+  it('builds 4 options with the answer and distinct pictures', () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const ex = exercise(sun, [fine, plain, apple, cat, book, tea], seed)!
+      expect(ex.options).toHaveLength(4)
+      expect(ex.options).toContain(sun)
+      expect(ex.options).not.toContain(fine)
+      expect(ex.options).not.toContain(plain)
+    }
+  })
+  it('is null for a word without a picture, or without 3 other pictured words', () => {
+    expect(exercise(plain, [apple, cat, book, tea])).toBeNull()
+    expect(exercise(apple, [cat, book, plain])).toBeNull()
+    expect(exercise(sun, [fine, cat, book])).toBeNull()
+  })
+  it('grades by study item id', () => {
+    const ex = exercise(apple, [cat, book, tea])!
+    expect(isChoiceCorrect(ex, apple)).toBe(true)
+    expect(isChoiceCorrect(ex, cat)).toBe(false)
   })
 })
