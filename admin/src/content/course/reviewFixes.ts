@@ -1,6 +1,7 @@
 import { LIMITS } from '../../../../supabase/functions/ai-fill/request.ts'
-import type { PinyinItem } from '../../../../supabase/functions/ai-fill/reviewFixes.ts'
+import type { GrammarNoteReply, GrammarNoteRequest, PinyinItem } from '../../../../supabase/functions/ai-fill/reviewFixes.ts'
 import type { CourseContent, LessonContent } from '../../../../src/features/content/course.ts'
+import { normalizePinyin, type GrammarContent } from '../../../../src/features/content/grammar.ts'
 import type { ReadingContentSentence } from '../../../../src/features/content/reading.ts'
 import { sentenceKeys } from '../../ai/aiFill.ts'
 import { getSentence, setWord, updateSentence, type SentenceKey } from '../reading/readingEdits.ts'
@@ -85,4 +86,32 @@ export function applyPinyin(
     }
   }
   return { course: next, done }
+}
+
+const EXAMPLES = 6
+
+/** The point, the course level and up to 6 example sentences (with a Vietnamese translation) from the items' lessons. */
+export function grammarNoteRequest(course: CourseContent, items: ReviewItem[]): GrammarNoteRequest {
+  const ids = new Set(items.map((i) => i.lessonId))
+  const examples = course.chapters
+    .flatMap((c) => c.lessons)
+    .filter((l) => ids.has(l.id))
+    .flatMap((l) => l.sentences)
+    .filter((s) => s.translation.vi.trim() !== '')
+    .slice(0, EXAMPLES)
+    .map((s) => ({ zh: textOf(s), vi: s.translation.vi }))
+  return { point: items[0]?.detail ?? '', level: course.level, examples }
+}
+
+export function grammarDraft(reply: GrammarNoteReply): GrammarContent {
+  return {
+    word: reply.word,
+    pinyin: normalizePinyin(reply.pinyin),
+    alsoShownOn: [],
+    title: { vi: reply.title },
+    pattern: reply.pattern,
+    explanation: { vi: reply.explanation },
+    examples: reply.examples.map((e) => ({ zh: e.zh, translation: { vi: e.vi } })),
+    reference: null,
+  }
 }

@@ -28,6 +28,8 @@ export function CourseChecks({
   onAiPinyin,
   grammarNotes,
   onAttachGrammar,
+  onAiGrammar,
+  aiGrammarProgress,
   currentLessonId,
   onPick,
 }: {
@@ -43,6 +45,10 @@ export function CourseChecks({
   /** Grammar notes that exist, to attach to the lessons of a point the AI found */
   grammarNotes: { slug: string; title: string }[]
   onAttachGrammar: (slug: string, items: ReviewItem[]) => void
+  /** Has the AI write a draft note for each point; the page runs it, so it goes on when the section goes */
+  onAiGrammar: (points: { detail: string; items: ReviewItem[] }[]) => void
+  /** Progress text while the AI writes notes, else null */
+  aiGrammarProgress: string | null
   currentLessonId?: string
   onPick: (selection: CourseSelection) => void
 }) {
@@ -171,10 +177,18 @@ export function CourseChecks({
           )}
         </div>
       )}
+      {aiGrammarProgress !== null && (
+        <p role="status" className="text-sm text-ink-muted">
+          {aiGrammarProgress}
+        </p>
+      )}
       {grammar.length > 0 && (
         <div>
           <h3 className="font-medium text-ink">{t.grammarTitle(grammar.length)}</h3>
           <p className="text-sm text-ink-muted">{t.grammarHint}</p>
+          <Button variant="secondary" disabled={aiGrammarProgress !== null} onClick={() => onAiGrammar(grammar)}>
+            {t.aiGrammarAll(grammar.length)}
+          </Button>
           <ul className="mt-1 flex flex-col gap-2">
             {shownGrammar.map(({ detail, items: found }) => (
               <li key={detail} className="flex flex-col gap-1">
@@ -198,6 +212,15 @@ export function CourseChecks({
                     className="text-ink-muted hover:underline"
                   >
                     {t.grammarSkip}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t.aiGrammarLabel(detail)}
+                    disabled={aiGrammarProgress !== null}
+                    onClick={() => onAiGrammar([{ detail, items: found }])}
+                    className="text-accent-strong hover:underline disabled:opacity-50"
+                  >
+                    {t.aiGrammar}
                   </button>
                 </span>
                 {grammarNotes.length > 0 && (

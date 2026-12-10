@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CourseContent, LessonContent } from '../../../../src/features/content/course.ts'
-import { applyPinyin, pinyinTargets } from './reviewFixes.ts'
+import { applyPinyin, grammarDraft, grammarNoteRequest, pinyinTargets } from './reviewFixes.ts'
 import type { ReviewItem } from './pdfImport/buildLesson.ts'
 import { reviewKey } from './pdfImport/importRecord.ts'
 
@@ -51,5 +51,37 @@ describe('applyPinyin', () => {
     expect([...done]).toEqual(['l1|s0|1'])
     expect(next.chapters[0]!.lessons[0]!.sentences[0]!.words[1]!.pinyin).toBe('dà')
     expect(next.chapters[0]!.lessons[0]!.dialogue!.paragraphs[0]!.sentences[0]!.words[0]!.pinyin).toBe('zhǎng')
+  })
+})
+
+describe('grammarNoteRequest', () => {
+  const sent = (zh: string, vi: string) => ({ words: [{ text: zh }], translation: { vi } })
+  const many: LessonContent = { ...lesson, sentences: [...Array.from({ length: 8 }, (_, i) => sent(`句${i}`, `câu ${i}`)), sent('无', '')] }
+  const c: CourseContent = { ...course, level: 2, chapters: [{ id: 'c', title: { vi: 'C' }, lessons: [many] }] }
+
+  it('takes the point, the level and at most 6 sentences that have vi', () => {
+    const req = grammarNoteRequest(c, [{ lessonId: 'l1', kind: 'unmatched_grammar', detail: 'Câu hỏi 吗' }])
+    expect(req.point).toBe('Câu hỏi 吗')
+    expect(req.level).toBe(2)
+    expect(req.examples).toHaveLength(6)
+    expect(req.examples[0]).toEqual({ zh: '句0', vi: 'câu 0' })
+    expect(req.examples.some((e) => e.zh === '无')).toBe(false)
+  })
+})
+
+describe('grammarDraft', () => {
+  it('maps the fields and stores the pinyin toneless', () => {
+    expect(
+      grammarDraft({ slug: 'ma', word: '吗', pinyin: 'Mā', title: 'Câu hỏi', pattern: 'S + 吗', explanation: 'Giải thích', examples: [{ zh: '你好吗', vi: 'Khoẻ không' }] }),
+    ).toEqual({
+      word: '吗',
+      pinyin: 'ma',
+      alsoShownOn: [],
+      title: { vi: 'Câu hỏi' },
+      pattern: 'S + 吗',
+      explanation: { vi: 'Giải thích' },
+      examples: [{ zh: '你好吗', translation: { vi: 'Khoẻ không' } }],
+      reference: null,
+    })
   })
 })

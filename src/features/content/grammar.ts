@@ -65,7 +65,7 @@ export function parseGrammarContent(data: unknown): GrammarContent | null {
 }
 
 /** Pinyin as the learner app matches it: toneless, lowercase, single-spaced. */
-function normalizePinyin(pinyin: string): string {
+export function normalizePinyin(pinyin: string): string {
   return removeToneMarks(pinyin).toLowerCase().trim().replace(/\s+/g, ' ')
 }
 

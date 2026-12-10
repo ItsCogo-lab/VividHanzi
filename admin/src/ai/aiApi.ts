@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiFillItem, AiFillKind } from '../../../supabase/functions/ai-fill/request.ts'
-import type { PinyinItem } from '../../../supabase/functions/ai-fill/reviewFixes.ts'
+import type { GrammarNoteReply, GrammarNoteRequest, PinyinItem } from '../../../supabase/functions/ai-fill/reviewFixes.ts'
 import type { GrammarChoice, ImportLesson, ImportOutline } from '../../../supabase/functions/ai-fill/courseImport.ts'
 import type { AiFillResult } from './aiFill.ts'
 import { toAdminApiError } from '../lib/apiError.ts'
@@ -61,6 +61,13 @@ export async function callPinyin(client: SupabaseClient, items: PinyinItem[]): P
   const list = typeof data === 'object' && data !== null ? (data as { items?: unknown }).items : undefined
   if (!Array.isArray(list)) throw new AiFillError('provider_error')
   return list.filter((r): r is { id: string; pinyin: string } => typeof r?.id === 'string' && typeof r?.pinyin === 'string')
+}
+
+export async function callGrammarNote(client: SupabaseClient, req: GrammarNoteRequest): Promise<GrammarNoteReply> {
+  const data = await invokeAiFill(client, { kind: 'grammar_note', ...req })
+  const note = typeof data === 'object' && data !== null ? (data as { note?: GrammarNoteReply }).note : undefined
+  if (typeof note !== 'object' || note === null) throw new AiFillError('provider_error')
+  return note
 }
 
 export async function callCourseOutline(client: SupabaseClient, digest: string, pageCount: number): Promise<ImportOutline> {

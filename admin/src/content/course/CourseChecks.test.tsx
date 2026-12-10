@@ -29,6 +29,8 @@ const props = (over: Partial<Parameters<typeof CourseChecks>[0]> = {}) => ({
   onAiPinyin: vi.fn(async () => {}),
   grammarNotes: [] as { slug: string; title: string }[],
   onAttachGrammar: vi.fn(),
+  onAiGrammar: vi.fn(),
+  aiGrammarProgress: null,
   onPick: vi.fn(),
   ...over,
 })

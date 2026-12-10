@@ -25,9 +25,9 @@ import { courseKind } from '../kinds.tsx'
 import { SourceFields } from '../SourceFields.tsx'
 import { EditorShell } from '../EditorShell.tsx'
 import { AiFillButton } from '../../ai/AiFillButton.tsx'
-import { callPinyin } from '../../ai/aiApi.ts'
+import { AiFillError, aiErrorMessage, callGrammarNote, callPinyin } from '../../ai/aiApi.ts'
 import { PINYIN_MAX_ITEMS } from '../../../../supabase/functions/ai-fill/reviewFixes.ts'
-import { applyPinyin, pinyinTargets } from './reviewFixes.ts'
+import { applyPinyin, grammarDraft, grammarNoteRequest, pinyinTargets } from './reviewFixes.ts'
 import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
 import { PdfImportDialog } from './pdfImport/PdfImportDialog.tsx'
 import { LessonPreview } from './LessonPreview.tsx'
@@ -298,7 +298,8 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
       window.removeEventListener('focus', load)
     }
   }, [client])
-  const attachGrammar = async (slug: string, items: ReviewItem[]) => {
+  // Adds the slug to the lessons of the items, saves and hides them; false when the save failed
+  const attach = async (slug: string, items: ReviewItem[]) => {
     const lessonIds = new Set(items.map((i) => i.lessonId))
     try {
       await saveNow((course) => ({
@@ -309,10 +310,59 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         })),
       }))
     } catch {
-      return // saveNow already shows why
+      return false // saveNow already shows why
     }
     markSeen(items)
-    toast.success(text.course.checks.grammarAttached(slug, lessonIds.size))
+    return true
+  }
+  const attachGrammar = async (slug: string, items: ReviewItem[]) => {
+    if (await attach(slug, items)) toast.success(text.course.checks.grammarAttached(slug, new Set(items.map((i) => i.lessonId)).size))
+  }
+
+  // The run lives here, not in the checks: hiding the last point unmounts that section
+  const [aiGrammarProgress, setAiGrammarProgress] = useState<string | null>(null)
+  const writing = aiGrammarProgress !== null
+  useEffect(() => {
+    if (!writing) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [writing])
+  const writeNote = async (items: ReviewItem[]) => {
+    const reply = await callGrammarNote(client, grammarNoteRequest(latest.current, items))
+    const draft = grammarDraft(reply)
+    for (let n = 1; ; n++) {
+      const slug = n === 1 ? reply.slug : `${reply.slug}-${n}`
+      try {
+        await createContent(client, 'grammar', slug, draft, '')
+        setGrammarNotes((notes) => [{ slug, title: reply.title }, ...notes])
+        return { slug, saved: await attach(slug, items) }
+      } catch (error) {
+        if (!(error instanceof AdminApiError && error.kind === 'duplicate') || n >= 5) throw error
+      }
+    }
+  }
+  // One point at a time; stops on the daily limit or a failed save, skips a point on other errors
+  const writeNotes = async (points: { detail: string; items: ReviewItem[] }[]) => {
+    let done = 0
+    let failed: unknown
+    setAiGrammarProgress(text.course.checks.aiGrammarWorking(0, points.length))
+    for (const { items } of points) {
+      try {
+        if (!(await writeNote(items)).saved) {
+          failed = undefined // saveNow showed why
+          break
+        }
+        done++
+        setAiGrammarProgress(text.course.checks.aiGrammarWorking(done, points.length))
+      } catch (error) {
+        failed = error
+        if (error instanceof AiFillError && error.code === 'daily_limit') break
+      }
+    }
+    setAiGrammarProgress(null)
+    if (done > 0) toast.success(text.course.checks.aiGrammarDone(done))
+    if (failed !== undefined) toast.error(aiErrorMessage(failed))
   }
 
   // Applied to the content as it is when the reply arrives, so text typed meanwhile survives; saved batch by batch
@@ -461,6 +511,8 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         onAiPinyin={fixPinyin}
         grammarNotes={grammarNotes}
         onAttachGrammar={(slug, items) => void attachGrammar(slug, items)}
+        onAiGrammar={(points) => void writeNotes(points)}
+        aiGrammarProgress={aiGrammarProgress}
         onOpenReview={(item) => {
           setSelection({ type: 'lesson', id: item.lessonId })
           setReviewFocus((f) => ({ lessonId: item.lessonId, text: item.detail, n: (f?.n ?? 0) + 1 }))

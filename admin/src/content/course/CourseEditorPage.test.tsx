@@ -546,6 +546,63 @@ describe('CourseEditorPage review items', () => {
     expect(await within(screen.getByRole('status', { name: text.toast.successRegion })).findByText(text.course.checks.aiPinyinDone(1, 1))).toBeInTheDocument()
   })
 
+  describe('AI grammar notes', () => {
+    const reply = { slug: 'ma-hoi', word: '吗', pinyin: 'mā', title: 'Câu hỏi 吗', pattern: 'S + 吗', explanation: 'Giải thích', examples: [{ zh: '你好吗', vi: 'Khoẻ không' }] }
+    const seedPoints = (details: string[]) => {
+      const key = 'vividhanzi-admin:pdf-import:c1:f.pdf:1:1'
+      const review = details.map((detail) => ({ lessonId: 'l1', kind: 'unmatched_grammar', detail }))
+      localStorage.setItem(
+        key,
+        JSON.stringify({ fingerprint: 'f.pdf:1:1', outline: { chapters: [], skipped: [], pageCount: 1 }, built: {}, chapters: {}, review, seen: [] }),
+      )
+      return key
+    }
+    const limit = () => ({ error: { context: new Response(JSON.stringify({ error: 'daily_limit' }), { status: 429 }) } })
+
+    it('creates a draft note, attaches it to the lessons and hides the point', async () => {
+      const user = userEvent.setup()
+      const key = seedPoints(['Câu hỏi 吗'])
+      const { fake } = setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+      fake.functions.invoke = (async () => ({ data: { note: reply } })) as unknown as typeof fake.functions.invoke
+      await user.click(await screen.findByRole('button', { name: text.course.checks.aiGrammarLabel('Câu hỏi 吗') }))
+      await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+      expect(rpcCalls(fake.calls, 'create_content')[0]!.args).toMatchObject({ p_kind: 'grammar', p_slug: 'ma-hoi', p_draft: { word: '吗', pinyin: 'ma' } })
+      const saved = rpcCalls(fake.calls, 'save_content')[0]!.args as { p_draft: CourseContent }
+      expect(saved.p_draft.chapters[0]!.lessons[0]!.grammar).toEqual(['ma-hoi'])
+      await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:unmatched_grammar:Câu hỏi 吗']))
+      expect(await screen.findByText(text.course.checks.aiGrammarDone(1))).toBeInTheDocument()
+    })
+
+    it('retries with -2 when the slug is taken', async () => {
+      const user = userEvent.setup()
+      seedPoints(['Câu hỏi 吗'])
+      let n = 0
+      const { fake } = setup('/content/c1', {
+        row: { ...baseRow, draft: liveDraft },
+        rpc: { create_content: () => (n++ === 0 ? { error: { code: '23505', message: 'duplicate key value' } } : { data: baseRow }) },
+      })
+      fake.functions.invoke = (async () => ({ data: { note: reply } })) as unknown as typeof fake.functions.invoke
+      await user.click(await screen.findByRole('button', { name: text.course.checks.aiGrammarLabel('Câu hỏi 吗') }))
+      await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+      expect(rpcCalls(fake.calls, 'create_content').map((c) => (c.args as { p_slug: string }).p_slug)).toEqual(['ma-hoi', 'ma-hoi-2'])
+      const saved = rpcCalls(fake.calls, 'save_content')[0]!.args as { p_draft: CourseContent }
+      expect(saved.p_draft.chapters[0]!.lessons[0]!.grammar).toEqual(['ma-hoi-2'])
+    })
+
+    it('stops the all-points run on daily_limit', async () => {
+      const user = userEvent.setup()
+      seedPoints(['Điểm A', 'Điểm B'])
+      const { fake } = setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+      let calls = 0
+      fake.functions.invoke = (async () => (calls++ === 0 ? { data: { note: reply } } : limit())) as unknown as typeof fake.functions.invoke
+      await user.click(await screen.findByRole('button', { name: text.course.checks.aiGrammarAll(2) }))
+      expect(await screen.findByText(text.ai.errors.daily_limit)).toBeInTheDocument()
+      expect(calls).toBe(2)
+      expect(rpcCalls(fake.calls, 'create_content')).toHaveLength(1)
+      expect(screen.getByText(text.course.checks.aiGrammarDone(1))).toBeInTheDocument()
+    })
+  })
+
   it('opens a review item at its word, in the sentences tab', async () => {
     const user = userEvent.setup()
     const item = { lessonId: 'l1', kind: 'uncertain_pinyin', detail: '好' }
