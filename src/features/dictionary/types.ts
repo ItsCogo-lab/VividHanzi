@@ -2,12 +2,12 @@
 export type HskLevel = 1 | 2 | 3 | 4
 
 /** Languages the learning content (meanings) can be in. */
-export type ContentLocale = 'es' | 'en' | 'ca'
+export type ContentLocale = 'es' | 'en' | 'ca' | 'vi'
 
 /**
  * An entry's meanings by language. English is required because it's the
- * source's language (CC-CEDICT); Spanish and Catalan can be added later
- * without changing the model.
+ * source's language (CC-CEDICT); Vietnamese (CVDICT) is there for most HSK
+ * entries; Spanish and Catalan can be added later without changing the model.
  */
 export type Translations = { en: string[] } & Partial<Record<Exclude<ContentLocale, 'en'>, string[]>>
 

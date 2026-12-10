@@ -22,6 +22,12 @@ tar -xzf cedict-json-1.3.20251213.tgz package/cedict.json
 mv package/cedict.json cedict.json
 rm -rf package cedict-json-1.3.20251213.tgz
 
+# CVDICT: CC-CEDICT translated into Vietnamese, by Phong Phan. CC BY-SA 4.0 license.
+# Pinned to a commit. Only used for the meanings of HSK words and characters.
+CVDICT_COMMIT=c379d909e308343a247e51619f7839a2060a271c
+curl -sSfL -o CVDICT.u8 \
+  "https://raw.githubusercontent.com/ph0ngp/CVDICT/${CVDICT_COMMIT}/CVDICT.u8"
+
 # Make Me a Hanzi, dictionary.txt pinned to a commit. LGPL 3.0 or later license.
 MAKEMEAHANZI_COMMIT=bddc96d41bef78427ed0e034e9f7e31d71fd1b92
 curl -sSfL -o makemeahanzi-dictionary.txt \

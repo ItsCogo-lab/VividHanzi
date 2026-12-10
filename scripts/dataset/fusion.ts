@@ -8,8 +8,8 @@
  * - Everything is deterministic: same input order, same result.
  */
 import { getWordId } from '../../src/features/dictionary/dictionary.ts'
-import type { Character, Hsk5Word, HskLevel, Word } from '../../src/features/dictionary/types.ts'
-import { findEntries, readingOf, traditionalOf, usableMeanings, type CedictEntry, type CedictIndex } from './sources/cedict.ts'
+import type { Character, Hsk5Word, HskLevel, Translations, Word } from '../../src/features/dictionary/types.ts'
+import { findEntries, readingOf, traditionalOf, usableMeanings, vietnameseMeanings, type CedictEntry, type CedictIndex } from './sources/cedict.ts'
 import type { HskWord } from './sources/hsk.ts'
 import type { MakeMeAHanziCharacter } from './sources/makemeahanzi.ts'
 import type { UnihanCharacter } from './sources/unihan.ts'
@@ -19,7 +19,7 @@ export const FIELD_SOURCES = {
   character: {
     hskLevel: 'HSK list',
     pinyin: 'CC-CEDICT (reading used in the HSK words)',
-    meanings: 'CC-CEDICT',
+    meanings: 'CC-CEDICT (English), CVDICT (Vietnamese, HSK only)',
     strokeCount: 'hanzi-writer-data',
     radical: 'Unihan',
     radicalNumber: 'Unihan',
@@ -31,7 +31,7 @@ export const FIELD_SOURCES = {
   word: {
     hskLevel: 'HSK list',
     pinyin: 'HSK list',
-    meanings: 'CC-CEDICT',
+    meanings: 'CC-CEDICT (English), CVDICT (Vietnamese, HSK only)',
     traditional: 'CC-CEDICT',
   },
 } as const
@@ -57,6 +57,12 @@ export interface BaseEntries {
 export interface HskLevelList {
   level: HskLevel
   words: readonly HskWord[]
+}
+
+/** English meanings, and Vietnamese ones when CVDICT translates them (no empty `vi`: the app falls back to English). */
+function hskMeanings(entries: readonly CedictEntry[], en: string[]): Translations {
+  const vi = vietnameseMeanings(entries)
+  return vi.length > 0 ? { en, vi } : { en }
 }
 
 function capitalize(text: string): string {
@@ -111,7 +117,7 @@ export function buildBaseEntries(levels: readonly HskLevelList[], cedict: Cedict
       id: getWordId(hanzi, pinyin, readingsPerHanzi.get(hanzi)! > 1),
       hanzi,
       pinyin,
-      meanings: { en: meanings },
+      meanings: hskMeanings(cedictEntries, meanings),
       hskLevel: level,
       ...(traditional !== undefined && { traditional }),
     })
@@ -155,7 +161,7 @@ export function buildBaseEntries(levels: readonly HskLevelList[], cedict: Cedict
       const proper = findEntries(cedict, hanzi, capitalize(reading))
       return commonNounCharacters.has(hanzi) ? [...common, ...proper] : [...proper, ...common]
     })
-    return { id: hanzi, hanzi, pinyin: readings, meanings: { en: usableMeanings(cedictEntries) }, hskLevel: level }
+    return { id: hanzi, hanzi, pinyin: readings, meanings: hskMeanings(cedictEntries, usableMeanings(cedictEntries)), hskLevel: level }
   })
 
   return { characters, words, problems, duplicates, leftOut }
@@ -369,7 +375,7 @@ export function buildHsk5Words(
       leftOut.push(`${hanzi} [${pinyin}] (HSK 5)`)
       continue
     }
-    words.push({ hanzi, pinyin, meanings: { en: meanings }, entry })
+    words.push({ hanzi, pinyin, meanings: hskMeanings(entries, meanings), entry })
   }
   return { words, duplicates, leftOut }
 }

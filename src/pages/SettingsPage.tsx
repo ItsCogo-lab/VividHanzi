@@ -23,6 +23,12 @@ const DATA_SOURCES = [
     license: 'CC BY-SA 4.0',
   },
   {
+    labelKey: 'settings.aboutVietnameseMeanings',
+    name: 'CVDICT',
+    url: 'https://github.com/ph0ngp/CVDICT',
+    license: 'CC BY-SA 4.0',
+  },
+  {
     labelKey: 'settings.aboutWordList',
     name: 'clem109/hsk-vocabulary',
     url: 'https://github.com/clem109/hsk-vocabulary',

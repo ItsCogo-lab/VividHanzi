@@ -70,6 +70,7 @@ source fills it in.
 | Character | `hskLevel` | HSK list |
 | Character | `pinyin` | CC-CEDICT (the reading it has in HSK words) |
 | Character | `meanings.en` | CC-CEDICT |
+| Character | `meanings.vi` | CVDICT (the same CC-CEDICT entries) |
 | Character | `strokeCount` | hanzi-writer-data (stroke count of the animation) |
 | Character | `radical`, `radicalNumber` | Unihan `kRSUnicode` + `CJKRadicals.txt` |
 | Character | `traditional` | Unihan `kTraditionalVariant` |
@@ -78,6 +79,7 @@ source fills it in.
 | Character | `frequencyRank` | wordfreq (sum over the words it is in) |
 | Word | `hskLevel`, `pinyin` | HSK list |
 | Word | `meanings.en`, `traditional` | CC-CEDICT |
+| Word | `meanings.vi` | CVDICT (the same CC-CEDICT entries) |
 | Word | `frequencyRank` | wordfreq |
 | Sentences | `public/examples/` | Tatoeba |
 
@@ -128,6 +130,32 @@ Adapter rules:
    If there are two different ones (回 and 迴 for *huí*), neither is chosen.
 5. **Manual decisions:** `PREFERRED_TRADITIONAL`, with the reason (里 "inside"
    rather than the unit of length).
+
+### CVDICT
+
+- **URL:** https://github.com/ph0ngp/CVDICT (file `CVDICT.u8`)
+- **Version:** commit `c379d909e308343a247e51619f7839a2060a271c` (2025-02-09; file version 1.0.1)
+- **License:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), © Phong Phan. Based on CC-CEDICT.
+- **Attribution:** cite CVDICT next to CC-CEDICT (Settings → About the data). Derived data is shared under the same license.
+- **Fields:** `meanings.vi` of HSK 1-4 words and characters and of HSK 5 words (Today's Word). The full dictionary stays in English.
+- **Adapter:** `sources/cvdict.ts`
+
+CVDICT translates CC-CEDICT line by line (mostly with a fine-tuned
+ChatGPT-4o, reviewed by its author), keeping the hanzi and pinyin. Rules:
+
+1. **Same entries as the English:** each CC-CEDICT entry the build uses is
+   looked up in CVDICT by traditional form, simplified form and pinyin
+   (capitals included). Repeated lines are paired in order.
+2. **Same glosses:** when CVDICT has as many glosses as CC-CEDICT, the
+   Vietnamese of the English meanings that are kept is used, in their order.
+   Otherwise (CVDICT split or merged them, or the editions differ) its
+   glosses are used in order without its notes ("biến thể của", "LT:",
+   "xem"...). Never more than the English meanings.
+3. **English leftovers:** a gloss with no Vietnamese letter and two lowercase
+   words in a row from the English gloss is dropped ("to eat" stays out,
+   "con trai" for "son" stays in).
+4. An entry with no Vietnamese left has no `vi`, and the app shows the
+   English. The build prints how many there are per level.
 
 ### Unicode Unihan
 
@@ -506,7 +534,7 @@ Criteria:
 The app's code is not affected by these licenses. The generated files
 keep that of their source:
 
-- `src/data/`: derived from CC-CEDICT (CC BY-SA 4.0), with fields from Unihan
+- `src/data/`: derived from CC-CEDICT and CVDICT (CC BY-SA 4.0), with fields from Unihan
   (Unicode License v3), Make Me a Hanzi (LGPL 3.0+) and wordfreq (CC BY-SA 4.0).
 - `public/strokes/`: Arphic Public License.
 - `public/examples/`: CC BY 2.0 FR.

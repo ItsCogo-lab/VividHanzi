@@ -5,6 +5,7 @@ import { makeMeAHanziFixture } from './fixtures/makemeahanzi.ts'
 import { cjkRadicalsFixture, unihanIrgSourcesFixture, unihanVariantsFixture } from './fixtures/unihan.ts'
 import { buildBaseEntries, buildFullEntries, buildHsk5Words, crossCheckCharacter, enrichCharacter } from './fusion.ts'
 import { createCedictIndex } from './sources/cedict.ts'
+import { parseCvdict } from './sources/cvdict.ts'
 import { parseMakeMeAHanzi } from './sources/makemeahanzi.ts'
 import { loadUnihan } from './sources/unihan.ts'
 
@@ -83,6 +84,31 @@ describe('buildBaseEntries', () => {
     )
     expect(words.map((word) => word.id)).toEqual(['好'])
     expect(duplicates).toEqual(['好 [hǎo] (HSK 4)'])
+  })
+})
+
+describe('Vietnamese meanings (CVDICT)', () => {
+  const vietnamese = createCedictIndex(
+    JSON.stringify([
+      { traditional: '好', simplified: '好', pinyin: 'hao3', english: ['good'] },
+      { traditional: '好', simplified: '好', pinyin: 'hao4', english: ['to like'] },
+      { traditional: '好吃', simplified: '好吃', pinyin: 'hao3 chi1', english: ['tasty'] },
+      { traditional: '吃', simplified: '吃', pinyin: 'chi1', english: ['to eat'] },
+    ]),
+    parseCvdict('好 好 [hao3] /tốt/\n好 好 [hao4] /thích/\n好吃 好吃 [hao3 chi1] /ngon/\n吃 吃 [chi1] /to eat/'),
+  )
+  const { words, characters } = buildBaseEntries(
+    [{ level: 1, words: [{ hanzi: '好吃', pinyin: 'hǎo chī' }, { hanzi: '好', pinyin: 'hào' }] }],
+    vietnamese,
+  )
+
+  it('gives words and the readings of characters their Vietnamese', () => {
+    expect(words[0]!.meanings).toEqual({ en: ['tasty'], vi: ['ngon'] })
+    expect(characters.find((character) => character.hanzi === '好')!.meanings).toEqual({ en: ['good', 'to like'], vi: ['tốt', 'thích'] })
+  })
+
+  it('leaves out vi when only English is left', () => {
+    expect(characters.find((character) => character.hanzi === '吃')!.meanings).toEqual({ en: ['to eat'] })
   })
 })
 
