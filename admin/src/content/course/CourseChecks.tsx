@@ -55,7 +55,13 @@ export function CourseChecks({
     chapter.lessons.forEach((l, li) => {
       const title = text.course.lessonItem(li + 1, name(l.title.vi))
       labels.set(l.id, title)
-      groups.push({ key: l.id, title, issues: issues.filter((i) => i.lessonId === l.id), selection: { type: 'lesson', id: l.id }, lessonId: l.id })
+      groups.push({
+        key: l.id,
+        title,
+        issues: issues.filter((i) => i.lessonId === l.id),
+        selection: { type: 'lesson', id: l.id },
+        lessonId: l.id,
+      })
     })
   })
   const withErrors = groups.filter((g) => g.issues.length > 0)
@@ -79,7 +85,12 @@ export function CourseChecks({
           {withErrors.map((group) => (
             <div key={group.key}>
               <h4 className="text-sm font-medium text-ink-muted">{group.title}</h4>
-              <ValidationList errors={group.issues.map((i) => i.message)} warnings={[]} hideHeading onPick={() => onPick(group.selection)} />
+              <ValidationList
+                errors={group.issues.map((i) => i.message)}
+                warnings={[]}
+                hideHeading
+                onPick={() => onPick(group.selection)}
+              />
             </div>
           ))}
         </div>
@@ -101,33 +112,35 @@ export function CourseChecks({
                   {t.lessonSeen}
                 </button>
               </div>
-          <ul className="flex flex-col gap-1">
-            {shown.filter((s) => s.lessonId === lessonId).map(({ item }) => (
-              <li key={reviewKey(item)}>
-                <label className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    checked={false}
-                    ref={(el) => {
-                      if (el && focusKey.current === reviewKey(item)) {
-                        focusKey.current = null
-                        el.focus()
-                      }
-                    }}
-                    onChange={() => {
-                      const at = shown.findIndex((s) => s.item === item)
-                      const next = shown[at + 1] ?? shown[at - 1]
-                      focusKey.current = next ? reviewKey(next.item) : null
-                      rerender((n) => n + 1)
-                      onMarkSeen([item])
-                    }}
-                    className="mt-1"
-                  />
-                  <span>{t.reviewKind[item.kind](item.detail)}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
+              <ul className="flex flex-col gap-1">
+                {shown
+                  .filter((s) => s.lessonId === lessonId)
+                  .map(({ item }) => (
+                    <li key={reviewKey(item)}>
+                      <label className="flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          checked={false}
+                          ref={(el) => {
+                            if (el && focusKey.current === reviewKey(item)) {
+                              focusKey.current = null
+                              el.focus()
+                            }
+                          }}
+                          onChange={() => {
+                            const at = shown.findIndex((s) => s.item === item)
+                            const next = shown[at + 1] ?? shown[at - 1]
+                            focusKey.current = next ? reviewKey(next.item) : null
+                            rerender((n) => n + 1)
+                            onMarkSeen([item])
+                          }}
+                          className="mt-1"
+                        />
+                        <span>{t.reviewKind[item.kind](item.detail)}</span>
+                      </label>
+                    </li>
+                  ))}
+              </ul>
             </div>
           ))}
           {!all && items.length > SHOWN && (
@@ -157,7 +170,12 @@ export function CourseChecks({
                   >
                     {t.grammarCreate}
                   </Link>
-                  <button type="button" aria-label={t.grammarSkipLabel(detail)} onClick={() => onMarkSeen(found)} className="text-ink-muted hover:underline">
+                  <button
+                    type="button"
+                    aria-label={t.grammarSkipLabel(detail)}
+                    onClick={() => onMarkSeen(found)}
+                    className="text-ink-muted hover:underline"
+                  >
                     {t.grammarSkip}
                   </button>
                 </span>
