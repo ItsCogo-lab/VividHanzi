@@ -54,6 +54,7 @@ export const text = {
     reading: 'Đang đọc PDF…',
     unreadable: 'Không mở được file PDF này.',
     noText: 'PDF này không có lớp chữ (có thể là bản scan).',
+    tooLong: 'PDF dài quá 2000 trang, chưa nhập được.',
     someTextless: (n: number) => `${n} trang không có chữ (có thể là trang ảnh). Các trang này sẽ bị bỏ qua.`,
     outlining: 'AI đang đề xuất dàn ý…',
     retry: 'Thử lại',

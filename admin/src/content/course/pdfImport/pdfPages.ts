@@ -56,3 +56,23 @@ export function buildDigest(book: PdfBook, pages: string[][], limit = DIGEST_LIM
   }
   return out.slice(0, limit)
 }
+
+type OutlineNode = { title: string; dest: unknown; items?: OutlineNode[] }
+
+/** Bookmarks in document order; each depth level prefixes the title with "- ". A bookmark that does not resolve is skipped. */
+export async function flattenOutline(
+  nodes: OutlineNode[],
+  resolvePage: (dest: unknown) => Promise<number>,
+  depth = 0,
+): Promise<PdfBook['bookmarks']> {
+  const out: PdfBook['bookmarks'] = []
+  for (const node of nodes) {
+    try {
+      out.push({ title: `${'-'.repeat(depth)}${depth ? ' ' : ''}${node.title}`, page: await resolvePage(node.dest) })
+    } catch {
+      // skip a bookmark that does not resolve
+    }
+    out.push(...(await flattenOutline(node.items ?? [], resolvePage, depth + 1)))
+  }
+  return out
+}

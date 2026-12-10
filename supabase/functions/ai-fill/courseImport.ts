@@ -24,6 +24,8 @@ Hãy đề xuất dàn ý gồm các chương, mỗi chương gồm các bài. T
 Mỗi bài là một đơn vị học có hội thoại hoặc bài khoá; nếu một bài của sách có hai hội thoại thì tách thành hai bài trong cùng một chương.
 Phần không phải bài học (lời nói đầu, mục lục, phụ lục, nhập môn phát âm) đưa vào "skipped".
 Mỗi bài có "from" và "to" là trang đầu và trang cuối (số nguyên, trong khoảng số trang của sách).
+Các khoảng trang của bài theo đúng thứ tự trong sách, liền nhau và không chồng lên nhau; các chương theo đúng thứ tự bài/đơn vị của sách.
+Khi các dòng của "Mục lục PDF" bắt đầu bằng "- " thì đó là mục con (ví dụ hội thoại) của dòng ngay phía trên; hãy dùng số trang của chúng.
 Chỉ trả về JSON đúng dạng {"chapters":[{"title":"…","lessons":[{"title":"…","from":n,"to":n}]}],"skipped":[{"title":"…","from":n,"to":n}]}, không thêm chữ nào khác.`
 
 export function buildOutlineRequest(digest: string, pageCount: number, model: string, opts: { jsonMode?: boolean } = {}): ChatRequest {

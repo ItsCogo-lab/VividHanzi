@@ -1,8 +1,7 @@
 // shortcut: chưa có test tự động; kiểm bằng PDF mẫu ở Task 5, thêm test node khi đổi cách tách chữ
-import { linesFromItems, type PdfBook, type TextItem } from './pdfPages.ts'
+import { flattenOutline, linesFromItems, type PdfBook, type TextItem } from './pdfPages.ts'
 
-type Dest = unknown[] | string | null
-type OutlineNode = { title: string; dest: Dest }
+type OutlineNode = Parameters<typeof flattenOutline>[0][number]
 
 export async function readPdf(file: File): Promise<PdfBook> {
   const pdfjs = await import('pdfjs-dist')
@@ -21,15 +20,10 @@ export async function readPdf(file: File): Promise<PdfBook> {
       pages.push(linesFromItems(texts))
     }
     const info = ((await pdf.getMetadata()).info ?? {}) as { Title?: string; Author?: string }
-    const bookmarks: PdfBook['bookmarks'] = []
-    for (const node of ((await pdf.getOutline()) ?? []) as OutlineNode[]) {
-      try {
-        const dest = typeof node.dest === 'string' ? await pdf.getDestination(node.dest) : node.dest
-        bookmarks.push({ title: node.title, page: (await pdf.getPageIndex(dest![0] as never)) + 1 })
-      } catch {
-        // skip a bookmark that does not resolve
-      }
-    }
+    const bookmarks = await flattenOutline(((await pdf.getOutline()) ?? []) as OutlineNode[], async (dest) => {
+      const resolved = typeof dest === 'string' ? await pdf.getDestination(dest) : dest
+      return (await pdf.getPageIndex((resolved as unknown[])[0] as never)) + 1
+    })
     return { fileName: file.name, title: info.Title ?? '', author: info.Author ?? '', pages, bookmarks }
   } catch (e) {
     throw new Error('unreadable_pdf', { cause: e })

@@ -112,7 +112,7 @@ describe('PdfImportDialog', () => {
     await choose(user)
     await user.click(await screen.findByRole('checkbox', { name: 'Bài một' }))
     expect(screen.getByText('Đã chọn 1 bài')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Gộp với bài trên' }))
+    await user.click(screen.getByRole('button', { name: 'Gộp với bài trên, Bài hai' }))
     expect(screen.queryByLabelText('Từ trang, Bài hai')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Đến trang, Bài một')).toHaveValue(8)
   })
@@ -151,5 +151,53 @@ describe('PdfImportDialog', () => {
     await waitFor(() => expect(onBuild).toHaveBeenCalledTimes(1))
     expect(onBuild.mock.calls[0]![0].fileName).toBe('sach.pdf')
     expect(onBuild.mock.calls[0]![1].chapters).toHaveLength(1)
+  })
+
+  it('names each row control uniquely', async () => {
+    const user = userEvent.setup()
+    renderDialog()
+    await choose(user)
+    expect(await screen.findByLabelText('Tên bài, Bài một')).toHaveValue('Bài một')
+    expect(screen.getByRole('button', { name: 'Xoá, Bài hai' })).toBeInTheDocument()
+  })
+
+  it('keeps focus in the dialog after choosing a file so Escape closes it', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    renderDialog({ onClose })
+    await choose(user)
+    await screen.findByLabelText('Tên chương 1')
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps focus in the dialog after Thử lại', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    callCourseOutline.mockRejectedValueOnce(new AiFillError('daily_limit'))
+    renderDialog({ onClose })
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Thử lại' }))
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('announces the image-page warning as status', async () => {
+    const user = userEvent.setup()
+    readPdf.mockResolvedValue(book(Array.from({ length: 10 }, (_, i) => (i < 7 ? textPage(i + 1) : []))))
+    renderDialog()
+    await choose(user)
+    expect((await screen.findAllByRole('status')).some((e) => /3 trang không có chữ/.test(e.textContent ?? ''))).toBe(true)
+  })
+
+  it('stops over 2000 pages without calling AI', async () => {
+    const user = userEvent.setup()
+    readPdf.mockResolvedValue(book(Array.from({ length: 2001 }, (_, i) => [`dòng riêng ${i} 汉语`])))
+    renderDialog()
+    await choose(user)
+    expect(await screen.findByText('PDF dài quá 2000 trang, chưa nhập được.')).toBeInTheDocument()
+    expect(callCourseOutline).not.toHaveBeenCalled()
   })
 })

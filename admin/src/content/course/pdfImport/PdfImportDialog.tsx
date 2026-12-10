@@ -11,6 +11,9 @@ import {
   type DraftOutline,
 } from './outlineEdits.ts'
 
+// The focused control unmounts on a step change; park focus on the dialog frame so its Escape/Tab handling keeps working
+const keepFocusInDialog = (el: HTMLElement) => el.closest<HTMLElement>('[role=dialog]')?.focus()
+
 const inputClasses = 'rounded-xl border border-line bg-surface px-3 py-2'
 
 type State =
@@ -35,6 +38,7 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
     readPdf(file).then(
       (read) => {
         if (cancelled) return
+        if (read.pages.length > 2000) return setState({ step: 'choose', error: text.pdfImport.tooLong })
         const share = textlessShare(cleanPages(read.pages))
         if (share >= 0.9) return setState({ step: 'choose', error: text.pdfImport.noText })
         setBook(read)
@@ -86,6 +90,7 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
                 onChange={(event) => {
                   const chosen = event.target.files?.[0]
                   if (!chosen) return
+                  keepFocusInDialog(event.currentTarget)
                   setBook(null)
                   setState({ step: 'reading' })
                   setFile(chosen)
@@ -96,12 +101,13 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
           </>
         )}
         {state.step === 'reading' && <p role="status">{text.pdfImport.reading}</p>}
-        {'warning' in state && state.warning && <p className="text-ink-muted">{state.warning}</p>}
+        {'warning' in state && state.warning && <p role="status" className="text-ink-muted">{state.warning}</p>}
         {state.step === 'outlining' && <p role="status">{text.pdfImport.outlining}</p>}
         {state.step === 'failed' && (
           <div className="flex flex-wrap items-center gap-3">
             <p role="alert" className="text-danger">{state.message}</p>
-            <Button variant="secondary" onClick={() => {
+            <Button variant="secondary" onClick={(event) => {
+                keepFocusInDialog(event.currentTarget)
                 setState({ step: 'outlining', book: state.book, warning: state.warning })
                 setAttempt((n) => n + 1)
               }}>{text.pdfImport.retry}</Button>
@@ -147,7 +153,7 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
               <div key={lesson.key} className="flex flex-wrap items-center gap-2">
                 <input type="checkbox" aria-label={name} checked={lesson.selected} onChange={() => edit((d) => toggleLesson(d, lesson.key))} />
                 <input
-                  aria-label={text.pdfImport.lessonName}
+                  aria-label={`${text.pdfImport.lessonName}, ${name}`}
                   value={lesson.title}
                   onChange={(event) => edit((d) => renameLesson(d, lesson.key, event.target.value))}
                   className={`${inputClasses} min-w-40 flex-1`}
@@ -164,11 +170,11 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
                 />
                 {li > 0 && (
                   <Button variant="secondary" onClick={() => edit((d) => mergeWithPrevious(d, lesson.key))}>
-                    {text.pdfImport.merge}
+                    {`${text.pdfImport.merge}, ${name}`}
                   </Button>
                 )}
                 <Button variant="danger-quiet" onClick={() => edit((d) => removeLesson(d, lesson.key))}>
-                  {text.pdfImport.remove}
+                  {`${text.pdfImport.remove}, ${name}`}
                 </Button>
               </div>
             )

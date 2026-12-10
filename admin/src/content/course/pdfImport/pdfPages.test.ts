@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildDigest, cleanPages, linesFromItems, textlessShare, type PdfBook } from './pdfPages'
+import { buildDigest, cleanPages, flattenOutline, linesFromItems, textlessShare, type PdfBook } from './pdfPages'
 
 const item = (str: string, x: number, y: number) => ({ str, x, y, hasEOL: false })
 
@@ -70,5 +70,26 @@ describe('buildDigest', () => {
   it('keeps a bookmark title with a newline on one line', () => {
     const out = buildDigest(book([['a']], [{ title: 'Ch\n  1', page: 1 }]), [['a']])
     expect(out).toContain('p1: Ch 1\n[p1]')
+  })
+})
+
+describe('flattenOutline', () => {
+  it('walks children depth-first, prefixing "- " per depth, and skips a failing node only', async () => {
+    const tree = [
+      { title: 'Lesson 1', dest: 'a', items: [{ title: 'Dialogue 1', dest: 'b', items: [{ title: 'Deep', dest: 'c', items: [] }] }, { title: 'Broken', dest: 'x', items: [] }, { title: 'Dialogue 2', dest: 'd', items: [] }] },
+      { title: 'Lesson 2', dest: 'e', items: [] },
+    ]
+    const pages: Record<string, number> = { a: 1, b: 2, c: 3, d: 4, e: 5 }
+    const resolve = async (dest: unknown) => {
+      if (!(dest as string in pages)) throw new Error('no')
+      return pages[dest as string]!
+    }
+    expect(await flattenOutline(tree, resolve)).toEqual([
+      { title: 'Lesson 1', page: 1 },
+      { title: '- Dialogue 1', page: 2 },
+      { title: '-- Deep', page: 3 },
+      { title: '- Dialogue 2', page: 4 },
+      { title: 'Lesson 2', page: 5 },
+    ])
   })
 })
