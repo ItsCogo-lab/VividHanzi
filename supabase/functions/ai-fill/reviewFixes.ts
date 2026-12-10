@@ -127,3 +127,65 @@ export function parseGrammarNoteReply(body: unknown): GrammarNoteReply | null {
   const [w = '', py = '', t = '', pat = '', ex = ''] = fields
   return { slug, word: w, pinyin: py, title: t, pattern: pat, explanation: ex, examples }
 }
+
+export type QuestionTurn = { speaker: string; zh: string; vi: string }
+export type QuestionsRequest = { dialogue: QuestionTurn[]; existing: string[]; count: number }
+export type DraftQuestion = { prompt: string; options: string[]; answer: number }
+
+export function parseQuestionsRequest(body: unknown): ({ ok: true; kind: 'questions' } & QuestionsRequest) | { ok: false; status: 400; error: 'bad_request' } {
+  const { dialogue, existing, count } = (body ?? {}) as { dialogue?: unknown; existing?: unknown; count?: unknown }
+  if (!Array.isArray(dialogue) || dialogue.length < 1 || dialogue.length > 60) return bad
+  if (!Array.isArray(existing) || existing.length > 10) return bad
+  if (!Number.isInteger(count) || (count as number) < 1 || (count as number) > 6) return bad
+  let total = 0
+  const turns: QuestionTurn[] = []
+  for (const raw of dialogue) {
+    const { speaker, zh, vi } = (raw ?? {}) as { speaker?: unknown; zh?: unknown; vi?: unknown }
+    if (typeof speaker !== 'string' || speaker.length > 20 || typeof zh !== 'string' || zh.length > 300 || typeof vi !== 'string' || vi.length > 300) return bad
+    total += speaker.length + zh.length + vi.length
+    turns.push({ speaker, zh, vi })
+  }
+  for (const e of existing) {
+    if (typeof e !== 'string' || e.length > 300) return bad
+    total += e.length
+  }
+  return total > 20000 ? bad : { ok: true, kind: 'questions', dialogue: turns, existing: existing as string[], count: count as number }
+}
+
+const QUESTIONS_PROMPT = `Bạn là trợ lý giúp giáo viên viết câu hỏi đọc hiểu cho một bài hội thoại tiếng Trung.
+Bạn nhận "dialogue" (các lượt lời: "speaker", "zh" là câu tiếng Trung, "vi" là bản dịch), "existing" (các câu hỏi đã có) và "count" (số câu hỏi cần viết).
+Hãy viết đúng "count" câu hỏi trắc nghiệm bằng tiếng Việt về nội dung hội thoại (ai, làm gì, ở đâu, khi nào…), khác với các câu trong "existing", và chỉ dựa vào hội thoại là trả lời được.
+Mỗi câu có 3 hoặc 4 lựa chọn bằng tiếng Việt, ngắn gọn, khác nhau, chỉ đúng một lựa chọn đúng.
+"answer" là chỉ số (bắt đầu từ 0) của lựa chọn đúng trong "options".
+Chỉ trả về JSON đúng dạng {"questions":[{"prompt":"…","options":["…","…","…"],"answer":0}]}, không thêm chữ nào khác.`
+
+export function buildQuestionsRequest(req: QuestionsRequest, model: string, opts: { jsonMode?: boolean } = {}): ChatRequest {
+  return withJsonMode({
+    model,
+    messages: [
+      { role: 'system' as const, content: QUESTIONS_PROMPT },
+      { role: 'user' as const, content: JSON.stringify({ dialogue: req.dialogue, existing: req.existing, count: req.count }) },
+    ],
+    max_tokens: IMPORT_MAX_TOKENS,
+  }, opts)
+}
+
+/** Keeps the usable questions (at most `count`); one broken question does not spoil the others. */
+export function parseQuestionsReply(body: unknown, count: number): DraftQuestion[] | null {
+  const content = contentOf(body)
+  if (typeof content !== 'string') return null
+  const parsed = extractJson(content) as { questions?: unknown } | null
+  if (!parsed || !Array.isArray(parsed.questions)) return null
+  const out: DraftQuestion[] = []
+  for (const raw of parsed.questions) {
+    const { prompt, options, answer } = (raw ?? {}) as { prompt?: unknown; options?: unknown; answer?: unknown }
+    const p = text(prompt)
+    if (p === '' || p.length > 300 || !Array.isArray(options) || options.length < 3 || options.length > 4) continue
+    const opts = options.map(text)
+    if (opts.some((o) => o === '' || o.length > 200) || new Set(opts.map((o) => o.toLowerCase())).size !== opts.length) continue
+    if (!Number.isInteger(answer) || (answer as number) < 0 || (answer as number) >= opts.length) continue
+    out.push({ prompt: p, options: opts, answer: answer as number })
+    if (out.length === count) break
+  }
+  return out.length > 0 ? out : null
+}

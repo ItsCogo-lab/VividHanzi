@@ -4,7 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { isAllowedKeySecret, parseAiFillRequest } from './request.ts'
 import { buildChatRequest, parseChatReply, providerExtras, splitForProvider, type ChatRequest } from './provider.ts'
 import { buildLessonRequest, buildOutlineRequest, parseCourseLessonRequest, parseCourseOutlineRequest, parseLessonReply, parseOutlineReply } from './courseImport.ts'
-import { buildGrammarNoteRequest, buildPinyinRequest, parseGrammarNoteReply, parseGrammarNoteRequest, parsePinyinReply, parsePinyinRequest } from './reviewFixes.ts'
+import { buildGrammarNoteRequest, buildPinyinRequest, buildQuestionsRequest, parseGrammarNoteReply, parseGrammarNoteRequest, parsePinyinReply, parsePinyinRequest, parseQuestionsReply, parseQuestionsRequest } from './reviewFixes.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -44,6 +44,7 @@ Deno.serve(async (request: Request) => {
     : bodyKind === 'course_lesson' ? parseCourseLessonRequest(body)
     : bodyKind === 'pinyin' ? parsePinyinRequest(body)
     : bodyKind === 'grammar_note' ? parseGrammarNoteRequest(body)
+    : bodyKind === 'questions' ? parseQuestionsRequest(body)
     : parseAiFillRequest(body)
   if (!parsed.ok) return respond(parsed.status, { error: parsed.error })
   const requestKind = parsed.kind
@@ -155,6 +156,15 @@ Deno.serve(async (request: Request) => {
       parseGrammarNoteReply,
     )
     return 'result' in outcome ? respond(200, { note: outcome.result }) : failWith(outcome)
+  }
+
+  if (parsed.kind === 'questions') {
+    const questionsRequest = parsed
+    const outcome = await callWithRetry(
+      (jsonMode) => buildQuestionsRequest(questionsRequest, provider.model, { jsonMode }),
+      (reply) => parseQuestionsReply(reply, questionsRequest.count),
+    )
+    return 'result' in outcome ? respond(200, { questions: outcome.result }) : failWith(outcome)
   }
 
   const { kind, items } = parsed

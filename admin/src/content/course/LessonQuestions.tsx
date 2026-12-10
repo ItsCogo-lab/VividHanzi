@@ -1,6 +1,11 @@
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import type { LessonQuestion } from '../../../../src/features/content/course.ts'
 import type { LocalizedText } from '../../../../src/features/content/types.ts'
+import type { ReadingContent, ReadingContentSentence } from '../../../../src/features/content/reading.ts'
+import { aiErrorMessage, callQuestions } from '../../ai/aiApi.ts'
+import { useAdminAuth } from '../../auth/adminAuthContext.ts'
+import { useToast } from '../../components/toastContext.ts'
 import { text } from '../../text.ts'
 
 const inputClasses = 'min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-2'
@@ -12,14 +17,73 @@ const withEn = (current: LocalizedText, language: 'vi' | 'en', value: string): L
   return next
 }
 
+const TARGET = 4
+const textOf = (s: ReadingContentSentence) => s.words.map((w) => w.text).join('')
+
+/** The dialogue as the AI reads it; turns over the request bounds are left out. */
+function turnsOf(dialogue: ReadingContent) {
+  const out: { speaker: string; zh: string; vi: string }[] = []
+  for (const p of dialogue.paragraphs) {
+    const speaker = p.speaker ? textOf(p.speaker) : ''
+    for (const s of p.sentences) {
+      const zh = textOf(s)
+      const vi = s.translation.vi
+      if (zh !== '' && speaker.length <= 20 && zh.length <= 300 && vi.length <= 300) out.push({ speaker, zh, vi })
+    }
+  }
+  return out
+}
+
 type Props = {
   questions: LessonQuestion[]
+  dialogue: ReadingContent | null
   onChange: (questions: LessonQuestion[]) => void
 }
 
 /** Comprehension questions of the lesson: a prompt, two to four options and the right one. */
-export function LessonQuestions({ questions, onChange }: Props) {
+export function LessonQuestions({ questions, dialogue, onChange }: Props) {
   const t = text.course.lesson
+  const auth = useAdminAuth()
+  const toast = useToast()
+  const [running, setRunning] = useState(false)
+  const mounted = useRef(true)
+  const latest = useRef(questions)
+  useEffect(() => {
+    latest.current = questions
+  }, [questions])
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+  // Leaving stops the AI: ask first (the browser shows its own wording)
+  useEffect(() => {
+    if (!running) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [running])
+  const turns = dialogue ? turnsOf(dialogue) : []
+  const canAsk = auth.status === 'ready' && turns.length > 0 && questions.length < TARGET
+  const askAi = async () => {
+    if (auth.status !== 'ready') return
+    setRunning(true)
+    try {
+      const made = await callQuestions(auth.client, {
+        dialogue: turns.slice(0, 60),
+        existing: questions.map((q) => q.prompt.vi).filter((p) => p !== '' && p.length <= 300).slice(0, 10),
+        count: TARGET - questions.length,
+      })
+      if (!mounted.current) return
+      onChange([...latest.current, ...made.map((q) => ({ prompt: { vi: q.prompt }, options: q.options.map((vi) => ({ vi })), answer: q.answer }))])
+      toast.success(t.aiQuestionsDone(made.length))
+    } catch (e) {
+      if (mounted.current) toast.error(aiErrorMessage(e))
+    } finally {
+      if (mounted.current) setRunning(false)
+    }
+  }
   const change = (q: number, patch: Partial<LessonQuestion>) =>
     onChange(questions.map((question, i) => (i === q ? { ...question, ...patch } : question)))
   const setOption = (q: number, o: number, next: LocalizedText) =>
@@ -108,7 +172,7 @@ export function LessonQuestions({ questions, onChange }: Props) {
           </div>
         </fieldset>
       ))}
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="secondary"
           onClick={() =>
@@ -124,6 +188,11 @@ export function LessonQuestions({ questions, onChange }: Props) {
         >
           {t.addQuestion}
         </Button>
+        {canAsk && (
+          <Button variant="secondary" disabled={running} aria-busy={running} onClick={() => void askAi()}>
+            {running ? t.aiQuestionsRunning : t.aiQuestions}
+          </Button>
+        )}
       </div>
     </section>
   )

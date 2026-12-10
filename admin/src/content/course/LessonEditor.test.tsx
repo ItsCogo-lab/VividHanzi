@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase, type FakeCall } from '../../test/fakeSupabase.ts'
@@ -34,14 +34,15 @@ const row = {
   updated_at: '2026-12-05T10:00:00.123456+00:00',
 }
 
-async function open(listError = false) {
+async function open(listError = false, lessonOverride: Record<string, unknown> = {}, functions: NonNullable<Parameters<typeof createFakeSupabase>[0]>['functions'] = {}) {
   const tableErrors: Record<string, { code: string; message: string }> = {}
   const user = userEvent.setup()
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
     role: 'teacher',
-    tables: { content: [row], content_published: [], content_revisions: [] },
+    tables: { content: [{ ...row, draft: { ...draft, chapters: [{ ...draft.chapters[0], lessons: [{ ...lesson, ...lessonOverride }] }] } }], content_published: [], content_revisions: [] },
     tableErrors,
+    functions,
     rpc: {
       save_content: (args) => ({
         data: { ...row, draft: (args as { p_draft: unknown }).p_draft },
@@ -192,5 +193,58 @@ describe('LessonEditor', () => {
     await tab(user, /^Hội thoại/)
     await tab(user, /^Ngữ pháp/)
     expect(screen.getByLabelText(/^Ghi chú ngữ pháp/)).toHaveValue('de-poss')
+  })
+
+  describe('AI questions', () => {
+    const w = (t: string, vi: string) => ({ words: [{ text: t }], translation: { vi } })
+    const dialogue = { title: w('', ''), level: null, tags: [], paragraphs: [{ speaker: w('王', 'Vương'), sentences: [w('你好', 'Xin chào')] }], questions: [], vocabulary: [] }
+    const q = (n: number) => ({ prompt: { vi: `Q${n}` }, options: [{ vi: 'a' }, { vi: 'b' }], answer: 0 })
+    const aiQuestions = { name: 'AI viết câu hỏi' }
+
+    it('shows the button only with a dialogue and fewer than 4 questions', async () => {
+      const a = await open()
+      await tab(a.user, /^Câu hỏi/)
+      expect(screen.queryByRole('button', aiQuestions)).not.toBeInTheDocument()
+      cleanup()
+      const b = await open(false, { dialogue, questions: [1, 2, 3, 4].map(q) })
+      await tab(b.user, /^Câu hỏi/)
+      expect(screen.queryByRole('button', aiQuestions)).not.toBeInTheDocument()
+      cleanup()
+      const c = await open(false, { dialogue, questions: [q(1)] })
+      await tab(c.user, /^Câu hỏi/)
+      expect(screen.getByRole('button', aiQuestions)).toBeInTheDocument()
+    })
+
+    it('appends the returned questions', async () => {
+      let sent: unknown
+      const { user, fake } = await open(false, { dialogue, questions: [q(1)] }, {
+        'ai-fill': (body) => {
+          sent = body
+          return { data: { questions: [{ prompt: 'Ai nói?', options: ['Vương', 'Lý', 'Trần'], answer: 2 }] } }
+        },
+      })
+      await tab(user, /^Câu hỏi/)
+      await user.click(screen.getByRole('button', aiQuestions))
+      expect(await screen.findByText('Đã thêm 1 câu hỏi.')).toBeInTheDocument()
+      expect(sent).toEqual({
+        kind: 'questions',
+        dialogue: [{ speaker: '王', zh: '你好', vi: 'Xin chào' }],
+        existing: ['Q1'],
+        count: 3,
+      })
+      expect(screen.getByLabelText('Câu hỏi 2 (tiếng Việt)')).toHaveValue('Ai nói?')
+      expect(screen.getByLabelText('Câu hỏi 2: chọn đáp án 3 là đúng')).toBeChecked()
+      expect(await saved(user, fake)).toMatchObject({ questions: [q(1), { prompt: { vi: 'Ai nói?' }, answer: 2 }] })
+    })
+
+    it('shows the error and adds nothing', async () => {
+      const { user } = await open(false, { dialogue, questions: [] }, {
+        'ai-fill': () => ({ error: { context: new Response(JSON.stringify({ error: 'daily_limit' }), { status: 429 }) } } as never),
+      })
+      await tab(user, /^Câu hỏi/)
+      await user.click(screen.getByRole('button', aiQuestions))
+      expect(await screen.findByText('Đã hết lượt AI hôm nay.')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Câu hỏi 1 (tiếng Việt)')).not.toBeInTheDocument()
+    })
   })
 })

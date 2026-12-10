@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiFillItem, AiFillKind } from '../../../supabase/functions/ai-fill/request.ts'
-import type { GrammarNoteReply, GrammarNoteRequest, PinyinItem } from '../../../supabase/functions/ai-fill/reviewFixes.ts'
+import type { DraftQuestion, GrammarNoteReply, GrammarNoteRequest, PinyinItem, QuestionsRequest } from '../../../supabase/functions/ai-fill/reviewFixes.ts'
 import type { GrammarChoice, ImportLesson, ImportOutline } from '../../../supabase/functions/ai-fill/courseImport.ts'
 import type { AiFillResult } from './aiFill.ts'
 import { toAdminApiError } from '../lib/apiError.ts'
@@ -68,6 +68,13 @@ export async function callGrammarNote(client: SupabaseClient, req: GrammarNoteRe
   const note = typeof data === 'object' && data !== null ? (data as { note?: GrammarNoteReply }).note : undefined
   if (typeof note !== 'object' || note === null) throw new AiFillError('provider_error')
   return note
+}
+
+export async function callQuestions(client: SupabaseClient, req: QuestionsRequest): Promise<DraftQuestion[]> {
+  const data = await invokeAiFill(client, { kind: 'questions', ...req })
+  const questions = typeof data === 'object' && data !== null ? (data as { questions?: DraftQuestion[] }).questions : undefined
+  if (!Array.isArray(questions)) throw new AiFillError('provider_error')
+  return questions
 }
 
 export async function callCourseOutline(client: SupabaseClient, digest: string, pageCount: number): Promise<ImportOutline> {
