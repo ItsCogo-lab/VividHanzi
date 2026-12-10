@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { MoreMenu } from '../../components/MoreMenu.tsx'
 import { Button } from '../../../../src/components/ui/Button.tsx'
@@ -35,6 +35,9 @@ const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
 export function NewGrammarPage() {
   const auth = useAdminAuth()
   const navigate = useNavigate()
+  // From a course's "Ngữ pháp chưa có ghi chú": the point the AI named becomes the title
+  const [params] = useSearchParams()
+  const title = params.get('title')?.trim() ?? ''
   const id = useId()
   const [slug, setSlug] = useState('')
   const [busy, setBusy] = useState(false)
@@ -48,7 +51,7 @@ export function NewGrammarPage() {
     setBusy(true)
     setFailure(null)
     try {
-      const row = await createContent(client, 'grammar', slug, emptyGrammar(), '')
+      const row = await createContent(client, 'grammar', slug, { ...emptyGrammar(), title: { vi: title } }, '')
       navigate(`/content/${row.id}`)
     } catch (error) {
       setFailure(error instanceof AdminApiError && error.kind === 'duplicate' ? text.topicSet.slugTaken : text.error)

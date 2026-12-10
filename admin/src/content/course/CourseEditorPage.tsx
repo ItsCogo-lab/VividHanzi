@@ -28,7 +28,7 @@ import { LessonPreview } from './LessonPreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
 import { CourseChecks } from './CourseChecks.tsx'
 import { CourseOverview } from './CourseOverview.tsx'
-import { courseSummary, lessonStatuses } from './courseStatus.ts'
+import { courseSummary, lessonStatuses, pendingGrammar } from './courseStatus.ts'
 import { useImportReviews } from './pdfImport/useImportReviews.ts'
 import { CourseOutline, type CourseSelection } from './CourseOutline.tsx'
 import { publishedLessonIds, renameChapter, updateLesson } from './courseEdits.ts'
@@ -217,7 +217,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
   const [importUsed, setImportUsed] = useState(false)
   const toast = useToast()
   const publishedIds = publishedLessonIds(published)
-  const { reviews, seen, toggleSeen, refresh: refreshReviews } = useImportReviews(initialRow.id)
+  const { reviews, seen, markSeen, refresh: refreshReviews } = useImportReviews(initialRow.id)
   // Validation needs the dictionary items the draft uses
   const entries = useLoadItems(courseKind.itemIds(content))
   // Until the entries are in, a word is not missing yet: no false "not in the dictionary" errors
@@ -383,7 +383,8 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         issues={issues}
         warnings={warnings}
         statuses={statuses}
-        onToggleSeen={toggleSeen}
+        grammar={pendingGrammar(content, reviews, seen)}
+        onMarkSeen={markSeen}
         currentLessonId={selection.type === 'lesson' ? selection.id : undefined}
         onPick={setSelection}
       />

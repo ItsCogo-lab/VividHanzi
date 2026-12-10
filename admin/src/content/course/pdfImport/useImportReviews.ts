@@ -11,17 +11,17 @@ const read = (contentId: string) => {
 export function useImportReviews(contentId: string) {
   const [state, setState] = useState(() => read(contentId))
   const refresh = useCallback(() => setState(read(contentId)), [contentId])
-  const toggleSeen = useCallback(
-    (item: ReviewItem) => {
-      const key = reviewKey(item)
-      const record = listRecords(contentId).find((r) => r.review.some((r2) => reviewKey(r2) === key))
-      if (record) {
-        const seen = record.seen.includes(key) ? record.seen.filter((k) => k !== key) : [...record.seen, key]
-        saveRecord(contentId, { ...record, seen })
+  // Marks every given item checked, in whichever record holds it
+  const markSeen = useCallback(
+    (items: ReviewItem[]) => {
+      const keys = new Set(items.map(reviewKey))
+      for (const record of listRecords(contentId)) {
+        const add = record.review.map(reviewKey).filter((k) => keys.has(k) && !record.seen.includes(k))
+        if (add.length > 0) saveRecord(contentId, { ...record, seen: [...record.seen, ...add] })
       }
       setState(read(contentId))
     },
     [contentId],
   )
-  return { ...state, toggleSeen, refresh }
+  return { ...state, markSeen, refresh }
 }
