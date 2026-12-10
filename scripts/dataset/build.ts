@@ -22,7 +22,7 @@ import { createWordList } from '../../src/features/dictionary/exampleChoice.ts'
 import { CHUNK_COUNT, chunkFileName, getChunkIndex } from '../../src/features/dictionary/fullDictionary.ts'
 import { buildBaseEntries, buildFullEntries, buildHsk5Words, crossCheckCharacter, enrichCharacter, type CharacterSources } from './fusion.ts'
 import { DATA_RELEASE_DIR } from './dataRelease.ts'
-import { createCedictIndex } from './sources/cedict.ts'
+import { createCedictIndex, viOverrideProblems, type ViOverrides } from './sources/cedict.ts'
 import { parseCvdict } from './sources/cvdict.ts'
 import { readStrokeData, type StrokeData } from './sources/hanziWriter.ts'
 import { parseHskList } from './sources/hsk.ts'
@@ -81,7 +81,9 @@ async function* readLines(file: string): AsyncGenerator<string> {
 const LEVELS: readonly HskLevel[] = [1, 2, 3, 4]
 
 const hskLists = LEVELS.map((level) => ({ level, words: parseHskList(readSource(`hsk-level-${level}.json`)) }))
-const cedict = createCedictIndex(readSource('cedict.json'), parseCvdict(readSource('CVDICT.u8')))
+// HSK 1-4 Vietnamese reviewed and corrected by the project, on top of CVDICT
+const viOverrides: ViOverrides = JSON.parse(readFileSync(join(scriptDir, 'sources/vi-overrides.json'), 'utf8'))
+const cedict = createCedictIndex(readSource('cedict.json'), parseCvdict(readSource('CVDICT.u8')), viOverrides)
 const base = buildBaseEntries(hskLists, cedict)
 const { problems, duplicates, leftOut } = base
 
@@ -97,6 +99,7 @@ const allHanzi = new Set([...hanziSet, ...full.characters.map((character) => cha
 
 // HSK 5: only for Today's Word, pointing to entries that already exist (see buildHsk5Words)
 const hsk5 = buildHsk5Words(parseHskList(readSource('hsk-level-5.json')), cedict, base, full)
+problems.push(...viOverrideProblems(viOverrides, cedict, [...base.characters, ...base.words, ...hsk5.words].map((entry) => entry.meanings.vi)))
 
 // --- Make Me a Hanzi: decomposition and etymology ------------------------
 

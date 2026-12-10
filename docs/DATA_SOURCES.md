@@ -156,6 +156,7 @@ ChatGPT-4o, reviewed by its author), keeping the hanzi and pinyin. Rules:
    "con trai" for "son" stays in).
 4. An entry with no Vietnamese left has no `vi`, and the app shows the
    English. The build prints how many there are per level.
+5. **Reviewed by the project:** the HSK 1-4 Vietnamese meanings were reviewed and corrected by the project (with AI help) on top of CVDICT. The corrections are in `sources/vi-overrides.json` (same key as CVDICT, with a note on why) and replace CVDICT's glosses for that entry; a key that matches nothing, or a gloss that ends up shown nowhere, stops the build.
 
 ### Unicode Unihan
 
