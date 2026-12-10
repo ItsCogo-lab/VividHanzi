@@ -213,6 +213,14 @@ export const text = {
   },
   reading: {
     editor: 'Trình soạn bài đọc',
+    editorTabs: 'Phần của bài đọc',
+    tabs: {
+      general: 'Thông tin chung',
+      paragraphs: 'Đoạn văn',
+      vocabulary: 'Từ vựng',
+      questions: 'Câu hỏi',
+      import: 'Nhập JSON',
+    },
     noContent: 'Chưa có nội dung để xem trước.',
     newTitle: 'Bài đọc mới',
     unreadableDraft: 'Bản nháp không đọc được. Liên hệ quản trị để kiểm tra dữ liệu.',

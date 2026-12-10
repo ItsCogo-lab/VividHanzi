@@ -5,6 +5,7 @@ import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../
 import { TEST_READING_JSON } from '../../../../src/features/readings/testReading.ts'
 import { text } from '../../text.ts'
 import { renderAdmin } from '../../test/renderAdmin.tsx'
+import { primaryButtons } from '../../test/primaryButtons.ts'
 
 const LOADED_AT = '2026-12-05T10:00:00.123456+00:00'
 const SAVED_AT = '2026-12-05T10:05:00.654321+00:00'
@@ -90,6 +91,71 @@ describe('NewReadingPage', () => {
 })
 
 describe('ReadingEditorPage', () => {
+  it('puts the editor in the shared shell', async () => {
+    setup('/content/r1', { row: { ...baseRow, draft: { ...emptyDraft, title: { words: [{ text: '去' }], translation: { vi: '' } } } } })
+    const banner = await screen.findByRole('banner')
+    expect(within(banner).getByRole('heading', { level: 1, name: '去' })).toBeInTheDocument()
+    expect(within(banner).getByRole('button', { name: 'Gửi duyệt' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Kiểm tra', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Xem trước' })).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('去 · VividHanzi'))
+  })
+
+  it('shows errors only in the check tab', async () => {
+    setup('/content/r1')
+    await screen.findByLabelText('Văn bản tiếng Trung')
+    expect(screen.getAllByText('Thiếu bản dịch tiếng Việt của tiêu đề')).toHaveLength(1)
+  })
+
+  it('has one primary button', async () => {
+    const user = userEvent.setup()
+    setup('/content/r1')
+    await makeDraft(user)
+    await screen.findAllByText('yín háng')
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+  })
+
+  it('splits the editing area into five tabs, opening a new reading on the paragraphs', async () => {
+    setup('/content/r1')
+    await screen.findByLabelText('Văn bản tiếng Trung')
+    expect(within(screen.getByRole('tablist', { name: 'Phần của bài đọc' })).getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Thông tin chung',
+      'Đoạn văn (0)',
+      'Từ vựng (0)',
+      'Câu hỏi (0)',
+      'Nhập JSON',
+    ])
+    expect(screen.getByRole('tab', { name: 'Đoạn văn (0)', selected: true })).toBeInTheDocument()
+  })
+
+  it('opens a reading that has paragraphs on the general information', async () => {
+    const sentence = { words: [{ text: '好', pinyin: 'hǎo' }], translation: { vi: 'Tốt.' } }
+    setup('/content/r1', { row: { ...baseRow, draft: { ...emptyDraft, paragraphs: [{ sentences: [sentence] }] } } })
+    expect(await screen.findByRole('tab', { name: 'Thông tin chung', selected: true })).toBeInTheDocument()
+  })
+
+  it('keeps half-typed Chinese text when switching tabs', async () => {
+    const user = userEvent.setup()
+    setup('/content/r1')
+    await user.type(await screen.findByLabelText('Văn bản tiếng Trung'), '我去')
+    await user.click(screen.getByRole('tab', { name: 'Câu hỏi (0)' }))
+    await user.click(screen.getByRole('tab', { name: 'Đoạn văn (0)' }))
+    expect(screen.getByLabelText('Văn bản tiếng Trung')).toHaveValue('我去')
+  })
+
+  it('shows counts on the tabs', async () => {
+    const sentence = { words: [{ text: '好', pinyin: 'hǎo' }], translation: { vi: 'Tốt.' } }
+    setup('/content/r1', {
+      row: {
+        ...baseRow,
+        draft: { ...emptyDraft, paragraphs: [{ sentences: [sentence] }, { sentences: [sentence] }], vocabulary: [{ text: '好', pinyin: 'hǎo' }] },
+      },
+    })
+    expect(await screen.findByRole('tab', { name: 'Đoạn văn (2)' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Từ vựng (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Câu hỏi (0)' })).toBeInTheDocument()
+  })
+
   it('does not open a malformed draft as an empty reading', async () => {
     setup('/content/r1', { row: { ...baseRow, draft: { title: 5 } } })
     expect(await screen.findByText(/^Bản nháp không đọc được/)).toBeInTheDocument()
@@ -173,7 +239,9 @@ describe('ReadingEditorPage', () => {
   it('saves the level and normalised tags', async () => {
     const user = userEvent.setup()
     const { fake } = setup('/content/r1')
-    await user.selectOptions(await screen.findByLabelText('Cấp HSK'), 'HSK 2')
+    await screen.findByLabelText('Cấp HSK')
+    await user.click(screen.getByRole('tab', { name: 'Thông tin chung' }))
+    await user.selectOptions(screen.getByLabelText('Cấp HSK'), 'HSK 2')
     await user.type(screen.getByLabelText('Tag (cách nhau bằng dấu phẩy)'), 'Du lịch, du lịch , ')
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
@@ -186,7 +254,9 @@ describe('ReadingEditorPage', () => {
       row: { ...baseRow, draft: { ...emptyDraft, title: { words: [], translation: { vi: 'Đi ngân hàng' } } } },
       rpc: { save_content: () => ({ error: { code: 'PT409', message: 'conflict' } }) },
     })
-    const title = await screen.findByLabelText('Bản dịch tiêu đề (tiếng Việt)')
+    await screen.findByLabelText('Bản dịch tiêu đề (tiếng Việt)')
+    await user.click(screen.getByRole('tab', { name: 'Thông tin chung' }))
+    const title = screen.getByLabelText('Bản dịch tiêu đề (tiếng Việt)')
     expect(title).toHaveValue('Đi ngân hàng')
     await user.clear(title)
     await user.type(title, 'Bản sửa chưa lưu')
@@ -343,6 +413,7 @@ describe('ReadingEditorPage', () => {
       const { fake } = setup('/content/r1')
       await makeDraft(user)
       await screen.findAllByText('yín háng')
+      await user.click(screen.getByRole('tab', { name: 'Câu hỏi (0)' }))
       await user.type(screen.getByLabelText('Câu hỏi (mỗi dòng một câu)'), '你去哪儿？{Enter}他去银行吗？')
       await user.click(screen.getByRole('button', { name: 'Tạo câu hỏi' }))
       expect(await screen.findByRole('group', { name: 'Câu hỏi 2' })).toBeInTheDocument()
@@ -355,7 +426,8 @@ describe('ReadingEditorPage', () => {
     it('imports a legacy JSON reading after a confirmation', async () => {
       const user = userEvent.setup()
       setup('/content/r1')
-      const summary = await screen.findByText('Nhập từ JSON (định dạng cũ)')
+      await user.click(await screen.findByRole('tab', { name: 'Nhập JSON' }))
+      const summary = screen.getByText('Nhập từ JSON (định dạng cũ)')
       // Visible without expanding the panel: not inside the <details>
       expect(screen.getByText(/^Văn bản từ giáo trình có bản quyền/).closest('details')).toBeNull()
       await user.click(summary)
@@ -374,7 +446,8 @@ describe('ReadingEditorPage', () => {
     it('shows the parser message for broken JSON', async () => {
       const user = userEvent.setup()
       setup('/content/r1')
-      await user.click(await screen.findByText('Nhập từ JSON (định dạng cũ)'))
+      await user.click(await screen.findByRole('tab', { name: 'Nhập JSON' }))
+      await user.click(screen.getByText('Nhập từ JSON (định dạng cũ)'))
       await user.click(screen.getByLabelText('JSON bài đọc'))
       await user.paste('{oops')
       await user.click(screen.getByRole('button', { name: 'Nhập' }))
