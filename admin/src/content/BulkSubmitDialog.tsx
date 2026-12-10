@@ -7,13 +7,13 @@ import { Dialog } from '../components/Dialog.tsx'
 import { useToast } from '../components/toastContext.ts'
 import { toAdminApiError } from '../lib/apiError.ts'
 import { text } from '../text.ts'
-import { contentTitle, saveContent, submitContent, type ContentRow } from './contentApi.ts'
+import { contentTitle, publishContent, saveContent, submitContent, type ContentRow } from './contentApi.ts'
 import { toFailure } from './contentFailure.ts'
 
 type Skipped = { row: ContentRow; reason: string }
 
-/** Sends the given grammar notes for review one by one; `onDone` runs when the dialog closes after a run. */
-export function BulkSubmitDialog({ client, rows: chosen, onClose, onDone }: { client: SupabaseClient; rows: ContentRow[]; onClose: () => void; onDone: () => void }) {
+/** Sends the given grammar notes for review (or, with `publish`, approves and publishes any kind) one by one; `onDone` runs when the dialog closes after a run. */
+export function BulkSubmitDialog({ client, rows: chosen, publish = false, onClose, onDone }: { client: SupabaseClient; rows: ContentRow[]; publish?: boolean; onClose: () => void; onDone: () => void }) {
   const id = useId()
   const [rows] = useState(chosen) // the list reloads and clears its selection under the open dialog
   const toast = useToast()
@@ -22,6 +22,8 @@ export function BulkSubmitDialog({ client, rows: chosen, onClose, onDone }: { cl
   const [running, setRunning] = useState(false)
   const [done, setDone] = useState(0)
   const [result, setResult] = useState<{ sent: number; skipped: Skipped[]; stopped: boolean } | null>(null)
+  const t = text.bulk
+  const summary = publish ? t.publishSummary : t.summary
 
   // Leaving stops the run: ask first (the browser shows its own wording)
   useEffect(() => {
@@ -41,14 +43,14 @@ export function BulkSubmitDialog({ client, rows: chosen, onClose, onDone }: { cl
     let stopped = false
     setRunning(true)
     for (const row of rows) {
-      const note = parseGrammarContent(row.draft)
-      const errors = note ? validateGrammar(note).errors : [text.error]
-      if (!note || errors.length > 0) {
+      const note = publish ? null : parseGrammarContent(row.draft)
+      const errors = publish ? [] : note ? validateGrammar(note).errors : [text.error]
+      if (errors.length > 0) {
         skipped.push({ row, reason: errors.join('; ') })
       } else {
         try {
-          const saved = await saveContent(client, row, row.draft, source.trim(), true)
-          await submitContent(client, saved)
+          if (publish) await publishContent(client, row)
+          else await submitContent(client, await saveContent(client, row, row.draft, source.trim(), true))
           sent += 1
         } catch (error) {
           const kind = toAdminApiError(error).kind
@@ -57,30 +59,30 @@ export function BulkSubmitDialog({ client, rows: chosen, onClose, onDone }: { cl
             break
           }
           const failure = toFailure(error)
-          skipped.push({ row, reason: failure.kind === 'conflict' ? text.bulk.conflict : failure.message })
+          skipped.push({ row, reason: failure.kind === 'conflict' ? (publish ? t.publishConflict : t.conflict) : failure.message })
         }
       }
       setDone((n) => n + 1)
     }
     setRunning(false)
     setResult({ sent, skipped, stopped })
-    if (sent > 0) toast.success(text.bulk.summary(sent, skipped.length))
+    if (sent > 0) toast.success(summary(sent, skipped.length))
     onDone()
   }
 
   return (
-    <Dialog title={text.bulk.submitButton(rows.length)} open onClose={() => !running && onClose()}>
+    <Dialog title={publish ? t.publishButton(rows.length) : t.submitButton(rows.length)} open onClose={() => !running && onClose()}>
       {result ? (
         <div className="flex flex-col gap-3">
-          <p role="status">{text.bulk.summary(result.sent, result.skipped.length)}</p>
-          {result.stopped && <p role="alert" className="text-danger">{text.bulk.stopped}</p>}
+          <p role="status">{summary(result.sent, result.skipped.length)}</p>
+          {result.stopped && <p role="alert" className="text-danger">{publish ? t.publishStopped(rows.length - result.sent - result.skipped.length) : t.stopped}</p>}
           {result.skipped.length > 0 && (
             <>
-              <h3 className="font-medium">{text.bulk.skipped}</h3>
+              <h3 className="font-medium">{publish ? t.publishSkipped : t.skipped}</h3>
               <ul className="max-h-60 list-disc overflow-y-auto pl-5 text-sm">
                 {result.skipped.map(({ row, reason }) => (
                   <li key={row.id}>
-                    <Link to={`/content/${row.id}`} className="font-medium text-accent-strong hover:underline">
+                    <Link to={`/content/${row.id}${publish ? '/review' : ''}`} className="font-medium text-accent-strong hover:underline">
                       {contentTitle(row.kind, row.draft)}
                     </Link>
                     : {reason}
@@ -95,23 +97,29 @@ export function BulkSubmitDialog({ client, rows: chosen, onClose, onDone }: { cl
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-source`} className="text-sm font-medium">
-              {text.bulk.source}
-            </label>
-            <input id={`${id}-source`} value={source} onChange={(event) => setSource(event.target.value)} disabled={running} className="rounded-xl border border-line bg-surface px-3 py-2" />
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} disabled={running} />
-            {text.bulk.confirm}
-          </label>
-          {running && <p role="status">{text.bulk.progress(Math.min(done + 1, rows.length), rows.length)}</p>}
+          {publish ? (
+            <p>{t.publishWarning}</p>
+          ) : (
+            <>
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${id}-source`} className="text-sm font-medium">
+                  {text.bulk.source}
+                </label>
+                <input id={`${id}-source`} value={source} onChange={(event) => setSource(event.target.value)} disabled={running} className="rounded-xl border border-line bg-surface px-3 py-2" />
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} disabled={running} />
+                {text.bulk.confirm}
+              </label>
+            </>
+          )}
+          {running && <p role="status">{(publish ? t.publishProgress : t.progress)(Math.min(done + 1, rows.length), rows.length)}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose} disabled={running}>
               {text.bulk.cancel}
             </Button>
-            <Button onClick={run} disabled={running || !confirmed || source.trim() === ''}>
-              {text.bulk.send}
+            <Button onClick={run} disabled={running || (!publish && (!confirmed || source.trim() === ''))}>
+              {publish ? t.publish : t.send}
             </Button>
           </div>
         </div>
