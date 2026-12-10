@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Role } from '../../auth/roles.ts'
+import type { DictionaryChunk } from '../../../../src/features/dictionary/fullDictionary.ts'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
 import { text } from '../../text.ts'
 import { primaryButtons } from '../../test/primaryButtons.ts'
@@ -30,7 +31,13 @@ type Row = Omit<typeof baseRow, 'review_note'> & { review_note: string | null }
 
 function setup(
   path: string,
-  { row = baseRow as Row, rpc = {}, functions = {}, role = 'teacher' }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions']; role?: Role } = {},
+  {
+    row = baseRow as Row,
+    rpc = {},
+    functions = {},
+    role = 'teacher',
+    loadChunk,
+  }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions']; role?: Role; loadChunk?: () => Promise<DictionaryChunk> } = {},
 ) {
   const content = [row]
   const fake = createFakeSupabase({
@@ -47,7 +54,7 @@ function setup(
       ...rpc,
     },
   })
-  renderAdmin(path, fake)
+  renderAdmin(path, fake, { loadChunk })
   return { fake, content }
 }
 
@@ -119,6 +126,12 @@ describe('TopicSetEditorPage', () => {
     setup('/content/c1')
     await screen.findByLabelText('Tên (tiếng Việt)')
     expect(screen.getAllByText('Thiếu tên tiếng Việt')).toHaveLength(1)
+  })
+
+  it('shows a loading note, not missing-word errors, while the entries load', async () => {
+    setup('/content/c1', { row: { ...baseRow, draft: { ...baseRow.draft, itemIds: ['word:龘'] as never[] } }, loadChunk: () => new Promise(() => {}) })
+    expect(await screen.findByText(text.topicSet.loadingEntries)).toBeInTheDocument()
+    expect(screen.queryByText(/Không có trong từ điển/)).not.toBeInTheDocument()
   })
 
   it('has one primary button', async () => {

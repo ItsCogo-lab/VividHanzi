@@ -296,7 +296,14 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
 
   const check = (
     <>
-      <ValidationList errors={errors} warnings={warnings} />
+      {/* Until the entries are in, a word is not missing yet: no false "not in the dictionary" errors */}
+      {entries === 'loading' ? (
+        <p role="status" className="text-ink-muted">
+          {text.topicSet.loadingEntries}
+        </p>
+      ) : (
+        <ValidationList errors={errors} warnings={warnings} />
+      )}
       {entries === 'error' && (
         <p role="alert" className="text-danger">
           {text.topicSet.entriesUnavailable}
