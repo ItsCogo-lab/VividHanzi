@@ -85,6 +85,7 @@ export const vi: Record<MessageKey, string> = {
   'lesson.yourAnswer': 'Câu trả lời của bạn',
   'lesson.wordBank': 'Các từ để chọn',
   'lesson.listenQuestion': 'Chạm vào từ bạn nghe được',
+  'lesson.pictureQuestion': 'Chọn hình đúng với từ',
   'lesson.orderQuestion': 'Sắp xếp các từ thành câu',
   'lesson.orderListenQuestion': 'Nghe và sắp xếp các từ thành câu',
   'lesson.fillQuestion': 'Điền vào chỗ trống',

@@ -282,3 +282,18 @@ describe('EntryDetails meanings language', () => {
     expect(screen.queryByText('chanh')).not.toBeInTheDocument()
   })
 })
+
+describe('EntryDetails picture', () => {
+  const show = (hanzi: string) => {
+    const word = { id: hanzi, hanzi, pinyin: 'x', meanings: { en: ['x'] }, hskLevel: 1 } as unknown as Word
+    return renderWithProviders(<EntryDetails item={{ kind: 'word', entry: word }} dictionary={dictionary} opener={{ getHref: getEntryPath }} />)
+  }
+  it('shows the picture of a pictured word, with no alt text', () => {
+    const { container } = show('猫')
+    expect(container.querySelector('img')).toHaveAttribute('src', expect.stringContaining('word-images/1f408.svg'))
+    expect(container.querySelector('img')).toHaveAttribute('alt', '')
+  })
+  it('shows none for a word without one', () => {
+    expect(show('爱').container.querySelector('img')).toBeNull()
+  })
+})

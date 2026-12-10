@@ -11,6 +11,7 @@ import { CharacterFacts } from './CharacterFacts.tsx'
 import { EntryLabel } from './EntryLabel.tsx'
 import { PinyinText } from './PinyinText.tsx'
 import { ToneHanzi } from './ToneHanzi.tsx'
+import { WordImage } from './WordImage.tsx'
 import { EntryLink, type EntryOpener } from './EntryLink.tsx'
 import { ExampleSentences } from './ExampleSentences.tsx'
 import { StrokeOrder } from './StrokeOrder.tsx'
@@ -44,6 +45,7 @@ export function EntryDetails({ item, dictionary, opener, setMeaning }: EntryDeta
   return (
     <Card className="flex flex-col gap-4 sm:gap-6">
       <div className="flex flex-col items-center gap-2 text-center">
+        <WordImage hanzi={item.entry.hanzi} />
         <ToneHanzi entry={item.entry} className="text-7xl leading-tight sm:text-8xl" />
         <p className="text-2xl font-medium text-accent-strong">
           <PinyinText pinyin={formatPinyin(item.entry)} />

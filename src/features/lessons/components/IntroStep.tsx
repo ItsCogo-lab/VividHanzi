@@ -4,6 +4,7 @@ import { Card } from '../../../components/ui/Card.tsx'
 import { t } from '../../../i18n/index.ts'
 import { StrokeOrder } from '../../dictionary/components/StrokeOrder.tsx'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
+import { WordImage } from '../../dictionary/components/WordImage.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
 import { formatPinyin } from '../../dictionary/dictionary.ts'
 import type { StudyItem } from '../../dictionary/studyItem.ts'
@@ -23,6 +24,7 @@ export function IntroStep({ item, onContinue }: { item: StudyItem; onContinue: (
 
   return (
     <Card className="flex flex-col items-center gap-4 text-center">
+      <WordImage hanzi={entry.hanzi} />
       <ToneHanzi entry={entry} className="text-7xl leading-tight sm:text-8xl" />
       <PinyinText pinyin={formatPinyin(entry)} className="text-2xl text-accent-strong" />
       <p className="text-xl">{meanings(item).text}</p>

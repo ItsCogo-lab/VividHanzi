@@ -86,6 +86,7 @@ export const en = {
   'lesson.yourAnswer': 'Your answer',
   'lesson.wordBank': 'Word bank',
   'lesson.listenQuestion': 'Tap the word you hear',
+  'lesson.pictureQuestion': 'Tap the picture that matches',
   'lesson.orderQuestion': 'Put the words in order',
   'lesson.orderListenQuestion': 'Listen and put the words in order',
   'lesson.fillQuestion': 'Fill in the blank',

@@ -189,3 +189,20 @@ describe('quizSteps with many words', () => {
     expect(buildLessonSteps({ ...full, words: ids(12), grammar: [] }, deps()).length).toBeLessThanOrEqual(12 + 9)
   })
 })
+
+describe('picture-choice steps', () => {
+  const lone = { ...full, grammar: [], sentences: [], dialogue: null, questions: [] }
+  const pictures = (steps: LessonStep[]) =>
+    steps.flatMap((s) => (s.kind === 'lesson' && s.exercise.type === 'picture-choice' ? [s.exercise.item.entry.hanzi] : []))
+  it('is built only for pictured words', () => {
+    const words = ['f', 'a', 'h', 'b', 'i', 'c'].map((id) => `word:${id}` as StudyItemId) // 书 他 茶 爱 狗 吃
+    const shown = pictures(run({ ...lone, words }, false))
+    expect(shown).toEqual(['书'])
+  })
+  it('is not built when fewer than 4 words have pictures', () => {
+    expect(pictures(run({ ...lone, words: ids(5) }))).toEqual([])
+  })
+  it('does not change the number of steps', () => {
+    expect(run({ ...full, words: ids(12) })).toHaveLength(12 + 9)
+  })
+})

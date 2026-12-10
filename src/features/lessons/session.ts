@@ -33,12 +33,12 @@ export const isFinished = (state: LessonSessionState): boolean => state.index >=
 export const continueStep = (state: LessonSessionState): LessonSessionState => ({ ...state, index: state.index + 1 })
 
 /**
- * The words a wrong answer is about: the item of practice, writing and listen-choice steps.
+ * The words a wrong answer is about: the item of practice, writing, listen-choice and picture-choice steps.
  * Sentence-order, fill-blank and comprehension are about sentences, not StudyItems: none.
  */
 function stepItem(step: LessonStep): StudyItem | undefined {
   if (step.kind === 'practice' || step.kind === 'writing') return step.kind === 'practice' ? step.exercise.item : step.item
-  if (step.kind === 'lesson' && step.exercise.type === 'listen-choice') return step.exercise.item
+  if (step.kind === 'lesson' && (step.exercise.type === 'listen-choice' || step.exercise.type === 'picture-choice')) return step.exercise.item
   return undefined
 }
 
@@ -73,6 +73,7 @@ function retryOf(step: QueuedStep, random: RandomFn): QueuedStep {
   const exercise = step.exercise
   switch (exercise.type) {
     case 'listen-choice':
+    case 'picture-choice':
       return { ...step, exercise: { ...exercise, options: reorder(exercise.options, random) } }
     case 'fill-blank':
       return { ...step, exercise: { ...exercise, options: reorder(exercise.options, random) } }
