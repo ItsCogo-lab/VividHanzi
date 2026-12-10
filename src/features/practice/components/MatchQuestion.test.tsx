@@ -8,6 +8,9 @@ import { renderWithProviders } from '../../../test/renderWithProviders.tsx'
 import type { MatchExercise } from '../types.ts'
 import { MatchQuestion } from './MatchQuestion.tsx'
 
+const speech = vi.hoisted(() => ({ canSpeak: vi.fn(() => false), speak: vi.fn() }))
+vi.mock('../../speech/speech.ts', async (original) => ({ ...(await original<object>()), ...speech }))
+
 function character(hanzi: string, pinyin: string, meaning: string): StudyItem {
   return { kind: 'character', entry: { id: hanzi, hanzi, pinyin: [pinyin], meanings: { en: [meaning] }, hskLevel: 1 } }
 }
@@ -31,6 +34,18 @@ const hanziButton = (text: string) => within(screen.getByRole('list', { name: 'H
 const answerButton = (text: string) => within(screen.getByRole('list', { name: 'Answers' })).getByRole('button', { name: text })
 
 describe('MatchQuestion', () => {
+  it('says a hanzi when it is tapped, not an answer', async () => {
+    speech.canSpeak.mockReturnValue(true)
+    speech.speak.mockClear()
+    const user = userEvent.setup()
+    renderQuestion()
+    await user.click(hanziButton('三'))
+    expect(speech.speak).toHaveBeenCalledWith('三')
+    await user.click(answerButton('one'))
+    expect(speech.speak).toHaveBeenCalledTimes(1)
+    speech.canSpeak.mockReturnValue(false)
+  })
+
   it('is correct when all pairs are matched without missing the item', async () => {
     const user = userEvent.setup()
     const onAnswer = renderQuestion()

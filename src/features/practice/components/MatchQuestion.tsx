@@ -12,6 +12,7 @@ import type { MatchExercise } from '../types.ts'
 import { useMeaning } from '../../meanings/meaningContext.ts'
 import { useMeaningLanguage } from '../../settings/settingsContext.ts'
 import { AnswerFeedback } from './ChoiceParts.tsx'
+import { canSpeak, speak } from '../../speech/speech.ts'
 
 /** How long a wrong pair stays red before both sides can be picked again. */
 const WRONG_PAIR_MS = 700
@@ -46,6 +47,11 @@ export function MatchQuestion({ exercise, dictionary, onAnswer, onLookUp }: Matc
 
   const pick = (side: Side, id: StudyItemId) => {
     if (matched.has(id) || wrongPair) return
+    // Tapping a hanzi says it, as the other drills do
+    if (side === 'hanzi' && canSpeak()) {
+      const item = items.find((option) => getStudyItemId(option) === id)
+      if (item) speak(item.entry.hanzi)
+    }
     const pair = { ...selected, [side]: id }
     if (pair.hanzi === undefined || pair.answer === undefined) {
       setSelected(pair)
