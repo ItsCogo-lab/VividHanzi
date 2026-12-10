@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../test/renderWithProviders.tsx'
@@ -15,8 +15,9 @@ describe('LessonSummary', () => {
     renderWithProviders(<LessonSummary score={0.9} newWords={5} missed={[hard]} onRetry={vi.fn()} onExit={onExit} onNext={onNext} />)
     expect(screen.getByRole('heading', { name: 'Lesson complete' })).toBeInTheDocument()
     expect(screen.getByText('90%')).toBeInTheDocument()
-    expect(screen.getByText('5')).toBeInTheDocument()
-    expect(screen.getByText('Still tricky')).toBeInTheDocument()
+    expect(screen.getByText('New words').parentElement).toHaveTextContent('5')
+    expect(within(screen.getByText('Day streak').parentElement!).getByText('0')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'To review' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next part' }))
     expect(onNext).toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Back to course' }))

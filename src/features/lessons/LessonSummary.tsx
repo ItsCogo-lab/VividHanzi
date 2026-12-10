@@ -1,7 +1,6 @@
 import { Button } from '../../components/ui/Button.tsx'
 import { Card } from '../../components/ui/Card.tsx'
 import { t } from '../../i18n/index.ts'
-import { StreakChip } from '../courses/components/StreakChip.tsx'
 import { PinyinText } from '../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../dictionary/components/ToneHanzi.tsx'
 import { formatPinyin } from '../dictionary/dictionary.ts'
@@ -9,6 +8,20 @@ import type { StudyItem } from '../dictionary/studyItem.ts'
 import { useMeaning } from '../meanings/meaningContext.ts'
 import { useProgress } from '../progress/progressContext.ts'
 import { getCurrentStreak } from '../progress/streak.ts'
+
+const icon = { 'aria-hidden': true, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', className: 'size-10' } as const
+const TrophyIcon = () => (
+  <svg {...icon}>
+    <path d="M8 4h8v6a4 4 0 0 1-8 0V4Z" />
+    <path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v4M8 20h8" />
+  </svg>
+)
+// A flexed arm: a bump of the bicep on a forearm line
+const FlexIcon = () => (
+  <svg {...icon}>
+    <path d="M4 19c0-5 3-8 7-8 1 0 2 .5 3 1.5l2-4a2.5 2.5 0 0 1 4 2.5l-2 6c-.5 2-2 3-4 3H4Z" />
+  </svg>
+)
 
 /** Share of first-try answers needed to finish a lesson. */
 export const PASS_SCORE = 0.8
@@ -38,18 +51,18 @@ export function LessonSummary({ score, newWords, missed, onRetry, onExit, onNext
       <div className="text-center">
         <div
           aria-hidden
-          className={`mx-auto mb-3 flex size-20 items-center justify-center rounded-full text-4xl ${passed ? 'bg-success-soft' : 'bg-accent-soft'}`}
+          className={`mx-auto mb-3 flex size-20 items-center justify-center rounded-full ${passed ? 'bg-success-soft text-success' : 'bg-accent-soft text-accent-strong'}`}
         >
-          {passed ? '🏆' : '💪'}
+          {passed ? <TrophyIcon /> : <FlexIcon />}
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">{t(passed ? 'lesson.summary.title' : 'lesson.summary.failedTitle')}</h1>
         {!passed && <p className="mt-2 text-ink-muted">{t('lesson.summary.retryHint')}</p>}
       </div>
       <dl className="grid grid-cols-3 gap-3">
         {tiles.map((tile) => (
-          <div key={tile.label} className="rounded-xl bg-paper px-2 py-3 text-center">
-            <dd className="text-2xl font-semibold">{tile.value}</dd>
+          <div key={tile.label} className="flex flex-col-reverse rounded-xl bg-paper px-2 py-3 text-center">
             <dt className="text-sm text-ink-muted">{tile.label}</dt>
+            <dd className="text-2xl font-semibold">{tile.value}</dd>
           </div>
         ))}
       </dl>
@@ -66,11 +79,6 @@ export function LessonSummary({ score, newWords, missed, onRetry, onExit, onNext
             ))}
           </ul>
         </section>
-      )}
-      {streak > 0 && (
-        <div className="flex justify-center">
-          <StreakChip days={streak} />
-        </div>
       )}
       <div className="flex flex-col gap-3">
         {!passed && <Button onClick={onRetry}>{t('lesson.summary.retry')}</Button>}

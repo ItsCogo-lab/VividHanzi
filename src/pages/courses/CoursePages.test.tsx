@@ -99,6 +99,22 @@ describe('Course page', () => {
     expect(screen.getByText('HSK 1 · 4 lessons · 2 chapters')).toBeInTheDocument()
   })
 
+  it('sets the tab title and shows the description', async () => {
+    open('/courses/hsk1')
+    await screen.findByRole('link', { name: /Bài l1/ })
+    expect(screen.getByText('Mô tả khoá')).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('Khoá HSK 1 · VividHanzi'))
+  })
+
+  it('leaves out HSK when the course has no level', async () => {
+    const noLevel = { ...course, level: null }
+    open('/courses/hsk1', memoryStorage(), createFakeFetch([
+      [/select=content_id,kind/, jsonResponse([{ content_id: 'c1', kind: 'course', slug: 'hsk1', version: 1 }])],
+      [/select=content_id,data/, jsonResponse([{ content_id: 'c1', data: noLevel }])],
+    ]).fetch)
+    expect(await screen.findByText('4 lessons · 2 chapters')).toBeInTheDocument()
+  })
+
   it('done, current and locked nodes; no placement once there is progress', async () => {
     const storage = memoryStorage()
     saveCourseProgress({ hsk1: { lessons: { l1: { status: 'done', score: 1, at: '2026-01-01T00:00:00.000Z' } } } }, storage)

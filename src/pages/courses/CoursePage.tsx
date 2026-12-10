@@ -39,6 +39,7 @@ function CourseView({ slug, course }: { slug: string; course: Parameters<typeof 
   const next = continueLesson(course, state)
   const base = `/courses/${slug}`
   const { done, total } = courseProgress(course, state)
+  const description = pickLocalized(course.description, language)
   const streak = getCurrentStreak(studyProgress.activity, new Date())
   const noProgress = courseLessons(course).every((l) => state?.lessons[l.id] === undefined)
   return (
@@ -46,10 +47,14 @@ function CourseView({ slug, course }: { slug: string; course: Parameters<typeof 
       <header className="mb-4 rounded-2xl border border-line bg-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
+            <title>{`${pickLocalized(course.title, language)} · ${t('app.name')}`}</title>
             <h1 className="text-2xl font-semibold">{pickLocalized(course.title, language)}</h1>
             <p className="text-sm text-ink-muted">
-              {t('courses.summary', { level: course.level ?? '', lessons: total, chapters: course.chapters.length })}
+              {course.level === null
+                ? t('courses.summaryNoLevel', { lessons: total, chapters: course.chapters.length })
+                : t('courses.summary', { level: course.level, lessons: total, chapters: course.chapters.length })}
             </p>
+            {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
           </div>
           {streak > 0 && (
             <StreakChip days={streak} />

@@ -49,7 +49,7 @@ function Entry({ itemId }: { itemId: StudyItemId }) {
     <>
       <Link
         to={customSet ? `/study/sets/${encodeURIComponent(customSet.id)}` : '/dictionary'}
-        className="mb-2 inline-block text-sm text-ink-muted hover:text-accent"
+        className="mb-2 inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-accent"
       >
         <span aria-hidden="true">← </span>
         {customSet ? t('session.backToSet', { name: customSet.name }) : t('dictionary.backToDictionary')}
@@ -70,7 +70,10 @@ function Entry({ itemId }: { itemId: StudyItemId }) {
             {progress.items[itemId] ? (
               <span className="px-2 text-ink-muted">{t('dictionary.inReview')}</span>
             ) : (
-              <Button variant="secondary" onClick={() => introduceItem(itemId)}>
+              <Button variant="secondary" onClick={() => {
+                  introduceItem(itemId)
+                  if (isExcluded(progress, itemId)) setItemExcluded(itemId, false)
+                }}>
                 {t('dictionary.addToReview')}
               </Button>
             )}

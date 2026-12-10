@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../app/AppRoutes.tsx'
 import { allCharacters, allWords } from '../data/index.ts'
 import { createEmptyProgress, isExcluded, recordAnswer, setItemExcluded } from '../features/progress/progress.ts'
@@ -14,6 +14,8 @@ vi.mock('../features/speech/speech.ts', async (importOriginal) => ({
   canSpeak: vi.fn(() => false),
   speak: vi.fn(),
 }))
+
+afterEach(() => vi.mocked(canSpeak).mockReturnValue(false))
 
 describe('DictionaryPage', () => {
   it('without a search lists the whole dictionary in pages', () => {
@@ -113,7 +115,6 @@ describe('EntryDetailPage', () => {
     renderWithProviders(<AppRoutes />, { path: '/vocabulary/谢谢' })
     await user.click(screen.getByRole('button', { name: 'Listen' }))
     expect(speak).toHaveBeenCalledWith('谢谢')
-    vi.mocked(canSpeak).mockReturnValue(false)
   })
 
   it('Add to review puts the item in progress, then reads "In review already"', async () => {
@@ -126,6 +127,19 @@ describe('EntryDetailPage', () => {
     expect(loadProgress(storage).items['word:谢谢']).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Add to review' })).not.toBeInTheDocument()
     expect(screen.getByText('In review already')).toBeInTheDocument()
+  })
+
+  it('Add to review also clears the excluded flag', async () => {
+    const user = userEvent.setup()
+    const storage = memoryStorage()
+    saveProgress(setItemExcluded(createEmptyProgress(), 'word:谢谢', true, new Date()), storage)
+    renderWithProviders(<AppRoutes />, { path: '/vocabulary/谢谢', storage })
+
+    await user.click(screen.getByRole('button', { name: 'Add to review' }))
+
+    const saved = loadProgress(storage)
+    expect(saved.items['word:谢谢']).toBeDefined()
+    expect(isExcluded(saved, 'word:谢谢')).toBe(false)
   })
 
   it('says "In review already" at once for an item that has progress', () => {
