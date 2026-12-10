@@ -116,6 +116,31 @@ Secret names must match `AI_KEY_[A-Z0-9_]+`. Sample base URLs:
 Never put a provider key in a `.env` file, in browser code, or in the admin
 UI: the UI only stores the secret's name.
 
+## Import a PDF textbook
+
+In a course, click "Nhập từ PDF", pick the file, review the outline the AI
+proposes, tick the lessons you want, then click "Dựng". Lessons are built one
+by one and added to the course; save and submit as usual.
+
+- Only PDFs with a text layer work (scans do not). The file never leaves the
+  browser; only extracted text is sent to `ai-fill`.
+- Cost: 1 AI call for the outline plus 1 per lesson. The sample 146-page
+  textbook has 14 lessons, so 15 calls. The default daily limit is 50 calls per
+  user (`AI_DAILY_LIMIT`), so a large book may need two days or a higher limit.
+- Outline and lesson calls allow up to 8000 output tokens. For
+  `api.deepseek.com` the function turns DeepSeek's thinking mode off, since it
+  can use the whole budget and return no answer.
+- After two failed lessons in a row the build stops, so no more calls are
+  charged. Fix the provider and click "Dựng" again.
+- To resume an interrupted import, open the same file again (it is matched by a
+  fingerprint of the file).
+- Items that need a look, and the "đã xem" marks you make on them, are kept in
+  this browser (localStorage), not in the course. They show in the course
+  overview and in the check column; a lesson is "ready" once it has no errors
+  and every item is marked.
+- Licensing: only import textbooks you have the right to use, and credit the
+  source.
+
 ## First admin
 
 Nobody can promote themselves, so the first admin is set with SQL. In Supabase
