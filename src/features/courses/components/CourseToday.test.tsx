@@ -89,18 +89,20 @@ describe('CourseToday', () => {
     expect(loadSettings(storage).dailyGoal).toBe(30)
   })
 
-  it('continues with the next lesson, then the next course, then says finished', async () => {
+  it('says finished once every lesson is done', async () => {
     const storage = memoryStorage()
-    saveCourseProgress({ hsk1: done('l1') }, storage)
-    const first = open(storage)
-    expect(await screen.findByRole('link', { name: 'Continue: Bài l2' })).toHaveAttribute('href', '/courses/hsk1/lessons/l2')
-    first.unmount()
-
     saveCourseProgress({ hsk1: done('l1', 'l2') }, storage)
-    const second = open(storage)
+    open(storage)
     expect(await screen.findByText("You've finished this course.")).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Courses' }).find((l) => l.getAttribute('href') === '/courses')).toBeDefined()
-    second.unmount()
+  })
+
+  it('leaves the lesson to continue to ContinueCard', async () => {
+    const storage = memoryStorage()
+    saveCourseProgress({ hsk1: done('l1') }, storage)
+    open(storage, 3)
+    expect(await screen.findByRole('link', { name: 'Review today: 3 words' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Continue/ })).not.toBeInTheDocument()
   })
 
   it('links to the review when words are due', async () => {

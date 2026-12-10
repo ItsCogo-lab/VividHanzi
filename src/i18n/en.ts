@@ -560,7 +560,10 @@ export const en = {
   'courses.lessonsDone': '{done}/{total} lessons',
   'courses.summary': 'HSK {level} · {lessons} lessons · {chapters} chapters',
   'courses.progressLabel': 'Course progress',
-  'courses.streak': '{days} days',
+  'courses.streakOne': '1 day',
+  'courses.streak': '{count} days',
+  'courses.partOf': 'Part {k}/{n}',
+  'today.continueCourse': 'Continue · {course}',
   'courses.part': 'Part {k}/{n} · {words} words',
   'courses.continue': 'Continue',
   'courses.finished': "You've finished this course.",
@@ -576,7 +579,6 @@ export const en = {
   'today.start': 'Start learning Chinese',
   'today.beginner': "I'm a beginner",
   'today.goalMinutes': '{minutes} min',
-  'today.continue': 'Continue: {lesson}',
   'today.review': 'Review today: {count} words',
 } as const
 

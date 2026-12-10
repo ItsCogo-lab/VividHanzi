@@ -7,6 +7,7 @@ import { useCourseProgress } from '../../features/courses/courseProgressContext.
 import { continueLesson, courseLessons, lessonStatus } from '../../features/courses/path.ts'
 import { canTestOut } from '../../features/lessons/steps.ts'
 import { useProgress } from '../../features/progress/progressContext.ts'
+import { StreakChip } from '../../features/courses/components/StreakChip.tsx'
 import { getCurrentStreak } from '../../features/progress/streak.ts'
 import { useSettings } from '../../features/settings/settingsContext.ts'
 import { t } from '../../i18n/index.ts'
@@ -26,11 +27,6 @@ const LockIcon = () => (
   <svg {...icon} strokeWidth={2.5} className="size-6">
     <rect x="5" y="11" width="14" height="9" rx="2" />
     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-  </svg>
-)
-const FlameIcon = () => (
-  <svg {...icon} strokeWidth={2.5} className="size-4">
-    <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9Z" />
   </svg>
 )
 
@@ -56,10 +52,7 @@ function CourseView({ slug, course }: { slug: string; course: Parameters<typeof 
             </p>
           </div>
           {streak > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1 text-sm font-semibold text-accent-strong">
-              <FlameIcon />
-              {t('courses.streak', { days: streak })}
-            </span>
+            <StreakChip days={streak} />
           )}
         </div>
         <div className="mt-4 flex items-center gap-3">

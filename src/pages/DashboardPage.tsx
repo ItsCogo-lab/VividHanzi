@@ -8,6 +8,7 @@ import { hskCharacterItems, hskWordItems } from '../features/dictionary/hskDicti
 import { useMyStudies } from '../features/myStudies/myStudiesContext.ts'
 import { EXERCISE_TYPES } from '../features/practice/exerciseDefinitions.ts'
 import { EXERCISE_TYPE_LABELS } from '../features/practice/exerciseLabels.ts'
+import { ContinueCard } from '../features/courses/components/ContinueCard.tsx'
 import { CourseToday } from '../features/courses/components/CourseToday.tsx'
 import { DailyGoal } from '../features/progress/components/DailyGoal.tsx'
 import { useProgress } from '../features/progress/progressContext.ts'
@@ -55,6 +56,8 @@ export function DashboardPage() {
       />
 
       <div className="flex flex-col gap-4 sm:gap-6">
+        <ContinueCard />
+
         <Card>
           <h2 className="text-lg font-semibold">{t('dashboard.today')}</h2>
           <p className="mt-1 text-ink-muted">{t(getTodayMessage(summary))}</p>

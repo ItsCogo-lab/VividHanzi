@@ -558,7 +558,10 @@ export const vi: Record<MessageKey, string> = {
   'courses.lessonsDone': '{done}/{total} bài',
   'courses.summary': 'HSK {level} · {lessons} bài · {chapters} chương',
   'courses.progressLabel': 'Tiến độ khoá học',
-  'courses.streak': '{days} ngày',
+  'courses.streakOne': '1 ngày',
+  'courses.streak': '{count} ngày',
+  'courses.partOf': 'Phần {k}/{n}',
+  'today.continueCourse': 'Học tiếp · {course}',
   'courses.part': 'Phần {k}/{n} · {words} từ',
   'courses.continue': 'Học tiếp',
   'courses.finished': 'Bạn đã học xong khoá này.',
@@ -574,6 +577,5 @@ export const vi: Record<MessageKey, string> = {
   'today.start': 'Bắt đầu học tiếng Trung',
   'today.beginner': 'Mới bắt đầu',
   'today.goalMinutes': '{minutes} phút',
-  'today.continue': 'Học tiếp: {lesson}',
   'today.review': 'Ôn hôm nay: {count} từ',
 }

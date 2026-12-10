@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/Button.tsx'
 import { ButtonLink } from '../../../components/ui/ButtonLink.tsx'
 import { t } from '../../../i18n/index.ts'
-import { pickLocalized } from '../../content/localized.ts'
 import { useSettings } from '../../settings/settingsContext.ts'
 import { useCourseProgress } from '../courseProgressContext.ts'
 import { activeCourseSlug, continueLesson } from '../path.ts'
@@ -21,7 +20,6 @@ export function CourseToday({ dueCount }: { dueCount: number }) {
   const { progress, startCourse } = useCourseProgress()
   const { settings, updateSettings } = useSettings()
   const navigate = useNavigate()
-  const language = settings.meaningLanguage
   const lowest = courses.find((c) => !c.retired && c.course.chapters.some((ch) => ch.lessons.length > 0))
   if (courses.length === 0 || !lowest) return null
 
@@ -69,13 +67,11 @@ export function CourseToday({ dueCount }: { dueCount: number }) {
   const slug = activeCourseSlug(progress, courses.map((c) => c.slug))
   const active = courses.find((c) => c.slug === slug)
   const next = active && continueLesson(active.course, progress[active.slug])
+  // the lesson to continue is ContinueCard's job; only the finished state and the review live here
+  if (active && next && !review) return null
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
-      {active && next ? (
-        <ButtonLink to={`/courses/${active.slug}/lessons/${next.id}`}>
-          {t('today.continue', { lesson: pickLocalized(next.title, language) })}
-        </ButtonLink>
-      ) : (
+      {active && next ? null : (
         <>
           <p>{t('courses.finished')}</p>
           <ButtonLink variant="secondary" to="/courses">
