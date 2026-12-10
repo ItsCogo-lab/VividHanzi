@@ -1,0 +1,118 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { useEffect, useId, useState } from 'react'
+import { Link } from 'react-router'
+import { Button } from '../../../src/components/ui/Button.tsx'
+import { parseGrammarContent, validateGrammar } from '../../../src/features/content/grammar.ts'
+import { Dialog } from '../components/Dialog.tsx'
+import { useToast } from '../components/toastContext.ts'
+import { toAdminApiError } from '../lib/apiError.ts'
+import { text } from '../text.ts'
+import { contentTitle, saveContent, submitContent, type ContentRow } from './contentApi.ts'
+import { toFailure } from './contentFailure.ts'
+
+type Skipped = { row: ContentRow; reason: string }
+
+/** Sends the given grammar notes for review one by one; `onDone` runs when the dialog closes after a run. */
+export function BulkSubmitDialog({ client, rows: chosen, onClose, onDone }: { client: SupabaseClient; rows: ContentRow[]; onClose: () => void; onDone: () => void }) {
+  const id = useId()
+  const [rows] = useState(chosen) // the list reloads and clears its selection under the open dialog
+  const toast = useToast()
+  const [source, setSource] = useState<string>(text.bulk.defaultSource)
+  const [confirmed, setConfirmed] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [done, setDone] = useState(0)
+  const [result, setResult] = useState<{ sent: number; skipped: Skipped[]; stopped: boolean } | null>(null)
+
+  // Leaving stops the run: ask first (the browser shows its own wording)
+  useEffect(() => {
+    if (!running) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [running])
+
+  const run = async () => {
+    const skipped: Skipped[] = []
+    let sent = 0
+    let stopped = false
+    setRunning(true)
+    for (const row of rows) {
+      const note = parseGrammarContent(row.draft)
+      const errors = note ? validateGrammar(note).errors : [text.error]
+      if (!note || errors.length > 0) {
+        skipped.push({ row, reason: errors.join('; ') })
+      } else {
+        try {
+          const saved = await saveContent(client, row, row.draft, source.trim(), true)
+          await submitContent(client, saved)
+          sent += 1
+        } catch (error) {
+          const kind = toAdminApiError(error).kind
+          if (kind !== 'conflict' && kind !== 'invalid') {
+            stopped = true
+            break
+          }
+          const failure = toFailure(error)
+          skipped.push({ row, reason: failure.kind === 'conflict' ? text.bulk.conflict : failure.message })
+        }
+      }
+      setDone((n) => n + 1)
+    }
+    setRunning(false)
+    setResult({ sent, skipped, stopped })
+    if (sent > 0) toast.success(text.bulk.summary(sent, skipped.length))
+    onDone()
+  }
+
+  return (
+    <Dialog title={text.bulk.submitButton(rows.length)} open onClose={() => !running && onClose()}>
+      {result ? (
+        <div className="flex flex-col gap-3">
+          <p role="status">{text.bulk.summary(result.sent, result.skipped.length)}</p>
+          {result.stopped && <p role="alert" className="text-danger">{text.bulk.stopped}</p>}
+          {result.skipped.length > 0 && (
+            <>
+              <h3 className="font-medium">{text.bulk.skipped}</h3>
+              <ul className="max-h-60 list-disc overflow-y-auto pl-5 text-sm">
+                {result.skipped.map(({ row, reason }) => (
+                  <li key={row.id}>
+                    <Link to={`/content/${row.id}`} className="font-medium text-accent-strong hover:underline">
+                      {contentTitle(row.kind, row.draft)}
+                    </Link>
+                    : {reason}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="flex justify-end">
+            <Button onClick={onClose}>{text.bulk.close}</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-source`} className="text-sm font-medium">
+              {text.bulk.source}
+            </label>
+            <input id={`${id}-source`} value={source} onChange={(event) => setSource(event.target.value)} disabled={running} className="rounded-xl border border-line bg-surface px-3 py-2" />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} disabled={running} />
+            {text.bulk.confirm}
+          </label>
+          {running && <p role="status">{text.bulk.progress(Math.min(done + 1, rows.length), rows.length)}</p>}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={onClose} disabled={running}>
+              {text.bulk.cancel}
+            </Button>
+            <Button onClick={run} disabled={running || !confirmed || source.trim() === ''}>
+              {text.bulk.send}
+            </Button>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  )
+}
+
