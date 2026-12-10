@@ -418,7 +418,7 @@ function ReadingEditor({ client, initialRow, canReview, canDelete, onReload }: R
       check={check}
       preview={<ReadingPreview slug={row.slug} content={content} showChecks={false} />}
     >
-      <Tabs label={text.reading.editorTabs} selected={tab} onSelect={setTab} tabs={tabItems} />
+      <Tabs label={text.reading.editorTabs} selected={tab} onSelect={setTab} tabs={tabItems} scroll />
       {canDelete && (
         <DeleteContentDialog client={client} row={row} open={deleting} onClose={() => setDeleting(false)} onDeleted={() => navigate(LIST_PATHS.reading)} />
       )}

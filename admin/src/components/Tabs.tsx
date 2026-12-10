@@ -12,13 +12,15 @@ type TabsProps = {
   tabs: TabItem[]
   selected: string
   onSelect: (id: string) => void
+  /** Long panels scroll inside themselves (focusable, so the keyboard can scroll them) instead of the whole page */
+  scroll?: boolean
 }
 
 /**
  * WAI-ARIA tabs. Every panel stays mounted and the others are only `hidden`,
  * so text typed in a tab that isn't saved yet survives switching tabs.
  */
-export function Tabs({ label, tabs, selected, onSelect }: TabsProps) {
+export function Tabs({ label, tabs, selected, onSelect, scroll = false }: TabsProps) {
   const baseId = useId()
   const buttons = useRef(new Map<string, HTMLButtonElement>())
 
@@ -71,6 +73,7 @@ export function Tabs({ label, tabs, selected, onSelect }: TabsProps) {
           id={`${baseId}-panel-${tab.id}`}
           aria-labelledby={`${baseId}-tab-${tab.id}`}
           hidden={tab.id !== selected}
+          {...(scroll && { tabIndex: 0, className: 'max-h-[calc(100dvh-14rem)] overflow-y-auto overscroll-contain pt-2 pr-1' })}
         >
           {tab.panel}
         </div>

@@ -134,6 +134,17 @@ describe('LessonEditor', () => {
     expect(screen.queryByLabelText('Văn bản tiếng Trung')).not.toBeInTheDocument()
   })
 
+  it('shows an existing dialogue first, the paste boxes only behind "Thay bằng văn bản mới"', async () => {
+    const w = (t: string) => ({ words: [{ text: t }], translation: { vi: 'x' } })
+    const dialogue = { title: w(''), level: null, tags: [], paragraphs: [{ speaker: w('王'), sentences: [w('你好')] }], questions: [], vocabulary: [] }
+    const { user } = await open(false, { dialogue })
+    await tab(user, /^Hội thoại/)
+    expect(screen.getByRole('button', { name: 'Bỏ người nói' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Văn bản tiếng Trung')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Thay bằng văn bản mới' }))
+    expect(screen.getByLabelText('Văn bản tiếng Trung')).toBeInTheDocument()
+  })
+
   it('adds a question and picks the second option', async () => {
     const { user, fake } = await open()
     await tab(user, /^Câu hỏi/)
