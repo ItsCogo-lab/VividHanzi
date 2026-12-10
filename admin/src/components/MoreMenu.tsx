@@ -51,6 +51,11 @@ export function MoreMenu({ label, children }: { label: string; children: ReactNo
         <div
           id={listId}
           role="menu"
+          // Choosing an item closes the menu and parks focus on "⋯" first, so a dialog the item opens returns focus there
+          onClickCapture={() => {
+            setOpen(false)
+            buttonRef.current?.focus()
+          }}
           className="absolute right-0 z-10 mt-2 flex min-w-56 flex-col rounded-xl border border-line bg-surface py-1 shadow-lg"
         >
           {children}

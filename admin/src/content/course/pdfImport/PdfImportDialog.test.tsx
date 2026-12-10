@@ -66,6 +66,21 @@ beforeEach(() => {
 })
 
 describe('PdfImportDialog', () => {
+  it('imports a second PDF into the same course without reloading', async () => {
+    const user = userEvent.setup()
+    renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    expect(await screen.findByText('Đã dựng 2 bài.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Chọn file PDF khác' }))
+    expect(screen.queryByText('Đã dựng 2 bài.')).not.toBeInTheDocument()
+    readPdf.mockResolvedValueOnce({ ...book(Array.from({ length: 12 }, (_, i) => textPage(i + 1))), fileName: 'sach-2.pdf' })
+    await user.upload(screen.getByLabelText('Chọn file PDF giáo trình'), new File(['yy'], 'sach-2.pdf', { type: 'application/pdf' }))
+    expect(await screen.findByRole('dialog', { name: 'Nhập từ PDF — sach-2.pdf (12 trang)' })).toBeInTheDocument()
+    expect(callCourseOutline).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: 'Dựng 2 bài đã chọn' })).toBeEnabled()
+  })
+
   it('reads the file and shows the proposed outline', async () => {
     const user = userEvent.setup()
     renderDialog()

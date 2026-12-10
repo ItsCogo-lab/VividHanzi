@@ -18,7 +18,8 @@ select lives_ok(format($$select public.publish_content(%L, %L)$$, :'cid', :'ts1'
 select is((select status from public.content where id = :'cid'), 'published', 'status published');
 
 select tests.authenticate_as(:'t');
-select is((select count(*) from public.staff_names()), 2::bigint, 'staff_names: teacher và admin');
+-- Only the users this test made: a local database may hold other staff accounts
+select is((select count(*) from public.staff_names() where id in (:'t', :'ad')), 2::bigint, 'staff_names: teacher và admin');
 select is((select name from public.staff_names() where id = :'t'), 'Cô Lan', 'dùng display_name');
 select is((select name from public.staff_names() where id = :'ad'), 'ad@x.vn', 'tên rỗng -> email');
 select is((select count(*) from public.staff_names() where id = :'u'), 0::bigint, 'không trả user thường');
