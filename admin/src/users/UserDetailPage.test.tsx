@@ -53,6 +53,6 @@ describe('UserDetailPage', () => {
 
   it('shows an error when the data cannot be read', async () => {
     setup([], { user_data: { code: '', message: 'boom' } })
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.users.detail.loadError)
+    expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent(text.users.detail.loadError)
   })
 })

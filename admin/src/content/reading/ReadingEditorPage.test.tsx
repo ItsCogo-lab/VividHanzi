@@ -283,7 +283,7 @@ describe('ReadingEditorPage', () => {
     }) as typeof fake.from
 
     await user.click(screen.getByRole('button', { name: 'Tải lại' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tải…')
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Đang tải…')
     expect(screen.queryByLabelText('Bản dịch tiêu đề (tiếng Việt)')).not.toBeInTheDocument()
     release()
     expect(await screen.findByLabelText('Bản dịch tiêu đề (tiếng Việt)')).toHaveValue('Đi ngân hàng')
@@ -453,7 +453,7 @@ describe('ReadingEditorPage', () => {
       await user.click(screen.getByLabelText('JSON bài đọc'))
       await user.paste('{oops')
       await user.click(screen.getByRole('button', { name: 'Nhập' }))
-      expect(await screen.findByRole('alert')).toHaveTextContent('This is not valid JSON.')
+      expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent('This is not valid JSON.')
     })
   })
 })

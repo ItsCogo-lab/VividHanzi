@@ -169,7 +169,7 @@ describe('AiProvidersPage', () => {
     await user.type(screen.getByLabelText('Model'), 'm')
     await user.type(screen.getByLabelText('Tên secret (AI_KEY_…)'), 'sk-abc')
     expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled()
-    expect(screen.getByRole('alert')).toHaveTextContent('AI_KEY_')
+    expect(screen.getByRole('alert', { name: '' })).toHaveTextContent('AI_KEY_')
     expect(inserted).toEqual([])
   })
 
@@ -196,7 +196,7 @@ describe('AiProvidersPage', () => {
     await user.type(screen.getByLabelText('Model'), 'm')
     await user.type(screen.getByLabelText('Tên secret (AI_KEY_…)'), 'AI_KEY_X')
     expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled()
-    expect(screen.getByRole('alert')).toHaveTextContent('Địa chỉ API phải bắt đầu bằng https://')
+    expect(screen.getByRole('alert', { name: '' })).toHaveTextContent('Địa chỉ API phải bắt đầu bằng https://')
   })
 
   it('leaves edit mode when the row being edited is deleted', async () => {
@@ -223,6 +223,6 @@ describe('AiProvidersPage', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     const dialog = screen.getByRole('dialog')
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(text.ai.actionError)
-    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getAllByRole('alert', { name: '' })).toHaveLength(1)
   })
 })

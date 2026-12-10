@@ -21,7 +21,7 @@ export const text = {
   navUsers: 'Người dùng',
   navContent: 'Nội dung',
   navAi: 'AI',
-  toast: { close: 'Đóng thông báo' },
+  toast: { close: 'Đóng thông báo', successRegion: 'Thông báo thành công', errorRegion: 'Thông báo lỗi' },
   sidebar: { hide: 'Ẩn thanh bên', show: 'Hiện thanh bên' },
   editor: { check: 'Kiểm tra', preview: 'Xem trước', sideTabs: 'Kiểm tra và xem trước' },
   navCourses: 'Khoá học',

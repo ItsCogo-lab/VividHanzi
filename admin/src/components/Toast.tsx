@@ -26,10 +26,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={toasts}>
       {children}
       <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
-        <div role="status" className="flex flex-col gap-2">
+        <div role="status" aria-label={text.toast.successRegion} className="flex flex-col gap-2">
           {items.filter((t) => t.kind === 'success').map((t) => <ToastView key={t.id} item={t} onClose={remove} />)}
         </div>
-        <div role="alert" className="flex flex-col gap-2">
+        <div role="alert" aria-label={text.toast.errorRegion} className="flex flex-col gap-2">
           {items.filter((t) => t.kind === 'error').map((t) => <ToastView key={t.id} item={t} onClose={remove} />)}
         </div>
       </div>
