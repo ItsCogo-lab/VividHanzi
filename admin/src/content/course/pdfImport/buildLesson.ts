@@ -2,6 +2,7 @@ import { grammarPoints } from '../../../../../src/data/grammar.ts'
 import { emptyReading } from '../../../../../src/features/content/reading.ts'
 import type { LessonContent } from '../../../../../src/features/content/course.ts'
 import type { DictionaryStore } from '../../../../../src/features/dictionary/dictionaryStore.ts'
+import { segmentSentence } from '../../../../../src/features/dictionary/segmentation.ts'
 import { getStudyItemId, type StudyItemId } from '../../../../../src/features/dictionary/studyItem.ts'
 import type { GrammarChoice, ImportLesson } from '../../../../../supabase/functions/ai-fill/courseImport.ts'
 import { draftSentence, type Annotate } from '../../reading/readingDraft.ts'
@@ -39,8 +40,10 @@ export async function assembleLesson(
   const index = store.wordIndex
   const lacksPinyin = (s: { words: { text: string; pinyin?: string }[] }) => s.words.some((w) => HAN.test(w.text) && w.pinyin === undefined)
   const flagged = new Set<string>()
-  // Words whose pinyin the engine only guessed: filled anyway, and listed once each for the teacher to check
+  // Words whose pinyin was only guessed: filled anyway, and listed once each for the teacher to check
   const guessed = new Set<string>()
+  // No guess from the engine (嗯): the dictionary's first reading of the character
+  const firstReading = (char: string) => index.find(char).flatMap((i) => (i.kind === 'word' ? [] : i.entry.pinyin))[0]
   const draft = (zh: string) => {
     const s = draftSentence(zh, index, annotate)
     const guesses = annotate(zh).flatMap((token) => Array.from(token.text, () => (HAN.test(token.text) ? token.pinyin : undefined)))
@@ -49,9 +52,9 @@ export async function assembleLesson(
       const chars = Array.from(w.text)
       const at = offset
       offset += chars.length
-      // A lone 儿 (erhua "r" or syllable "ér") stays for the teacher to choose
-      if (w.pinyin !== undefined || !HAN.test(w.text) || w.text === '儿') return w
-      const readings = chars.map((_, i) => guesses[at + i])
+      if (w.pinyin !== undefined || !HAN.test(w.text)) return w
+      // draftSentence leaves only a lone 儿 after a hanzi blank: in textbooks that is erhua (喝点儿)
+      const readings = w.text === '儿' ? ['r'] : chars.map((c, i) => guesses[at + i] ?? firstReading(c))
       if (readings.some((r) => !r)) return w
       guessed.add(w.text)
       return { ...w, pinyin: readings.join(' ') }
@@ -78,17 +81,30 @@ export async function assembleLesson(
 
   const words: StudyItemId[] = []
   const meanings: LessonContent['meanings'] = {}
-  for (const { zh, vi } of reply.vocabulary) {
+  const addWord = (wordId: StudyItemId, vi?: string) => {
+    if (words.includes(wordId)) return
+    words.push(wordId)
+    if (vi) meanings[wordId] = { vi }
+  }
+  const lookup = (zh: string) => {
     const found = index.find(zh)
-    const item = found.find((i) => i.kind === 'word') ?? found[0]
-    if (!item) {
+    return found.find((i) => i.kind === 'word') ?? found[0]
+  }
+  for (const { zh, vi } of reply.vocabulary) {
+    const item = lookup(zh)
+    if (item) {
+      addWord(getStudyItemId(item), vi)
+      continue
+    }
+    // A phrase (很高兴认识你): its dictionary words, without the phrase's meaning
+    const pieces = segmentSentence(zh, index)
+      .filter((p) => HAN.test(p.text))
+      .map((p) => lookup(p.text))
+    if (pieces.length === 0 || pieces.some((p) => !p)) {
       flag('missing_word', zh)
       continue
     }
-    const wordId = getStudyItemId(item)
-    if (words.includes(wordId)) continue
-    words.push(wordId)
-    if (vi) meanings[wordId] = { vi }
+    pieces.forEach((p) => addWord(getStudyItemId(p!)))
   }
 
   const dialogue = reply.dialogue.length

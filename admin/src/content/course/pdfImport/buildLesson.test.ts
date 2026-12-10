@@ -3,12 +3,14 @@ import { hskDictionary } from '../../../../../src/features/dictionary/hskDiction
 import { createDictionaryStore } from '../../../../../src/features/dictionary/dictionaryStore.ts'
 import { annotateSentence } from '../../../../../src/features/customSets/pinyinEngine.ts'
 import { getDatasetReadings } from '../../../../../src/features/customSets/sentenceProcessing.ts'
-import { createChunkLoader } from '../../../../../src/test/dictionaryChunks.ts'
+import { createChunkLoader, eCharacter, qiCharacter } from '../../../../../src/test/dictionaryChunks.ts'
 import type { ImportLesson } from '../../../../../supabase/functions/ai-fill/courseImport.ts'
 import { validateCourse } from '../../../../../src/features/content/course.ts'
 import { assembleLesson, grammarCatalog, lessonText, LESSON_TEXT_LIMIT } from './buildLesson.ts'
 
-const store = createDictionaryStore(hskDictionary, createChunkLoader())
+// Not in HSK 1-4, and the pinyin engine has no reading for it
+const enCharacter = { ...qiCharacter, id: '嗯', hanzi: '嗯', pinyin: ['ńg', 'ňg', 'ǹg'], meanings: { en: ['(interjection) yes'] }, traditional: undefined }
+const store = createDictionaryStore(hskDictionary, createChunkLoader([qiCharacter, eCharacter, enCharacter]))
 const annotate = (chinese: string) => annotateSentence(chinese, getDatasetReadings)
 
 const reply = (patch: Partial<ImportLesson> = {}): ImportLesson => ({
@@ -63,6 +65,28 @@ describe('assembleLesson', () => {
     expect(long?.pinyin).toBe(annotate('这个长。').find((t) => t.text.includes('长'))?.pinyin)
     expect(review.filter((r) => r.kind === 'uncertain_pinyin').map((r) => r.detail)).toEqual(expect.arrayContaining(['长']))
     expect(review.filter((r) => r.detail === '长')).toHaveLength(1)
+  })
+
+  it('splits a phrase missing from the dictionary into its words, without meanings or a review item', async () => {
+    const { lesson, review } = await build({
+      vocabulary: [
+        { zh: '你', vi: 'bạn' },
+        { zh: '很高兴认识你', vi: 'rất vui được biết bạn' },
+      ],
+    })
+    expect(lesson.words).toEqual(['word:你', 'word:很', 'word:高兴', 'word:认识'])
+    expect(lesson.meanings?.['word:高兴']).toBeUndefined()
+    expect(review).toEqual([])
+  })
+
+  it('fills pinyin the engine cannot guess from the dictionary, and a lone 儿 after a hanzi as r, each to check', async () => {
+    const { lesson, review } = await build({ sentences: [{ zh: '嗯，你喝点儿什么？', vi: 'Ừ, bạn uống gì?' }, { zh: '我要一点儿水。', vi: 'Tôi muốn ít nước.' }] })
+    for (const s of lesson.sentences) expect(s.words.filter((w) => /\p{Script=Han}/u.test(w.text) && w.pinyin === undefined)).toEqual([])
+    const words = lesson.sentences.flatMap((s) => s.words)
+    expect(words.find((w) => w.text === '嗯')?.pinyin).toBe('ńg')
+    for (const w of words.filter((w) => w.text.endsWith('儿'))) expect(w.pinyin?.split(' ').at(-1)).toBe('r')
+    expect(review.map((r) => r.kind)).not.toContain('missing_word')
+    expect(review.filter((r) => r.kind === 'uncertain_pinyin').map((r) => r.detail)).toEqual(expect.arrayContaining(['嗯']))
   })
 
   it('builds a lesson that passes course validation, titling the dialogue after the lesson', async () => {
