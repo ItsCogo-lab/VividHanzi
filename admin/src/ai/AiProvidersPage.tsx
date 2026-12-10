@@ -3,6 +3,7 @@ import { Button } from '../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import { isAllowedKeySecret } from '../../../supabase/functions/ai-fill/request.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
+import { Dialog } from '../components/Dialog.tsx'
 import { text } from '../text.ts'
 import { deleteAiProvider, listAiProviders, saveAiProvider, setActiveAiProvider, type AiProvider } from './aiApi.ts'
 
@@ -25,13 +26,20 @@ export function AiProvidersPage() {
   const [actionFailed, setActionFailed] = useState(false)
   const [form, setForm] = useState(EMPTY)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
 
   useEffect(() => {
     if (!client) return
     let cancelled = false
     listAiProviders(client).then(
-      (list) => !cancelled && (setProviders(list), setLoadFailed(false)),
-      () => !cancelled && setLoadFailed(true),
+      (list) => {
+        if (cancelled) return
+        setProviders(list)
+        setLoadFailed(false)
+      },
+      () => {
+        if (!cancelled) setLoadFailed(true)
+      },
     )
     return () => {
       cancelled = true
@@ -50,6 +58,7 @@ export function AiProvidersPage() {
       return false
     }
   }
+  const closeDialog = () => (setDialogOpen(false), setEditingId(null), setForm(EMPTY))
   const secretInvalid = form.key_secret !== '' && !isAllowedKeySecret(form.key_secret)
   const urlInvalid = form.base_url !== '' && !form.base_url.trim().startsWith('https://')
   const complete = Object.values(form).every((v) => v.trim() !== '') && !secretInvalid && !urlInvalid
@@ -68,118 +77,117 @@ export function AiProvidersPage() {
 
   return (
     <>
-      <PageHeader title={text.navAi} />
+      <PageHeader
+        title={text.ai.title}
+        actions={
+          <Button variant="primary" onClick={() => (setForm(EMPTY), setEditingId(null), setDialogOpen(true))}>
+            {text.ai.add}
+          </Button>
+        }
+      />
       {(loadFailed || actionFailed) && (
         <p role="alert" className="mb-4 text-danger">
           {loadFailed ? text.ai.loadError : text.ai.actionError}
         </p>
       )}
-      {providers && (
-        <table className="mb-6 w-full rounded-xl border border-line bg-surface text-left">
-          <thead>
-            <tr className="border-b border-line text-sm text-ink-muted">
-              {text.ai.columns.map((header) => (
-                <th key={header} scope="col" className="py-2 pr-4 font-medium">
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {providers.map((p) => (
-              <tr key={p.id}>
-                <td className="py-2 pr-4">{p.name}</td>
-                <td className="py-2 pr-4">{p.base_url}</td>
-                <td className="py-2 pr-4">{p.model}</td>
-                <td className="py-2 pr-4 font-mono text-sm">{p.key_secret}</td>
-                <td className="py-2 pr-4">
-                  {p.is_active ? (
-                    text.ai.active
-                  ) : (
-                    <Button variant="secondary" aria-label={`${text.ai.activateShort} ${p.name}`} onClick={() => void act(() => setActiveAiProvider(client, p.id))}>{text.ai.activate}</Button>
-                  )}
-                  <Button
-                    variant="secondary"
-                    className="ml-2"
-                    aria-label={`${text.ai.edit} ${p.name}`}
-                    onClick={() => {
-                      setEditingId(p.id)
-                      setForm({ name: p.name, base_url: p.base_url, model: p.model, key_secret: p.key_secret })
-                    }}
-                  >
-                    {text.ai.edit}
-                  </Button>
-                  <Button
-                    variant="danger-quiet"
-                    className="ml-2"
-                    aria-label={`${text.ai.delete} ${p.name}`}
-                    onClick={() =>
-                      void act(() => deleteAiProvider(client, p.id)).then((ok) => {
-                        if (ok && editingId === p.id) (setEditingId(null), setForm(EMPTY))
-                      })
-                    }
-                  >
-                    {text.ai.delete}
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <form
-        className="flex max-w-md flex-col gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!complete) return
-          void act(() => saveAiProvider(client, editingId ? { ...form, id: editingId } : form)).then((ok) => {
-            if (!ok) return
-            setForm(EMPTY)
-            setEditingId(null)
-          })
-        }}
-      >
-        {editingId && <p className="font-medium">{text.ai.editing}</p>}
-        {field('name', text.ai.name)}
-        {field('base_url', text.ai.baseUrl)}
-        {field('model', text.ai.model)}
-        {field('key_secret', text.ai.keySecret)}
-        {urlInvalid && (
-          <p role="alert" className="text-danger">
-            {text.ai.baseUrlInvalid}
-          </p>
-        )}
-        {secretInvalid && (
-          <p role="alert" className="text-danger">
-            {text.ai.keySecretInvalid}
-          </p>
-        )}
-        <div className="flex gap-3">
-          <Button type="submit" variant="primary" disabled={!complete}>
-            {text.ai.save}
-          </Button>
-          {editingId && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setEditingId(null)
-                setForm(EMPTY)
-              }}
+      {providers?.length === 0 && <p className="mb-6 text-ink-muted">{text.ai.empty}</p>}
+      {providers && providers.length > 0 && (
+        <ul role="list" aria-label={text.ai.title} className="mb-6 flex flex-col gap-3">
+          {providers.map((p) => (
+            <li
+              key={p.id}
+              className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-surface p-4 ${p.is_active ? 'border-accent' : 'border-line'}`}
             >
+              <div>
+                <p className="font-semibold">
+                  {p.name}
+                  {p.is_active && (
+                    <span className="ml-2 inline-block rounded-full bg-status-published px-2 py-0.5 text-sm font-medium text-status-published-ink">
+                      {text.ai.inUse}
+                    </span>
+                  )}
+                </p>
+                <p className="text-sm text-ink-muted">
+                  {p.model} · {p.base_url} · <span className="font-mono">{p.key_secret}</span>
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {!p.is_active && (
+                  <Button variant="secondary" aria-label={`${text.ai.activateShort} ${p.name}`} onClick={() => void act(() => setActiveAiProvider(client, p.id))}>
+                    {text.ai.useThis}
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  aria-label={`${text.ai.edit} ${p.name}`}
+                  onClick={() => {
+                    setEditingId(p.id)
+                    setForm({ name: p.name, base_url: p.base_url, model: p.model, key_secret: p.key_secret })
+                    setDialogOpen(true)
+                  }}
+                >
+                  {text.ai.edit}
+                </Button>
+                <Button
+                  variant="danger-quiet"
+                  aria-label={`${text.ai.delete} ${p.name}`}
+                  onClick={() =>
+                    void act(() => deleteAiProvider(client, p.id)).then((ok) => {
+                      if (ok && editingId === p.id) closeDialog()
+                    })
+                  }
+                >
+                  {text.ai.delete}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Dialog title={editingId ? text.ai.editTitle(form.name) : text.ai.addTitle} open={dialogOpen} onClose={closeDialog}>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!complete) return
+            void act(() => saveAiProvider(client, editingId ? { ...form, id: editingId } : form)).then((ok) => ok && closeDialog())
+          }}
+        >
+          {field('name', text.ai.name)}
+          {field('base_url', text.ai.baseUrl)}
+          {field('model', text.ai.model)}
+          {field('key_secret', text.ai.keySecret)}
+          {urlInvalid && (
+            <p role="alert" className="text-danger">
+              {text.ai.baseUrlInvalid}
+            </p>
+          )}
+          {secretInvalid && (
+            <p role="alert" className="text-danger">
+              {text.ai.keySecretInvalid}
+            </p>
+          )}
+          <div className="flex gap-3">
+            <Button type="submit" variant="primary" disabled={!complete}>
+              {text.ai.save}
+            </Button>
+            <Button variant="secondary" onClick={closeDialog}>
               {text.ai.cancel}
             </Button>
-          )}
-        </div>
-      </form>
-      <p className="mt-6 text-sm text-ink-muted">
-        {text.ai.secretsNote} <code>{text.ai.secretsCommand}</code>
-      </p>
-      <p className="mt-2 text-sm text-ink-muted">{text.ai.sampleUrls}</p>
-      <ul className="list-disc pl-5 font-mono text-sm text-ink-muted">
-        {SAMPLE_URLS.map((url) => (
-          <li key={url}>{url}</li>
-        ))}
-      </ul>
+          </div>
+        </form>
+      </Dialog>
+      <div className="rounded-xl border border-line bg-surface p-4">
+        <p className="text-sm text-ink-muted">
+          {text.ai.secretsNote} <code>{text.ai.secretsCommand}</code>
+        </p>
+        <p className="mt-2 text-sm text-ink-muted">{text.ai.sampleUrls}</p>
+        <ul className="list-disc pl-5 font-mono text-sm text-ink-muted">
+          {SAMPLE_URLS.map((url) => (
+            <li key={url}>{url}</li>
+          ))}
+        </ul>
+      </div>
     </>
   )
 }

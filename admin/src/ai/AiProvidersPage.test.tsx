@@ -1,5 +1,5 @@
 import { primaryButtons } from '../test/primaryButtons.ts'
-import { screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase } from '../test/fakeSupabase.ts'
@@ -32,22 +32,75 @@ describe('AiProvidersPage', () => {
   it('lists providers and activates one through the rpc', async () => {
     const user = userEvent.setup()
     const { fake } = setup()
-    expect(await screen.findByText('gpt-4o-mini')).toBeInTheDocument()
+    expect(await screen.findByText(/gpt-4o-mini/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Dùng OpenAI' }))
     await waitFor(() => expect(fake.calls).toContainEqual({ type: 'rpc', name: 'set_active_ai_provider', args: { p_id: 'p1' } }))
   })
 
-  it('keeps the form save as the only red button; delete is quiet', async () => {
+  it('has one primary button behind the dialog', async () => {
+    const user = userEvent.setup()
     setup()
-    await screen.findByText('gpt-4o-mini')
-    expect(primaryButtons().length).toBeLessThanOrEqual(1)
+    await screen.findByText(/gpt-4o-mini/)
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['+ Thêm nhà cung cấp'])
+    await user.click(screen.getByRole('button', { name: '+ Thêm nhà cung cấp' }))
+    const dialog = screen.getByRole('dialog', { name: 'Thêm nhà cung cấp' })
+    expect(primaryButtons(dialog).map((b) => b.textContent)).toEqual(['Lưu'])
+    await user.click(within(dialog).getByRole('button', { name: 'Huỷ' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Xoá OpenAI' })).toHaveAttribute('data-variant', 'danger-quiet')
+  })
+
+  it('marks the provider in use', async () => {
+    setup()
+    await screen.findByText(/gpt-4o-mini/)
+    expect(screen.getByRole('list', { name: 'Nhà cung cấp AI' })).toBeInTheDocument()
+    expect(screen.queryByText('Đang dùng')).not.toBeInTheDocument()
+    cleanup()
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [{ ...provider, is_active: true }] } })
+    renderAdmin('/ai', fake)
+    const card = within(await screen.findByRole('list', { name: 'Nhà cung cấp AI' })).getByRole('listitem')
+    expect(within(card).getByText('Đang dùng')).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Dùng OpenAI' })).not.toBeInTheDocument()
+  })
+
+  it('shows a short explanation when there is no provider', async () => {
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [] } })
+    renderAdmin('/ai', fake)
+    expect(await screen.findByText(/Chưa có nhà cung cấp AI nào/)).toBeInTheDocument()
+  })
+
+  it('closes the dialog after saving and on Escape without saving', async () => {
+    const user = userEvent.setup()
+    const updates: unknown[] = []
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider] } })
+    const from = fake.from.bind(fake) as unknown as (t: string) => object
+    fake.from = ((table: string) =>
+      Object.assign(from(table), {
+        update: (v: unknown) => ({ eq: async () => (updates.push(v), { error: null }) }),
+      })) as unknown as typeof fake.from
+    renderAdmin('/ai', fake)
+    await user.click(await screen.findByRole('button', { name: 'Sửa OpenAI' }))
+    expect(screen.getByRole('dialog', { name: 'Sửa OpenAI' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(updates).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Sửa OpenAI' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(updates).toHaveLength(1)
+  })
+
+  it('keeps delete quiet', async () => {
+    setup()
+    await screen.findByText(/gpt-4o-mini/)
     expect(screen.getByRole('button', { name: 'Xoá OpenAI' })).toHaveAttribute('data-variant', 'danger-quiet')
   })
 
   it('adds a provider with exactly the typed fields', async () => {
     const user = userEvent.setup()
     const { inserted } = setup()
-    await screen.findByText('gpt-4o-mini')
+    await screen.findByText(/gpt-4o-mini/)
+    await user.click(screen.getByRole('button', { name: '+ Thêm nhà cung cấp' }))
     await user.type(screen.getByLabelText('Tên'), 'DeepSeek')
     await user.type(screen.getByLabelText('Địa chỉ API'), 'https://api.deepseek.com/v1')
     await user.type(screen.getByLabelText('Model'), 'deepseek-chat')
@@ -72,7 +125,7 @@ describe('AiProvidersPage', () => {
     renderAdmin('/ai', fake)
     await user.click(await screen.findByRole('button', { name: 'Sửa OpenAI' }))
     expect(screen.getByRole('button', { name: 'Huỷ' })).toBeInTheDocument()
-    expect(primaryButtons()).toHaveLength(1)
+    expect(primaryButtons(screen.getByRole('dialog'))).toHaveLength(1)
     const model = screen.getByLabelText('Model')
     await user.clear(model)
     await user.type(model, 'gpt-5')
@@ -87,7 +140,8 @@ describe('AiProvidersPage', () => {
   it('blocks a bad secret name on the client', async () => {
     const user = userEvent.setup()
     const { inserted } = setup()
-    await screen.findByText('gpt-4o-mini')
+    await screen.findByText(/gpt-4o-mini/)
+    await user.click(screen.getByRole('button', { name: '+ Thêm nhà cung cấp' }))
     await user.type(screen.getByLabelText('Tên'), 'X')
     await user.type(screen.getByLabelText('Địa chỉ API'), 'https://x.test/v1')
     await user.type(screen.getByLabelText('Model'), 'm')
@@ -113,7 +167,8 @@ describe('AiProvidersPage', () => {
   it('rejects a non-https base url with a message', async () => {
     const user = userEvent.setup()
     setup()
-    await screen.findByText('gpt-4o-mini')
+    await screen.findByText(/gpt-4o-mini/)
+    await user.click(screen.getByRole('button', { name: '+ Thêm nhà cung cấp' }))
     await user.type(screen.getByLabelText('Tên'), 'X')
     await user.type(screen.getByLabelText('Địa chỉ API'), 'http://x.test/v1')
     await user.type(screen.getByLabelText('Model'), 'm')
