@@ -76,11 +76,13 @@ describe('PracticePage: choosing exercise types before a session', () => {
     saveSettings({ ...DEFAULT_SETTINGS, exerciseTypes: ['flashcard', 'tone-choice'] }, storage)
     renderWithProviders(<PracticePage />, { storage })
 
-    expect(screen.getByRole('group', { name: 'Which exercises do you want?' })).toBeInTheDocument()
+    const choice = screen.getByText('Choose exercise types').closest('details')!
+    expect(choice).not.toHaveAttribute('open')
+    expect(within(choice).getByRole('group', { name: 'Which exercises do you want?' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /^Flashcards/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /^Meaning/ })).not.toBeChecked()
     expect(screen.queryByText(/^Card 1/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Start' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Start review' })).toHaveFocus()
   })
 
   it('the session uses the types picked, and they are saved for next time', async () => {
@@ -88,6 +90,7 @@ describe('PracticePage: choosing exercise types before a session', () => {
     const storage = memoryStorage()
     renderWithProviders(<PracticePage />, { storage })
 
+    await user.click(screen.getByText('Choose exercise types'))
     for (const checkbox of screen.getAllByRole('checkbox')) {
       if (!checkbox.matches(':checked') || within(checkbox.closest('label')!).queryByText('Tones')) continue
       await user.click(checkbox)
@@ -130,6 +133,8 @@ describe('PracticePage: choosing exercise types before a session', () => {
 
     expect(screen.getByText(/^Nothing to write here yet/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Choose other exercises' }))
+    expect(screen.getByText('Choose exercise types').closest('details')).toHaveAttribute('open')
+    expect(screen.getByRole('button', { name: 'Start review' })).not.toHaveFocus()
     await user.click(screen.getByRole('checkbox', { name: /^Meaning/ }))
     await startSession(user)
     expect(screen.getByRole('heading', { name: 'What does it mean?' })).toBeInTheDocument()
@@ -137,7 +142,7 @@ describe('PracticePage: choosing exercise types before a session', () => {
 
   it('an empty session says so without asking', () => {
     renderWithProviders(<PracticePage />, { path: '/study/practice?focus=difficult' })
-    expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start review' })).not.toBeInTheDocument()
   })
 })
 

@@ -1,11 +1,14 @@
 import { Link } from 'react-router'
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx'
-import { Card } from '../../components/ui/Card.tsx'
-import { PageHeader } from '../../components/ui/PageHeader.tsx'
+import { ProgressBar } from '../../components/ui/ProgressBar.tsx'
 import { pickLocalized } from '../../features/content/localized.ts'
+import { courseProgress, groupParts } from '../../features/courses/coursePath.ts'
 import { useCourseProgress } from '../../features/courses/courseProgressContext.ts'
 import { continueLesson, courseLessons, lessonStatus } from '../../features/courses/path.ts'
 import { canTestOut } from '../../features/lessons/steps.ts'
+import { useProgress } from '../../features/progress/progressContext.ts'
+import { StreakChip } from '../../features/courses/components/StreakChip.tsx'
+import { getCurrentStreak } from '../../features/progress/streak.ts'
 import { useSettings } from '../../features/settings/settingsContext.ts'
 import { t } from '../../i18n/index.ts'
 import { CourseGate } from './CourseGate.tsx'
@@ -14,64 +17,140 @@ export function CoursePage() {
   return <CourseGate loadingKey="courses.loading">{(slug, course) => <CourseView slug={slug} course={course} />}</CourseGate>
 }
 
+const icon = { 'aria-hidden': true, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 3, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+const CheckIcon = () => (
+  <svg {...icon} className="size-7">
+    <path d="m5 12 5 5 9-10" />
+  </svg>
+)
+const LockIcon = () => (
+  <svg {...icon} strokeWidth={2.5} className="size-6">
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+)
+
 function CourseView({ slug, course }: { slug: string; course: Parameters<typeof courseLessons>[0] }) {
   const { progress } = useCourseProgress()
+  const { progress: studyProgress } = useProgress()
   const { settings } = useSettings()
   const language = settings.meaningLanguage
   const state = progress[slug]
   const next = continueLesson(course, state)
   const base = `/courses/${slug}`
+  const { done, total } = courseProgress(course, state)
+  const description = pickLocalized(course.description, language)
+  const streak = getCurrentStreak(studyProgress.activity, new Date())
+  const noProgress = courseLessons(course).every((l) => state?.lessons[l.id] === undefined)
   return (
     <>
-      <PageHeader
-        title={pickLocalized(course.title, language)}
-        description={[course.level !== null && t('courses.level', { level: course.level }), pickLocalized(course.description, language)]
-          .filter(Boolean)
-          .join(' · ')}
-      />
-      <div className="flex flex-col gap-4 sm:gap-6">
-        <div className="flex flex-wrap items-center gap-3">
-          {next ? <ButtonLink to={`${base}/lessons/${next.id}`}>{t('courses.continue')}</ButtonLink> : <p>{t('courses.finished')}</p>}
-          {courseLessons(course).every((l) => state?.lessons[l.id] === undefined) && (
-            <ButtonLink variant="secondary" to={`${base}/placement`}>
-              {t('courses.placement')}
-            </ButtonLink>
+      <header className="mb-4 rounded-2xl border border-line bg-surface p-4 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <title>{`${pickLocalized(course.title, language)} · ${t('app.name')}`}</title>
+            <h1 className="text-2xl font-semibold">{pickLocalized(course.title, language)}</h1>
+            <p className="text-sm text-ink-muted">
+              {course.level === null
+                ? t('courses.summaryNoLevel', { lessons: total, chapters: course.chapters.length })
+                : t('courses.summary', { level: course.level, lessons: total, chapters: course.chapters.length })}
+            </p>
+            {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+          </div>
+          {streak > 0 && (
+            <StreakChip days={streak} />
           )}
         </div>
-        {course.chapters.map((chapter) => (
-          <Card key={chapter.id}>
-            <h2 className="mb-3 text-lg font-semibold">{pickLocalized(chapter.title, language)}</h2>
-            <ul className="flex flex-col">
-              {chapter.lessons.map((lesson) => {
-                const status = lessonStatus(course, state, lesson.id)
-                const title = pickLocalized(lesson.title, language)
-                return (
-                  <li key={lesson.id} className="flex flex-wrap items-center justify-between gap-x-3 py-2">
-                    {status === 'locked' ? (
-                      <span aria-disabled="true" className="text-ink-muted">
-                        {title} <span aria-hidden="true">🔒</span> <span className="text-sm">{t('courses.locked')}</span>
-                      </span>
-                    ) : (
-                      <Link to={`${base}/lessons/${lesson.id}`} className="hover:underline">
-                        {title}
-                        {status === 'done' && (
-                          <span className="ml-2 text-sm text-accent-strong">
-                            <span aria-hidden="true">✓</span> {t('courses.done')}
-                          </span>
-                        )}
-                      </Link>
-                    )}
-                    {status !== 'done' && canTestOut(lesson) && (
-                      <Link to={`${base}/lessons/${lesson.id}/test`} className="inline-flex min-h-11 items-center text-sm text-ink-muted hover:underline">
-                        {t('courses.testOut')}
-                      </Link>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </Card>
-        ))}
+        <div className="mt-4 flex items-center gap-3">
+          <div className="flex-1">
+            <ProgressBar value={done} max={total} label={t('courses.progressLabel')} />
+          </div>
+          <span className="text-sm text-ink-muted">{t('courses.lessonsDone', { done, total })}</span>
+        </div>
+        {!next && <p className="mt-3">{t('courses.finished')}</p>}
+        {noProgress && (
+          <ButtonLink variant="secondary" to={`${base}/placement`} className="mt-3">
+            {t('courses.placement')}
+          </ButtonLink>
+        )}
+      </header>
+      <div className="flex flex-col gap-4">
+        {course.chapters.map((chapter) => {
+          const groups = groupParts(chapter)
+          const isCurrentChapter = groups.some((g) => g.parts.some((p) => p.id === next?.id))
+          return (
+            <section key={chapter.id} aria-labelledby={`chapter-${chapter.id}`} className="rounded-2xl border border-line bg-surface p-4 sm:p-6">
+              <h2
+                id={`chapter-${chapter.id}`}
+                className={`-mx-2 mb-4 rounded-xl px-3 py-2 text-lg font-semibold ${isCurrentChapter ? 'bg-accent text-on-accent' : 'bg-paper'}`}
+              >
+                {pickLocalized(chapter.title, language)}
+              </h2>
+              <ol className="flex flex-col items-center gap-6">
+                {groups.map((group) => {
+                  const title = pickLocalized(group.title, language)
+                  const isCurrent = group.parts.some((p) => p.id === next?.id)
+                  const status = group.parts.every((p) => lessonStatus(course, state, p.id) === 'done')
+                    ? 'done'
+                    : lessonStatus(course, state, group.parts[0]!.id) === 'locked' && !isCurrent
+                      ? 'locked'
+                      : 'open'
+                  const first = group.parts[0]!
+                  const nodeClass = `flex items-center justify-center rounded-full ${
+                    status === 'done'
+                      ? 'size-16 bg-success text-on-accent'
+                      : isCurrent
+                        ? 'size-[72px] bg-accent text-on-accent ring-4 ring-accent-soft'
+                        : status === 'locked'
+                          ? 'size-16 bg-line text-ink-muted'
+                          : 'size-16 border-2 border-accent bg-surface text-accent-strong'
+                  }`
+                  const label = isCurrent ? [...first.title.vi].find((ch) => /\p{Script=Han}/u.test(ch)) : undefined
+                  const partIndex = isCurrent ? group.parts.findIndex((p) => p.id === next?.id) : -1
+                  const inner =
+                    status === 'done' ? <CheckIcon /> : status === 'locked' ? <LockIcon /> : <span className="text-2xl font-bold">{label ?? groups.indexOf(group) + 1}</span>
+                  return (
+                    <li key={group.id} className="flex w-full max-w-sm flex-col items-center gap-2">
+                      {isCurrent && next && (
+                        <div className="w-full rounded-2xl border border-line bg-surface p-4 shadow-md">
+                          <p className="font-semibold">{title}</p>
+                          <div className="my-2 flex gap-1" aria-hidden="true">
+                            {group.parts.map((p, k) => (
+                              <span key={p.id} className={`h-1.5 flex-1 rounded-full ${k < partIndex ? 'bg-success' : k === partIndex ? 'bg-accent' : 'bg-line'}`} />
+                            ))}
+                          </div>
+                          <p className="mb-3 text-sm text-ink-muted">
+                            {t('courses.part', { k: partIndex + 1, n: group.parts.length, words: next.words.length })}
+                          </p>
+                          <ButtonLink to={`${base}/lessons/${next.id}`} className="w-full">
+                            {t('courses.continue')}
+                          </ButtonLink>
+                          {canTestOut(next) && (
+                            <Link to={`${base}/lessons/${next.id}/test`} className="mt-1 flex min-h-11 items-center justify-center text-sm text-ink-muted hover:underline">
+                              {t('courses.testOut')}
+                            </Link>
+                          )}
+                        </div>
+                      )}
+                      {status === 'locked' ? (
+                        <div aria-disabled="true" className="flex flex-col items-center gap-2 text-center text-ink-muted">
+                          <span className={nodeClass}>{inner}</span>
+                          <span className="font-medium">{title}</span>
+                          <span className="sr-only">{t('courses.locked')}</span>
+                        </div>
+                      ) : (
+                        <Link to={`${base}/lessons/${isCurrent && next ? next.id : first.id}`} className="flex min-h-11 flex-col items-center gap-2 text-center">
+                          <span className={nodeClass}>{inner}</span>
+                          <span className="font-medium">{title}</span>
+                          {status === 'done' && <span className="sr-only">{t('courses.done')}</span>}
+                        </Link>
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+            </section>
+          )
+        })}
       </div>
     </>
   )

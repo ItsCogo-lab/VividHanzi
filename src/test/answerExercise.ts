@@ -5,7 +5,7 @@ import { getMeaningLabel, getPinyinLabel } from '../features/practice/choiceExer
 
 /** Starts a Study session with the exercise types already chosen (see SessionStart). */
 export async function startSession(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Start' }))
+  await user.click(await screen.findByRole('button', { name: 'Start review' }))
 }
 
 /** Answers the current exercise, whatever its type (the type is random). */

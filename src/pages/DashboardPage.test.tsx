@@ -1,5 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { emptyReading } from '../features/content/reading.ts'
+import { saveCourseProgress } from '../features/courses/progress.ts'
+import { createFakeFetch, jsonResponse } from '../test/fakeFetch.ts'
 import { hskWordItems } from '../features/dictionary/hskDictionary.ts'
 import { createEmptyProgress, recordAnswer } from '../features/progress/progress.ts'
 import { saveProgress } from '../features/progress/storage.ts'
@@ -76,5 +79,23 @@ describe('DashboardPage', () => {
     const link = await within(card).findByRole('link')
     expect(link.getAttribute('href')).toMatch(/^\/(vocabulary|characters)\//)
     expect(within(card).getByText(/^HSK [345]$/)).toBeInTheDocument()
+  })
+
+  it('with a course in progress leads with Continue and hides the onboarding', async () => {
+    const storage = memoryStorage()
+    saveCourseProgress({ hsk1: { lessons: { l1: { status: 'done', score: 1, at: '2026-01-01T00:00:00.000Z' } } } }, storage)
+    const lesson = (id: string) => ({ id, title: { vi: `Bài ${id}` }, words: [], grammar: [], sentences: [], dialogue: emptyReading(), questions: [] })
+    const fetchFn = createFakeFetch([
+      [/select=content_id,kind/, jsonResponse([{ content_id: 'b', kind: 'course', slug: 'hsk1', version: 1 }])],
+      [
+        /select=content_id,data/,
+        jsonResponse([{ content_id: 'b', data: { title: { vi: 'Khoá 1' }, description: { vi: 'M' }, level: 1, chapters: [{ id: 'c', title: { vi: 'C' }, lessons: [lesson('l1'), lesson('l2')] }] } }]),
+      ],
+    ]).fetch
+    renderWithProviders(<DashboardPage />, { storage, contentConfig: { url: 'https://x.supabase.co', publishableKey: 'k' }, fetchFn })
+
+    expect(await screen.findByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/courses/hsk1/lessons/l2')
+    expect(screen.queryByRole('button', { name: "I'm a beginner" })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Placement test' })).not.toBeInTheDocument()
   })
 })

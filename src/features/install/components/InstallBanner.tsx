@@ -2,21 +2,33 @@ import { useId } from 'react'
 import { useLocation } from 'react-router'
 import { Button } from '../../../components/ui/Button.tsx'
 import { t } from '../../../i18n/index.ts'
+import { useCourseProgress } from '../../courses/courseProgressContext.ts'
+import { useProgress } from '../../progress/progressContext.ts'
 import { useInstallPrompt } from '../useInstallPrompt.ts'
 import { IosInstallSteps } from './IosInstallSteps.tsx'
 
 /**
  * Prompt to add the app to the home screen. It appears above the navigation
  * bar, blocks nothing and, once dismissed, doesn't come back (Settings still
- * offers installation). It doesn't appear during a session, so it won't cover
- * the buttons, nor in Settings, which already has its own install section.
+ * offers installation). It waits until the learner has finished something
+ * (an answer or a course lesson), and doesn't appear during a session or a
+ * lesson, so it won't cover the buttons, nor in Settings, which already has
+ * its own install section.
  */
 export function InstallBanner() {
   const titleId = useId()
   const { pathname } = useLocation()
   const { mode, dismissed, install, dismiss } = useInstallPrompt()
+  const { progress } = useProgress()
+  const { progress: courses } = useCourseProgress()
 
-  const hidden = pathname.startsWith('/study/practice') || pathname === '/settings'
+  const finishedSomething =
+    Object.keys(progress.items).length > 0 || Object.values(courses).some((c) => Object.keys(c.lessons).length > 0)
+  const hidden =
+    !finishedSomething ||
+    pathname.startsWith('/study/practice') ||
+    /^\/courses\/[^/]+\/lessons\//.test(pathname) ||
+    pathname === '/settings'
   if (!mode || dismissed || hidden) return null
 
   return (

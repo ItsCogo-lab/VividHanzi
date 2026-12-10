@@ -1,5 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router'
-import { ButtonLink } from '../components/ui/ButtonLink.tsx'
+import { Button } from '../components/ui/Button.tsx'
 import { Card } from '../components/ui/Card.tsx'
 import { PageHeader } from '../components/ui/PageHeader.tsx'
 import { CustomNotesView } from '../features/customSets/components/CustomNotesView.tsx'
@@ -14,6 +14,7 @@ import { useProgress } from '../features/progress/progressContext.ts'
 import { useStudySets } from '../features/studySets/useStudySets.ts'
 import { getSetPath } from '../features/studySets/setPaths.ts'
 import { getSetsWithItem } from '../features/studySets/studySets.ts'
+import { canSpeak, speak } from '../features/speech/speech.ts'
 import { t } from '../i18n/index.ts'
 import { getEntryPath } from '../features/dictionary/entryPaths.ts'
 import { describeEntry } from '../features/dictionary/entryDescription.ts'
@@ -35,7 +36,7 @@ export function EntryDetailPage({ kind }: { kind: StudyItem['kind'] }) {
 
 function Entry({ itemId }: { itemId: StudyItemId }) {
   const dictionary = useDictionary()
-  const { progress, setItemExcluded } = useProgress()
+  const { progress, setItemExcluded, introduceItem } = useProgress()
   // Opened from a custom set (?set=custom-...): also shows the user's notes in that set
   const [searchParams] = useSearchParams()
   const customSet = useCustomSet(searchParams.get('set') ?? undefined)
@@ -46,21 +47,37 @@ function Entry({ itemId }: { itemId: StudyItemId }) {
   const isCharacter = item.kind === 'character'
   return (
     <>
+      <Link
+        to={customSet ? `/study/sets/${encodeURIComponent(customSet.id)}` : '/dictionary'}
+        className="mb-2 inline-flex min-h-11 items-center text-sm text-ink-muted hover:text-accent"
+      >
+        <span aria-hidden="true">← </span>
+        {customSet ? t('session.backToSet', { name: customSet.name }) : t('dictionary.backToDictionary')}
+      </Link>
       <PageHeader
         title={item.entry.hanzi}
         titleLang="zh-Hans"
         documentTitle={describeEntry(item).title}
         description={t(isCharacter ? 'practice.kind.character' : 'practice.kind.word')}
         actions={
-          customSet ? (
-            <ButtonLink to={`/study/sets/${encodeURIComponent(customSet.id)}`} variant="secondary">
-              {t('session.backToSet', { name: customSet.name })}
-            </ButtonLink>
-          ) : (
-            <ButtonLink to="/dictionary" variant="secondary">
-              {t('dictionary.backToDictionary')}
-            </ButtonLink>
-          )
+          <div className="flex flex-wrap items-center gap-2">
+            {canSpeak() && (
+              <Button onClick={() => speak(item.entry.hanzi)}>
+                <span aria-hidden="true">🔊</span>
+                {t('dictionary.listen')}
+              </Button>
+            )}
+            {progress.items[itemId] ? (
+              <span className="px-2 text-ink-muted">{t('dictionary.inReview')}</span>
+            ) : (
+              <Button variant="secondary" onClick={() => {
+                  introduceItem(itemId)
+                  if (isExcluded(progress, itemId)) setItemExcluded(itemId, false)
+                }}>
+                {t('dictionary.addToReview')}
+              </Button>
+            )}
+          </div>
         }
       />
       <div className="flex max-w-3xl flex-col gap-4 sm:gap-6">

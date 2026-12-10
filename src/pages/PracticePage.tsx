@@ -159,12 +159,16 @@ function Practice() {
   // It uses the progress at that moment; answers do not change the ongoing session.
   const [session, setSession] = useState(createSession)
   const [started, setStarted] = useState(false)
+  const [chooseOpen, setChooseOpen] = useState(false)
 
   return (
     <>
       <PageHeader title={t('practice.title')} description={t('practice.description')} />
       {started && session.exercises.length === 0 ? (
-        <NothingToWrite onChooseTypes={() => setStarted(false)} />
+        <NothingToWrite onChooseTypes={() => {
+          setChooseOpen(true)
+          setStarted(false)
+        }} />
       ) : started ? (
         // key: a new session mounts a new PracticeSession, with its state from scratch
         <MeaningResolverContext value={session.meanings}>
@@ -179,6 +183,7 @@ function Practice() {
       ) : (
         // The session is rebuilt with the exercise types just chosen
         <SessionStart
+          chooseOpen={chooseOpen}
           onStart={() => {
             setSession(createSession())
             setStarted(true)
@@ -294,6 +299,7 @@ function DifficultSession({ itemIds }: { itemIds: readonly StudyItemId[] }) {
   }
   const [session, setSession] = useState(() => createSession(progress))
   const [started, setStarted] = useState(false)
+  const [chooseOpen, setChooseOpen] = useState(false)
 
   if (session.poolSize === 0) {
     return (
@@ -311,9 +317,12 @@ function DifficultSession({ itemIds }: { itemIds: readonly StudyItemId[] }) {
       setSession(createSession(progress))
       setStarted(true)
     }
-    return <SessionStart onStart={start} />
+    return <SessionStart onStart={start} chooseOpen={chooseOpen} />
   }
-  if (session.exercises.length === 0) return <NothingToWrite onChooseTypes={() => setStarted(false)} />
+  if (session.exercises.length === 0) return <NothingToWrite onChooseTypes={() => {
+          setChooseOpen(true)
+          setStarted(false)
+        }} />
 
   return (
     <MeaningResolverContext value={session.meanings}>
@@ -421,6 +430,7 @@ function StudyPractice({ set, reviewAll }: { set: StudySet; reviewAll: boolean }
   }
   const [session, setSession] = useState(() => createSession(progress))
   const [started, setStarted] = useState(false)
+  const [chooseOpen, setChooseOpen] = useState(false)
 
   if (session.poolSize === 0) {
     return session.learnedCount === 0 ? (
@@ -438,9 +448,12 @@ function StudyPractice({ set, reviewAll }: { set: StudySet; reviewAll: boolean }
       setSession(createSession(progress))
       setStarted(true)
     }
-    return <SessionStart onStart={start} />
+    return <SessionStart onStart={start} chooseOpen={chooseOpen} />
   }
-  if (session.exercises.length === 0) return <NothingToWrite onChooseTypes={() => setStarted(false)} />
+  if (session.exercises.length === 0) return <NothingToWrite onChooseTypes={() => {
+          setChooseOpen(true)
+          setStarted(false)
+        }} />
 
   return (
     <>

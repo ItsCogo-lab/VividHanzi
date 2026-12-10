@@ -31,6 +31,8 @@
   /* Answer states */
   --color-success: #2f7d4f;
   --color-danger: #b3261e;
+  --color-success-soft: #e3f1e8;
+  --color-danger-soft: #fbe5e3;
 
   /*
    * Tone colors (red, orange, green, blue, gray). All have a contrast of
@@ -83,6 +85,8 @@ html[data-theme='dark'] {
 
   --color-success: #5cc48a;
   --color-danger: #f47c72;
+  --color-success-soft: #14301f;
+  --color-danger-soft: #3a1c19;
 
   --color-tone-1: #f27272;
   --color-tone-2: #f0a347;
