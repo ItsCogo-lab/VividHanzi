@@ -70,11 +70,12 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps, ma
       const exercise = buildPictureChoice(item, words, random) ?? buildPictureChoice(item, pool, random)
       return exercise && { kind: 'lesson', exercise }
     }
-    // Alternate meaning and listening; the other one is the fallback. Every third word shows pictures first.
+    // A word with a picture is drilled with pictures (few words have one, and they stick best);
+    // it is kept ahead of the other drills. Else meaning and listening alternate, each the other's fallback.
+    const pictured = picture()
     const pair = canSpeak && index % 2 === 1 ? [listen, practice] : [practice, listen]
-    const drills = index % 3 === 0 ? [picture, ...pair] : pair
-    const step = drills.reduce<LessonStep | null>((found, build) => found ?? build(), null)
-    if (step) add(step, RANK.drill)
+    const step = pictured ?? pair.reduce<LessonStep | null>((found, build) => found ?? build(), null)
+    if (step) add(step, pictured ? RANK.order : RANK.drill)
     const matchFrom = poolFor((p) => matchMeaningDefinition.canBuild(item, p))
     if ((index + 1) % MATCH_EVERY === 0 && matchMeaningDefinition.canBuild(item, matchFrom)) {
       add({ kind: 'practice', exercise: matchMeaningDefinition.build(item, matchFrom, random, meanings) }, RANK.drill)

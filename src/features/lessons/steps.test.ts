@@ -194,10 +194,10 @@ describe('picture-choice steps', () => {
   const lone = { ...full, grammar: [], sentences: [], dialogue: null, questions: [] }
   const pictures = (steps: LessonStep[]) =>
     steps.flatMap((s) => (s.kind === 'lesson' && s.exercise.type === 'picture-choice' ? [s.exercise.item.entry.hanzi] : []))
-  it('is built only for pictured words', () => {
+  it('is built for every pictured word, and only for those', () => {
     const words = ['f', 'a', 'h', 'b', 'i', 'c'].map((id) => `word:${id}` as StudyItemId) // 书 他 茶 爱 狗 吃
     const shown = pictures(run({ ...lone, words }, false))
-    expect(shown).toEqual(['书'])
+    expect(shown).toEqual(['书', '茶', '狗'])
   })
   it('is not built when fewer than 4 words have pictures', () => {
     expect(pictures(run({ ...lone, words: ids(5) }))).toEqual([])
