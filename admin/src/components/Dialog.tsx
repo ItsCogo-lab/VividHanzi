@@ -5,6 +5,7 @@ const FOCUSABLE = 'input, select, textarea, button, a[href], [tabindex]:not([tab
 export function Dialog({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const downOnBackdrop = useRef(false)
 
   useEffect(() => {
     if (!open) return
@@ -31,7 +32,8 @@ export function Dialog({ title, open, onClose, children }: { title: string; open
     <div
       data-testid="dialog-backdrop"
       className="fixed inset-0 z-50 flex items-center justify-center bg-backdrop p-4"
-      onClick={(event) => event.target === event.currentTarget && onClose()}
+      onMouseDown={(event) => (downOnBackdrop.current = event.target === event.currentTarget)}
+      onClick={(event) => event.target === event.currentTarget && downOnBackdrop.current && onClose()}
     >
       <div
         ref={frame}

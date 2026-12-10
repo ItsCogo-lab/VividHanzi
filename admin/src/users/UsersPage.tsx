@@ -112,7 +112,7 @@ export function UsersPage() {
       />
       <div role="group" aria-label={text.users.filterLabel} className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
-          <Button key={f} variant="secondary" className={filter === f ? 'border-accent bg-accent-soft' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+          <Button key={f} variant="secondary" className={filter === f ? 'border-accent! bg-accent-soft!' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {text.users.filters[f]}
           </Button>
         ))}
@@ -135,7 +135,7 @@ export function UsersPage() {
           <p role="alert" className="text-danger">
             {text.users.loadError}
           </p>
-          <Button onClick={() => setReload((n) => n + 1)}>{text.retry}</Button>
+          <Button variant="secondary" onClick={() => setReload((n) => n + 1)}>{text.retry}</Button>
         </div>
       )}
       {shown && (

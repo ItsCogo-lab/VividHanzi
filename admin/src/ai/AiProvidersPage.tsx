@@ -58,7 +58,7 @@ export function AiProvidersPage() {
       return false
     }
   }
-  const closeDialog = () => (setDialogOpen(false), setEditingId(null), setForm(EMPTY))
+  const closeDialog = () => (setActionFailed(false), setDialogOpen(false), setEditingId(null), setForm(EMPTY))
   const secretInvalid = form.key_secret !== '' && !isAllowedKeySecret(form.key_secret)
   const urlInvalid = form.base_url !== '' && !form.base_url.trim().startsWith('https://')
   const complete = Object.values(form).every((v) => v.trim() !== '') && !secretInvalid && !urlInvalid
@@ -80,7 +80,7 @@ export function AiProvidersPage() {
       <PageHeader
         title={text.ai.title}
         actions={
-          <Button variant="primary" onClick={() => (setForm(EMPTY), setEditingId(null), setDialogOpen(true))}>
+          <Button variant="primary" onClick={() => (setActionFailed(false), setForm(EMPTY), setEditingId(null), setDialogOpen(true))}>
             {text.ai.add}
           </Button>
         }
@@ -121,6 +121,7 @@ export function AiProvidersPage() {
                   variant="secondary"
                   aria-label={`${text.ai.edit} ${p.name}`}
                   onClick={() => {
+                    setActionFailed(false)
                     setEditingId(p.id)
                     setForm({ name: p.name, base_url: p.base_url, model: p.model, key_secret: p.key_secret })
                     setDialogOpen(true)
@@ -144,7 +145,7 @@ export function AiProvidersPage() {
           ))}
         </ul>
       )}
-      <Dialog title={editingId ? text.ai.editTitle(form.name) : text.ai.addTitle} open={dialogOpen} onClose={closeDialog}>
+      <Dialog title={editingId ? text.ai.editTitle(providers?.find((p) => p.id === editingId)?.name ?? form.name) : text.ai.addTitle} open={dialogOpen} onClose={closeDialog}>
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
@@ -186,6 +187,7 @@ export function AiProvidersPage() {
         <p className="text-sm text-ink-muted">
           {text.ai.secretsNote} <code>{text.ai.secretsCommand}</code>
         </p>
+        <p className="mt-2 text-sm text-ink-muted">{text.ai.dailyLimit}</p>
         <p className="mt-2 text-sm text-ink-muted">{text.ai.sampleUrls}</p>
         <ul className="list-disc pl-5 font-mono text-sm text-ink-muted">
           {SAMPLE_URLS.map((url) => (

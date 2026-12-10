@@ -205,6 +205,7 @@ describe('TopicSetEditorPage', () => {
     const user = userEvent.setup()
     setup('/content/c1')
     await addWord(user, '爸爸')
+    expect(within(itemList()).getByRole('button', { name: 'Bỏ 爸爸' })).toHaveAttribute('data-variant', 'danger-quiet')
     await user.click(within(itemList()).getByRole('button', { name: 'Bỏ 爸爸' }))
     expect(screen.queryByRole('list', { name: 'Danh sách từ' })).not.toBeInTheDocument()
   })

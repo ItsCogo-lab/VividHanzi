@@ -52,6 +52,19 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('does not close when a drag starts inside and ends on the backdrop', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(
+      <Dialog title="Hộp" open onClose={onClose}>
+        <input aria-label="Ô" />
+      </Dialog>,
+    )
+    await user.pointer({ keys: '[MouseLeft>]', target: screen.getByLabelText('Ô') })
+    await user.pointer({ keys: '[/MouseLeft]', target: screen.getByTestId('dialog-backdrop') })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('keeps Escape and Tab inside after a click on non-focusable content', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()

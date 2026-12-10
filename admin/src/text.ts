@@ -362,6 +362,7 @@ export const text = {
     actionError: 'Không thực hiện được. Vui lòng thử lại.',
     secretsNote: 'Khoá API không nhập ở đây. Đặt khoá bằng lệnh:',
     secretsCommand: 'npx supabase secrets set AI_KEY_<TÊN>=<khoá>',
+    dailyLimit: 'Mặc định 50 lượt gọi AI mỗi ngày; đổi bằng secret AI_DAILY_LIMIT.',
     sampleUrls: 'Địa chỉ mẫu:',
   },
   users: {
