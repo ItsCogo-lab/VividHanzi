@@ -67,3 +67,113 @@ export function parseOutlineReply(body: unknown, pageCount: number): ImportOutli
   }
   return chapters.length > 0 ? { chapters, skipped: lessons(parsed.skipped) } : null
 }
+
+export type GrammarChoice = { slug: string; title: string }
+export type ImportLesson = {
+  title: { vi: string; en?: string }
+  dialogueTitle: string
+  vocabulary: { zh: string; vi: string }[]
+  dialogue: { speaker: string; zh: string; vi: string }[]
+  sentences: { zh: string; vi: string }[]
+  grammar: string[]
+  grammarUnmatched: string[]
+  questions: { prompt: string; options: string[]; answer: number }[]
+  problems: string[]
+}
+export const LESSON_LIMITS = { text: 40000, title: 200, grammar: 200, vocabulary: 80, dialogue: 120, sentences: 8, questions: 6, zh: 300, vi: 500 }
+export type CourseLessonRequest =
+  | { ok: true; kind: 'course_lesson'; text: string; title: string; grammar: GrammarChoice[] }
+  | { ok: false; status: 400; error: 'bad_request' }
+
+export function parseCourseLessonRequest(body: unknown): CourseLessonRequest {
+  const bad = { ok: false, status: 400, error: 'bad_request' } as const
+  const { text, title, grammar } = (body ?? {}) as { text?: unknown; title?: unknown; grammar?: unknown }
+  if (typeof text !== 'string' || text.trim() === '' || typeof title !== 'string' || !Array.isArray(grammar)) return bad
+  let total = text.length + title.length
+  for (const g of grammar) {
+    const { slug, title: gTitle } = (g ?? {}) as { slug?: unknown; title?: unknown }
+    if (typeof slug !== 'string' || !/^[a-z0-9-]+$/.test(slug) || typeof gTitle !== 'string') return bad
+    total += slug.length + gTitle.length
+  }
+  if (total > LESSON_LIMITS.text) return bad
+  return { ok: true, kind: 'course_lesson', text, title, grammar: grammar as GrammarChoice[] }
+}
+
+const LESSON_PROMPT = `Bạn là trợ lý giúp giáo viên dựng một bài học tiếng Trung từ chữ đã trích của các trang giáo trình (PDF).
+Mỗi trang mở đầu bằng [pN]. Chỉ lấy hội thoại, từ mới và câu mẫu có trong chữ của trang, bằng chữ giản thể; không bịa thêm. Bảng phồn thể lặp lại thì bỏ.
+"vocabulary": đúng các từ trong bảng từ vựng của sách, mỗi từ có "zh" và "vi" (nghĩa tiếng Việt ngắn, tối đa 5 từ).
+"dialogue": giữ đúng thứ tự; mỗi lượt có "speaker" như trong sách, "zh" và "vi" (bản dịch tiếng Việt ngắn gọn, tự nhiên). "dialogueTitle" là tên hội thoại bằng chữ Hán, để "" nếu không có hội thoại.
+"sentences": 3 đến 6 câu mẫu lấy từ hội thoại hoặc ví dụ trong sách, mỗi câu có "zh" và "vi" (bản dịch ngắn gọn, tự nhiên).
+"grammar": chỉ chọn slug trong danh sách ngữ pháp được cho; điểm ngữ pháp nào không khớp thì ghi vào "grammarUnmatched" (chuỗi tiếng Việt).
+"questions": 2 đến 4 câu hỏi đọc hiểu bằng tiếng Việt về hội thoại, mỗi câu có "prompt", 2 đến 4 "options" và "answer" là chỉ số bắt đầu từ 0. Không có hội thoại thì để mảng rỗng.
+"title": {"vi": tên bài tiếng Việt, "en": tên tiếng Anh nếu có}.
+Không gửi pinyin.
+Phần nào không tìm thấy thì để mảng rỗng và ghi lý do vào "problems" (mảng chuỗi tiếng Việt).
+Chỉ trả về JSON đúng dạng {"title":{"vi":"…","en":"…"},"dialogueTitle":"…","vocabulary":[{"zh":"…","vi":"…"}],"dialogue":[{"speaker":"…","zh":"…","vi":"…"}],"sentences":[{"zh":"…","vi":"…"}],"grammar":["slug"],"grammarUnmatched":["…"],"questions":[{"prompt":"…","options":["…","…"],"answer":0}],"problems":["…"]}, không thêm chữ nào khác.`
+
+export function buildLessonRequest(
+  req: { text: string; title: string; grammar: GrammarChoice[] },
+  model: string,
+  opts: { jsonMode?: boolean } = {},
+): ChatRequest {
+  const grammarList = req.grammar.map((g) => `- ${g.slug}: ${g.title}`).join('\n')
+  const request = {
+    model,
+    messages: [
+      { role: 'system' as const, content: LESSON_PROMPT },
+      { role: 'user' as const, content: `Tên bài: ${req.title}\n\nDanh sách ghi chú ngữ pháp (slug: tên):\n${grammarList || '(trống)'}\n\nChữ của các trang:\n${req.text}` },
+    ],
+    max_tokens: 4000 as const,
+  }
+  return opts.jsonMode === false ? request : { ...request, response_format: { type: 'json_object' as const } }
+}
+
+const HAN = /\p{Script=Han}/u
+
+/** Keeps the usable parts; anything broken is dropped rather than failing the whole lesson. */
+export function parseLessonReply(body: unknown, allowedSlugs: ReadonlySet<string>): ImportLesson | null {
+  const content = (body as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content
+  if (typeof content !== 'string') return null
+  const p = extractJson(content) as Record<string, unknown> | null
+  if (!p || typeof p !== 'object') return null
+
+  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+  const rows = (v: unknown) => (Array.isArray(v) ? v.map((r) => (r ?? {}) as Record<string, unknown>) : [])
+  const strings = (v: unknown, max: number) => (Array.isArray(v) ? v.map((s) => str(s, max)).filter(Boolean) : [])
+  const zhVi = (r: Record<string, unknown>) => ({ zh: str(r.zh, LESSON_LIMITS.zh), vi: str(r.vi, LESSON_LIMITS.vi) })
+  const hasHan = (r: { zh: string }) => HAN.test(r.zh)
+
+  const vocabulary = rows(p.vocabulary).map(zhVi).filter(hasHan).slice(0, LESSON_LIMITS.vocabulary)
+  const dialogue = rows(p.dialogue)
+    .map((r) => ({ speaker: str(r.speaker, LESSON_LIMITS.title), ...zhVi(r) }))
+    .filter(hasHan)
+    .slice(0, LESSON_LIMITS.dialogue)
+  const sentences = rows(p.sentences).map(zhVi).filter(hasHan).slice(0, LESSON_LIMITS.sentences)
+  const questions = rows(p.questions)
+    .map((r) => ({
+      prompt: str(r.prompt, LESSON_LIMITS.vi),
+      options: Array.isArray(r.options) ? r.options.map((o) => str(o, LESSON_LIMITS.vi)) : [],
+      answer: r.answer,
+    }))
+    .filter((q): q is { prompt: string; options: string[]; answer: number } =>
+      q.prompt !== '' && q.options.length >= 2 && q.options.length <= 4 && q.options.every(Boolean) &&
+      new Set(q.options.map((o) => o.trim().toLowerCase())).size === q.options.length && Number.isInteger(q.answer) && (q.answer as number) >= 0 && (q.answer as number) < q.options.length)
+    .slice(0, LESSON_LIMITS.questions)
+
+  const rawTitle = (p.title ?? {}) as { vi?: unknown; en?: unknown }
+  const vi = str(rawTitle.vi, LESSON_LIMITS.title)
+  const en = str(rawTitle.en, LESSON_LIMITS.title)
+  if (vi === '' && dialogue.length === 0 && vocabulary.length === 0 && sentences.length === 0) return null
+
+  return {
+    title: en ? { vi, en } : { vi },
+    dialogueTitle: dialogue.length > 0 ? str(p.dialogueTitle, LESSON_LIMITS.zh) : '',
+    vocabulary,
+    dialogue,
+    sentences,
+    grammar: strings(p.grammar, LESSON_LIMITS.title).filter((s) => allowedSlugs.has(s)).slice(0, LESSON_LIMITS.grammar),
+    grammarUnmatched: strings(p.grammarUnmatched, LESSON_LIMITS.vi).slice(0, LESSON_LIMITS.grammar),
+    questions,
+    problems: strings(p.problems, LESSON_LIMITS.vi),
+  }
+}

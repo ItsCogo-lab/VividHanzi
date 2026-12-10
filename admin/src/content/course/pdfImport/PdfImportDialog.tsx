@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../../../src/components/ui/Button.tsx'
+import { ProgressBar } from '../../../../../src/components/ui/ProgressBar.tsx'
 import { buttonClasses } from '../../../../../src/components/ui/buttonStyles.ts'
 import { Dialog } from '../../../components/Dialog.tsx'
 import { AiFillError, callCourseOutline } from '../../../ai/aiApi.ts'
 import { text } from '../../../text.ts'
+import type { CourseContent } from '../../../../../src/features/content/course.ts'
+import { fingerprintOf, loadRecord, saveRecord, type ImportRecord } from './importRecord.ts'
+import { useLessonBuilder } from './useLessonBuilder.ts'
 import { buildDigest, cleanPages, textlessShare, type PdfBook } from './pdfPages.ts'
 import { readPdf } from './readPdf.ts'
 import {
@@ -24,14 +28,33 @@ type State =
   | { step: 'failed'; book: PdfBook; warning?: string; message: string }
   | { step: 'outline'; book: PdfBook; warning?: string; draft: DraftOutline }
 
-type Props = { client: SupabaseClient; open: boolean; onClose: () => void; onBuild?: (book: PdfBook, outline: DraftOutline) => void }
+type Props = {
+  client: SupabaseClient
+  contentId: string
+  open: boolean
+  onClose: () => void
+  onSourceSuggestion: (source: string) => void
+  /** Applies `append` to the latest course and saves it; throws when saving fails. */
+  onLessonBuilt: (append: (course: CourseContent) => CourseContent) => Promise<void>
+  /** Tells the editor a build is running, so it can stay read-only. */
+  onBuildingChange?: (building: boolean) => void
+}
 
-export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
+export function PdfImportDialog({ client, contentId, open, onClose, onSourceSuggestion, onLessonBuilt, onBuildingChange }: Props) {
   const [state, setState] = useState<State>({ step: 'choose' })
   const [file, setFile] = useState<File | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [book, setBook] = useState<PdfBook | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [record, setRecord] = useState<ImportRecord | null>(null)
+  const recordRef = useRef<ImportRecord | null>(null)
+  const outlined = useRef<PdfBook | null>(null)
+  const commit = (next: ImportRecord) => {
+    recordRef.current = next
+    setRecord(next)
+    saveRecord(contentId, next)
+  }
+  const builder = useLessonBuilder({ client, recordRef, commit, onSourceSuggestion, onLessonBuilt })
 
   const pick = (chosen: File | undefined, from: HTMLElement) => {
     if (!chosen) return
@@ -41,6 +64,7 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
       return
     }
     keepFocusInDialog(from)
+    builder.reset()
     setBook(null)
     setState({ step: 'reading' })
     setFile(chosen)
@@ -48,7 +72,8 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
 
   // Closing (open=false) cancels any read or AI call still running: results are dropped
   useEffect(() => {
-    if (!open || !file) return
+    // A book already read stays: closing and reopening must not disturb a build in progress
+    if (!open || !file || book) return
     let cancelled = false
     readPdf(file).then(
       (read) => {
@@ -64,16 +89,35 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
     return () => {
       cancelled = true
     }
-  }, [open, file])
+  }, [open, file]) // eslint-disable-line react-hooks/exhaustive-deps -- book is only checked, never a trigger
 
   useEffect(() => {
-    if (!open || !book) return
+    if (!open || !book || outlined.current === book) return
     let cancelled = false
     const cleaned = cleanPages(book.pages)
     const share = textlessShare(cleaned)
     const warning = share >= 0.2 ? text.pdfImport.someTextless(Math.round(share * book.pages.length)) : undefined
-    callCourseOutline(client, buildDigest(book, cleaned), book.pages.length).then(
-      (outline) => !cancelled && setState({ step: 'outline', book, warning, draft: toDraft(outline, book.pages.length) }),
+    const fingerprint = fingerprintOf(file!, book.pages.length)
+    const saved = loadRecord(contentId, fingerprint)
+    const found: Promise<ImportRecord> =
+      saved
+        ? Promise.resolve(saved)
+        : callCourseOutline(client, buildDigest(book, cleaned), book.pages.length).then((outline) => ({
+            fingerprint,
+            outline: toDraft(outline, book.pages.length),
+            built: {},
+            chapters: {},
+            review: [],
+          }))
+    found.then(
+      (record) => {
+        // Saved even when closed meanwhile: the outline call is already paid for
+        saveRecord(contentId, record)
+        if (cancelled) return
+        outlined.current = book
+        commit(record)
+        setState({ step: 'outline', book, warning, draft: record.outline })
+      },
       (error) => {
         if (cancelled) return
         const code = error instanceof AiFillError ? error.code : 'other'
@@ -84,10 +128,22 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
     return () => {
       cancelled = true
     }
-  }, [open, book, attempt, client])
+  }, [open, book, attempt, client]) // eslint-disable-line react-hooks/exhaustive-deps -- file, contentId and commit only matter together with book
 
   const edit = (change: (d: DraftOutline) => DraftOutline) =>
     setState((s) => (s.step === 'outline' ? { ...s, draft: change(s.draft) } : s))
+
+  // Every outline edit is remembered
+  const draft = state.step === 'outline' ? state.draft : null
+  useEffect(() => {
+    const current = recordRef.current
+    if (draft && current && current.outline !== draft) commit({ ...current, outline: draft })
+  }, [draft]) // eslint-disable-line react-hooks/exhaustive-deps -- commit only touches a ref, a state setter and storage
+
+  const { status } = builder
+  useEffect(() => onBuildingChange?.(status.running), [status.running]) // eslint-disable-line react-hooks/exhaustive-deps -- report changes only
+  const built = record?.built ?? {}
+  const todo = state.step === 'outline' ? selectedLessons(state.draft).filter(({ lesson }) => !(lesson.key in built)).length : 0
 
   const title = state.step === 'outline' ? text.pdfImport.title(state.book.fileName, state.book.pages.length) : text.pdfImport.titleEmpty
   const picking = state.step === 'choose'
@@ -139,21 +195,35 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
               }}>{text.pdfImport.retry}</Button>
           </div>
         )}
-        {state.step === 'outline' && <OutlineEditor draft={state.draft} edit={edit} />}
+        {status.running && (
+          <>
+            <p role="status">{text.pdfImport.building(status.index + 1, status.total, status.title)}</p>
+            <ProgressBar value={status.index} max={status.total} label={text.pdfImport.progress} />
+          </>
+        )}
+        {status.message && <p role="alert" className="text-danger">{status.message}</p>}
+        {status.finished && <p role="status">{text.pdfImport.done(status.built, status.failed.length)}</p>}
+        {status.failed.length > 0 && (
+          <div>
+            <p className="text-ink-muted">{text.pdfImport.failedHint}</p>
+            <h3 className="font-medium">{text.pdfImport.failedLessons}</h3>
+            <ul className="text-ink-muted">{status.failed.map((t, i) => <li key={i}>{t}</li>)}</ul>
+          </div>
+        )}
+        {state.step === 'outline' && (
+          <fieldset disabled={status.running} className="flex min-w-0 flex-col gap-3">
+            <OutlineEditor draft={state.draft} edit={edit} built={built} />
+          </fieldset>
+        )}
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         {state.step === 'outline' && (
           <>
             <p className="mr-auto">{text.pdfImport.selectedCount(selectedLessons(state.draft).length)}</p>
-            {onBuild && (
-              <Button
-                variant="primary"
-                disabled={selectedLessons(state.draft).length === 0}
-                onClick={() => onBuild(state.book, state.draft)}
-              >
-                {text.pdfImport.build(selectedLessons(state.draft).length)}
-              </Button>
-            )}
+            {status.running && <Button variant="secondary" onClick={builder.stop}>{text.pdfImport.stop}</Button>}
+            <Button variant="primary" disabled={todo === 0 || status.running} onClick={() => void builder.build(state.book, state.draft)}>
+              {text.pdfImport.build(todo)}
+            </Button>
           </>
         )}
         <Button variant="secondary" onClick={onClose}>{text.pdfImport.close}</Button>
@@ -162,7 +232,7 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
   )
 }
 
-function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d: DraftOutline) => DraftOutline) => void }) {
+function OutlineEditor({ draft, edit, built }: { draft: DraftOutline; edit: (change: (d: DraftOutline) => DraftOutline) => void; built: Record<string, string> }) {
   return (
     <>
       {draft.chapters.map((chapter, ci) => (
@@ -179,7 +249,7 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
             />
           </div>
           {chapter.lessons.length > 0 && (
-            <div aria-hidden="true" className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto_11rem] gap-x-3 px-1 text-sm text-ink-muted">
+            <div aria-hidden="true" className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto_11rem] gap-x-3 px-1 text-sm text-ink-muted">
               <span />
               <span>{text.pdfImport.lessonName}</span>
               <span className="w-[9.5rem]">{text.pdfImport.pages}</span>
@@ -188,15 +258,22 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
           )}
           {chapter.lessons.map((lesson, li) => {
             const name = lesson.title || text.pdfImport.lessonFallback(li + 1)
+            const done = lesson.key in built
+            const afterBuilt = li > 0 && chapter.lessons[li - 1]!.key in built
             return (
               <div
                 key={lesson.key}
-                className={`grid grid-cols-[1.25rem_minmax(0,1fr)_auto_11rem] items-center gap-x-3 rounded-lg px-1 py-1 ${lesson.selected ? '' : 'opacity-60'}`}
+                className={`grid grid-cols-[3.5rem_minmax(0,1fr)_auto_11rem] items-center gap-x-3 rounded-lg px-1 py-1 ${lesson.selected ? '' : 'opacity-60'}`}
               >
-                <input type="checkbox" aria-label={name} checked={lesson.selected} onChange={() => edit((d) => toggleLesson(d, lesson.key))} className="size-4" />
+                {lesson.key in built ? (
+                  <span className="whitespace-nowrap text-sm text-success">{text.pdfImport.built}</span>
+                ) : (
+                  <input type="checkbox" aria-label={name} checked={lesson.selected} onChange={() => edit((d) => toggleLesson(d, lesson.key))} className="size-4" />
+                )}
                 <input
                   aria-label={`${text.pdfImport.lessonName}, ${name}`}
                   value={lesson.title}
+                  disabled={done}
                   onChange={(event) => edit((d) => renameLesson(d, lesson.key, event.target.value))}
                   className={`${inputClasses} w-full`}
                 />
@@ -204,12 +281,14 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
                   <PageInput
                     label={text.pdfImport.fromPage(name)}
                     value={lesson.from}
+                    disabled={done}
                     onCommit={(n) => edit((d) => setRange(d, lesson.key, n, lesson.to))}
                   />
                   <span aria-hidden="true">–</span>
                   <PageInput
                     label={text.pdfImport.toPage(name)}
                     value={lesson.to}
+                    disabled={done}
                     onCommit={(n) => edit((d) => setRange(d, lesson.key, lesson.from, n))}
                   />
                 </div>
@@ -219,6 +298,7 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
                       variant="secondary"
                       aria-label={`${text.pdfImport.merge}, ${name}`}
                       title={text.pdfImport.merge}
+                      disabled={done || afterBuilt}
                       className="px-3! py-1.5! text-sm!"
                       onClick={() => edit((d) => mergeWithPrevious(d, lesson.key))}
                     >
@@ -227,6 +307,7 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
                   )}
                   <Button
                     variant="danger-quiet"
+                    disabled={done}
                     aria-label={`${text.pdfImport.remove}, ${name}`}
                     className="px-3! py-1.5! text-sm!"
                     onClick={() => edit((d) => removeLesson(d, lesson.key))}
@@ -259,7 +340,7 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
 }
 
 /** Keeps what is being typed as text; the range is clamped and swapped only on blur or Enter. */
-function PageInput({ label, value, onCommit }: { label: string; value: number; onCommit: (n: number) => void }) {
+function PageInput({ label, value, disabled, onCommit }: { label: string; value: number; disabled: boolean; onCommit: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   const commit = () => {
     if (draft !== null && draft.trim() !== '' && Number.isFinite(Number(draft))) onCommit(Number(draft))
@@ -269,6 +350,7 @@ function PageInput({ label, value, onCommit }: { label: string; value: number; o
     <input
       type="number"
       aria-label={label}
+      disabled={disabled}
       value={draft ?? String(value)}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}

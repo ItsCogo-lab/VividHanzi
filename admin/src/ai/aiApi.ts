@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { AiFillItem, AiFillKind } from '../../../supabase/functions/ai-fill/request.ts'
-import type { ImportOutline } from '../../../supabase/functions/ai-fill/courseImport.ts'
+import type { GrammarChoice, ImportLesson, ImportOutline } from '../../../supabase/functions/ai-fill/courseImport.ts'
 import type { AiFillResult } from './aiFill.ts'
 import { toAdminApiError } from '../lib/apiError.ts'
 
@@ -54,6 +54,13 @@ export async function callCourseOutline(client: SupabaseClient, digest: string, 
   const outline = typeof data === 'object' && data !== null ? (data as { outline?: ImportOutline }).outline : undefined
   if (!Array.isArray(outline?.chapters)) throw new AiFillError('provider_error')
   return outline
+}
+
+export async function callCourseLesson(client: SupabaseClient, text: string, title: string, grammar: GrammarChoice[]): Promise<ImportLesson> {
+  const data = await invokeAiFill(client, { kind: 'course_lesson', text, title, grammar })
+  const lesson = typeof data === 'object' && data !== null ? (data as { lesson?: ImportLesson }).lesson : undefined
+  if (typeof lesson !== 'object' || lesson === null) throw new AiFillError('provider_error')
+  return lesson
 }
 
 /** The API key itself never passes through the admin: `key_secret` is only the NAME of a function secret. */
