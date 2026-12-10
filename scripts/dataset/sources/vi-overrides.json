@@ -1,0 +1,3526 @@
+{
+  "一定 一定 yī dìng": {
+    "vi": [
+      "nhất định; chắc chắn",
+      "nhất thiết",
+      "cố định",
+      "nhất định (mức độ)"
+    ],
+    "note": "wrong: \"đã cho\""
+  },
+  "一會兒 一会儿 yī huì r": {
+    "vi": [
+      "một lát; một lúc",
+      "lát nữa",
+      "lúc thì ... lúc thì ..."
+    ],
+    "note": "wrong: \"ngay lập tức\""
+  },
+  "一般 一般 yī bān": {
+    "vi": [
+      "bình thường; thông thường",
+      "giống nhau",
+      "tàm tạm",
+      "nói chung"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "一起 一起 yī qǐ": {
+    "vi": [
+      "cùng nhau",
+      "cùng một chỗ",
+      "tổng cộng",
+      "một vụ (tai nạn, án...)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "丈 丈 zhàng": {
+    "vi": [
+      "trượng (đơn vị dài, 3,3 m)",
+      "đo",
+      "chồng",
+      "(kính xưng) cụ; ông"
+    ],
+    "note": "too long"
+  },
+  "上 上 shàng": {
+    "vi": [
+      "trên; phía trên",
+      "trước (lần trước)",
+      "đầu (phần đầu)",
+      "lên; đi lên; leo",
+      "đi học; đi làm (上课, 上班)",
+      "(bổ ngữ) lên"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "中 中 zhōng": {
+    "vi": [
+      "trong; giữa",
+      "ở giữa; trung tâm",
+      "trong khi; trong lúc",
+      "(phương ngữ) được; ổn",
+      "Trung Quốc"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "中文 中文 Zhōng wén": {
+    "vi": [
+      "tiếng Trung; Trung văn"
+    ],
+    "note": "unnatural"
+  },
+  "主意 主意 zhǔ yi": {
+    "vi": [
+      "ý; chủ ý",
+      "kế hoạch",
+      "quyết định"
+    ],
+    "note": "pronunciation note"
+  },
+  "久 久 jiǔ": {
+    "vi": [
+      "lâu"
+    ],
+    "note": "unnatural"
+  },
+  "之 之 zhī": {
+    "vi": [
+      "của (trợ từ văn viết, như 的)",
+      "nó; người ấy (văn viết)"
+    ],
+    "note": "unnatural"
+  },
+  "乎 乎 hū": {
+    "vi": [
+      "(văn cổ) ở; tại; từ; hơn (như 于)",
+      "(văn cổ) trợ từ cuối câu hỏi, cảm thán (như 吗, 呢)"
+    ],
+    "note": "too long"
+  },
+  "也 也 yě": {
+    "vi": [
+      "cũng",
+      "ngay cả ... cũng",
+      "(văn viết) trợ từ cuối câu"
+    ],
+    "note": "wrong: \"vừa ... vừa\""
+  },
+  "乾 干 gān": {
+    "vi": [
+      "khô",
+      "đồ khô",
+      "rỗng; trống",
+      "nuôi (干妈: mẹ nuôi)",
+      "uổng công",
+      "(phương ngữ) cộc cằn"
+    ],
+    "note": "unnatural"
+  },
+  "乾杯 干杯 gān bēi": {
+    "vi": [
+      "cạn ly; nâng ly",
+      "dô!; chúc sức khoẻ!"
+    ],
+    "note": "capitalized, too long"
+  },
+  "乾燥 干燥 gān zào": {
+    "vi": [
+      "khô; khô hanh",
+      "khô (da, miệng)",
+      "khô khan; tẻ nhạt",
+      "sấy khô"
+    ],
+    "note": "too long"
+  },
+  "亂 乱 luàn": {
+    "vi": [
+      "lộn xộn; rối loạn",
+      "rối bời",
+      "hỗn loạn",
+      "biến loạn",
+      "bạo loạn",
+      "quan hệ bất chính"
+    ],
+    "note": "unnatural"
+  },
+  "些 些 xiē": {
+    "vi": [
+      "một số; một vài; một ít"
+    ],
+    "note": "too long"
+  },
+  "亞洲 亚洲 Yà zhōu": {
+    "vi": [
+      "châu Á"
+    ],
+    "note": "capitalized, dictionary note"
+  },
+  "交通 交通 jiāo tōng": {
+    "vi": [
+      "giao thông",
+      "vận tải",
+      "liên lạc; thông tin",
+      "thông nhau"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "京 京 jīng": {
+    "vi": [
+      "kinh đô; thủ đô",
+      "lớn",
+      "(cổ) số rất lớn",
+      "(cổ) gò đất",
+      "dân tộc Kinh"
+    ],
+    "note": "wrong: \"dân tộc Jing\""
+  },
+  "亮 亮 liàng": {
+    "vi": [
+      "sáng",
+      "chiếu sáng; loé",
+      "vang; to rõ",
+      "phô ra; công khai"
+    ],
+    "note": "unnatural"
+  },
+  "人民幣 人民币 rén mín bì": {
+    "vi": [
+      "Nhân dân tệ (RMB)"
+    ],
+    "note": "unnatural"
+  },
+  "仔 仔 zǐ": {
+    "vi": [
+      "con non (gia súc, gia cầm)",
+      "kỹ; tỉ mỉ"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "他 他 tā": {
+    "vi": [
+      "anh ấy; ông ấy (ngôi thứ ba, nam)",
+      "khác; người khác (như 他人)"
+    ],
+    "note": "wrong second gloss, too long"
+  },
+  "代 代 dài": {
+    "vi": [
+      "thay; thay thế; thay mặt",
+      "thế hệ; đời; triều đại"
+    ],
+    "note": "missing senses"
+  },
+  "以為 以为 yǐ wéi": {
+    "vi": [
+      "tưởng; tưởng rằng (thường là nghĩ sai)"
+    ],
+    "note": "too long"
+  },
+  "任 任 rèn": {
+    "vi": [
+      "bổ nhiệm",
+      "chỉ định",
+      "nhậm chức",
+      "chức vụ",
+      "trách nhiệm",
+      "để mặc; tuỳ"
+    ],
+    "note": "wrong: \"văn phòng\""
+  },
+  "份 份 fèn": {
+    "vi": [
+      "phần; suất; bản (lượng từ)"
+    ],
+    "note": "too long"
+  },
+  "位 位 wèi": {
+    "vi": [
+      "vị trí",
+      "chỗ",
+      "nơi",
+      "chỗ ngồi",
+      "vị (lượng từ kính trọng cho người)",
+      "bit (十六位: 16-bit)"
+    ],
+    "note": "wrong: \"ngồi\""
+  },
+  "作用 作用 zuò yòng": {
+    "vi": [
+      "tác động; ảnh hưởng",
+      "tác dụng; chức năng",
+      "hiệu quả",
+      "mục đích",
+      "(hậu tố) sự ... (抑制作用)"
+    ],
+    "note": "too long"
+  },
+  "你 你 nǐ": {
+    "vi": [
+      "bạn; anh; chị (ngôi thứ hai, thân mật)"
+    ],
+    "note": "too long"
+  },
+  "使 使 shǐ": {
+    "vi": [
+      "khiến; làm cho",
+      "cho phép",
+      "dùng",
+      "sai khiến",
+      "phái đi"
+    ],
+    "note": "wrong: \"thuê\""
+  },
+  "倆 俩 liǎ": {
+    "vi": [
+      "hai (người) (= 两个)",
+      "cả hai",
+      "vài"
+    ],
+    "note": "dictionary notation"
+  },
+  "個 个 gè": {
+    "vi": [
+      "cái; chiếc (lượng từ chung)",
+      "cá nhân; riêng lẻ"
+    ],
+    "note": "too long"
+  },
+  "們 们 men": {
+    "vi": [
+      "(hậu tố số nhiều cho đại từ, danh từ chỉ người: 我们)"
+    ],
+    "note": "unnatural"
+  },
+  "偶 偶 ǒu": {
+    "vi": [
+      "ngẫu nhiên; tình cờ",
+      "tượng; hình nộm",
+      "đôi; cặp",
+      "bạn đời"
+    ],
+    "note": "unnatural"
+  },
+  "傅 傅 fù": {
+    "vi": [
+      "thầy dạy (师傅)",
+      "(văn) dạy bảo",
+      "gắn vào",
+      "thoa (phấn)"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "備 备 bèi": {
+    "vi": [
+      "chuẩn bị; trang bị",
+      "(văn) đầy đủ; hết mức"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "傚 效 xiào": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"效 效 xiào\""
+  },
+  "傳真 传真 chuán zhēn": {
+    "vi": [
+      "gửi fax",
+      "bản fax",
+      "(văn) vẽ truyền thần"
+    ],
+    "note": "wrong: \"bản sao\""
+  },
+  "僅 仅 jǐn": {
+    "vi": [
+      "chỉ; chỉ là",
+      "vừa đủ; vỏn vẹn"
+    ],
+    "note": "wrong: \"hầu như\""
+  },
+  "元 元 yuán": {
+    "vi": [
+      "đồng; tệ (đơn vị tiền)",
+      "đầu tiên; nguyên",
+      "cơ bản",
+      "thành phần",
+      "siêu (meta-)",
+      "(toán) biến số"
+    ],
+    "note": "literal \"morpheme\" label"
+  },
+  "先生 先生 xiān sheng": {
+    "vi": [
+      "ông; ngài",
+      "chồng",
+      "thầy giáo",
+      "(phương ngữ) bác sĩ"
+    ],
+    "note": "first gloss: \"giáo viên\""
+  },
+  "光 光 guāng": {
+    "vi": [
+      "ánh sáng; tia sáng",
+      "sáng; bóng",
+      "chỉ; mỗi",
+      "hết; sạch",
+      "để trần"
+    ],
+    "note": "classifier note in the first gloss"
+  },
+  "克 克 kè": {
+    "vi": [
+      "có thể",
+      "khắc chế; chế ngự",
+      "kiềm chế",
+      "vượt qua",
+      "gam (g)",
+      "đơn vị diện tích Tây Tạng"
+    ],
+    "note": "unnatural"
+  },
+  "兒 儿 r": {
+    "vi": [
+      "hậu tố -r (chỉ sự nhỏ, thân mật)",
+      "âm cuối uốn lưỡi"
+    ],
+    "note": "unnatural"
+  },
+  "兩 两 liǎng": {
+    "vi": [
+      "hai",
+      "cả hai",
+      "vài; một ít",
+      "lạng (50 gam)"
+    ],
+    "note": "too long"
+  },
+  "公園 公园 gōng yuán": {
+    "vi": [
+      "công viên"
+    ],
+    "note": "too long"
+  },
+  "具 具 jù": {
+    "vi": [
+      "dụng cụ; công cụ",
+      "thiết bị",
+      "đồ dùng",
+      "trang bị",
+      "khí cụ",
+      "tài năng"
+    ],
+    "note": "wrong: \"nhạc cụ\""
+  },
+  "再 再 zài": {
+    "vi": [
+      "lại; nữa; lần nữa",
+      "rồi mới; sau đó",
+      "hơn nữa",
+      "dù ... đến mấy (cũng)"
+    ],
+    "note": "wrong: \"lần thứ hai; cái khác\""
+  },
+  "冒 冒 mào": {
+    "vi": [
+      "toả ra; bốc lên",
+      "đương đầu; bất chấp",
+      "liều lĩnh",
+      "mạo danh; giả vờ",
+      "(văn) che phủ"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "最 最 zuì": {
+    "vi": [
+      "nhất",
+      "cái nhất (世界之最)"
+    ],
+    "note": "unnatural"
+  },
+  "最近 最近 zuì jìn": {
+    "vi": [
+      "gần đây",
+      "sắp tới",
+      "gần nhất"
+    ],
+    "note": "wrong: \"tới nhất\""
+  },
+  "出差 出差 chū chāi": {
+    "vi": [
+      "đi công tác"
+    ],
+    "note": "too long"
+  },
+  "分 分 fēn": {
+    "vi": [
+      "chia; tách",
+      "phân phát",
+      "phân biệt",
+      "chi nhánh; phân-",
+      "phần (phân số)",
+      "phút; điểm; xu (một phần mười)"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "分之 分之 fēn zhī": {
+    "vi": [
+      "phần (三分之一: một phần ba)"
+    ],
+    "note": "unnatural"
+  },
+  "切 切 qiè": {
+    "vi": [
+      "nhất định; tuyệt đối (không)",
+      "(thán từ chê) xì!; chậc!",
+      "mài",
+      "gần; sát",
+      "tha thiết",
+      "khớp với"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "判 判 pàn": {
+    "vi": [
+      "phân biệt",
+      "rõ ràng (khác hẳn)",
+      "phán xét; quyết định; chấm (điểm)",
+      "tuyên án"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "別 别 bié": {
+    "vi": [
+      "đừng",
+      "khác; khác nữa",
+      "rời; chia tay",
+      "phân biệt",
+      "ghim; cài",
+      "ngoảnh đi"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "到底 到底 dào dǐ": {
+    "vi": [
+      "rốt cuộc; cuối cùng",
+      "xét cho cùng",
+      "đến cùng"
+    ],
+    "note": "literal translation"
+  },
+  "刷 刷 shuā": {
+    "vi": [
+      "bàn chải",
+      "quét; sơn",
+      "chải; đánh (răng)",
+      "loại; đuổi (việc)",
+      "(tượng thanh) soạt",
+      "quẹt (thẻ)"
+    ],
+    "note": "wrong: \"đăng lên; bỏ học\""
+  },
+  "刻 刻 kè": {
+    "vi": [
+      "khắc (15 phút)",
+      "khoảnh khắc",
+      "khắc; chạm khắc",
+      "cắt",
+      "khắc nghiệt"
+    ],
+    "note": "unnatural"
+  },
+  "則 则 zé": {
+    "vi": [
+      "thì; lại (liên từ văn viết)",
+      "chuẩn mực",
+      "nguyên tắc",
+      "noi theo",
+      "lượng từ cho mẩu tin, đoạn văn"
+    ],
+    "note": "too long"
+  },
+  "剋 克 kè": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"克 克 kè\""
+  },
+  "剛才 刚才 gāng cái": {
+    "vi": [
+      "vừa nãy",
+      "mới đây"
+    ],
+    "note": "dictionary note"
+  },
+  "剛纔 刚才 gāng cái": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"剛才 刚才 gāng cái\""
+  },
+  "剩 剩 shèng": {
+    "vi": [
+      "còn lại; thừa"
+    ],
+    "note": "unnatural"
+  },
+  "力氣 力气 lì qi": {
+    "vi": [
+      "sức; sức lực"
+    ],
+    "note": "unnatural"
+  },
+  "加 加 jiā": {
+    "vi": [
+      "thêm",
+      "cộng",
+      "tăng thêm",
+      "(trước động từ hai âm tiết: 稍加改良 cải tiến chút ít)"
+    ],
+    "note": "too long"
+  },
+  "包 包 bāo": {
+    "vi": [
+      "gói; bọc",
+      "túi; bao",
+      "bao gồm",
+      "đảm nhận; bao",
+      "nhận khoán"
+    ],
+    "note": "garbled gloss"
+  },
+  "北京 北京 Běi jīng": {
+    "vi": [
+      "Bắc Kinh (thủ đô Trung Quốc)"
+    ],
+    "note": "too long"
+  },
+  "區別 区别 qū bié": {
+    "vi": [
+      "sự khác biệt",
+      "phân biệt"
+    ],
+    "note": "wrong: \"kỳ thị\""
+  },
+  "千萬 千万 qiān wàn": {
+    "vi": [
+      "nhất định; nhất thiết",
+      "mười triệu",
+      "vô số"
+    ],
+    "note": "wrong: \"một người nhất định phải\""
+  },
+  "午 午 wǔ": {
+    "vi": [
+      "buổi trưa; giờ Ngọ (11-13 giờ)",
+      "hướng nam (la bàn cổ)"
+    ],
+    "note": "too long"
+  },
+  "半 半 bàn": {
+    "vi": [
+      "nửa; một nửa",
+      "bán-",
+      "dở dang",
+      "(sau số) rưỡi (一个半)"
+    ],
+    "note": "wrong: \"(sau một số) một nửa\""
+  },
+  "博 博 bó": {
+    "vi": [
+      "rộng; phong phú",
+      "giành được",
+      "đánh bạc",
+      "uyên bác",
+      "tiến sĩ (博士)",
+      "blog (博客)"
+    ],
+    "note": "wrong: \"nhắm đến\""
+  },
+  "印象 印象 yìn xiàng": {
+    "vi": [
+      "ấn tượng",
+      "ký ức"
+    ],
+    "note": "too long"
+  },
+  "即 即 jí": {
+    "vi": [
+      "tức là; chính là",
+      "ngay; lập tức",
+      "hiện tại"
+    ],
+    "note": "wrong: \"thúc giục\""
+  },
+  "厭 厌 yàn": {
+    "vi": [
+      "ghét; chán ngấy",
+      "(văn) thoả mãn"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "厲害 厉害 lì hai": {
+    "vi": [
+      "ghê gớm; giỏi; siêu",
+      "nghiêm khắc; cứng rắn",
+      "hung dữ",
+      "rõ rệt (giống)",
+      "mạnh; nặng (rượu, ớt)",
+      "độc (vi khuẩn)"
+    ],
+    "note": "too long"
+  },
+  "及 及 jí": {
+    "vi": [
+      "và",
+      "đạt tới; kịp",
+      "đến",
+      "kịp (lúc)"
+    ],
+    "note": "unnatural"
+  },
+  "口 口 kǒu": {
+    "vi": [
+      "miệng",
+      "lượng từ cho người (trong nhà), giếng...",
+      "lượng từ: ngụm; miếng"
+    ],
+    "note": "too long"
+  },
+  "叫 叫 jiào": {
+    "vi": [
+      "gọi; kêu",
+      "tên là",
+      "bảo; sai khiến",
+      "hét; la",
+      "bị; bởi (câu bị động)"
+    ],
+    "note": "wrong: \"đặt hàng\""
+  },
+  "可 可 kě": {
+    "vi": [
+      "có thể; được",
+      "đồng ý; cho phép",
+      "hợp",
+      "(nhấn mạnh) thật là; rất",
+      "nhưng"
+    ],
+    "note": "unnatural"
+  },
+  "右 右 yòu": {
+    "vi": [
+      "phải; bên phải",
+      "(chính trị) cánh hữu",
+      "(cũ) phía tây",
+      "(văn) bên phải (bên trên)"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "合 合 hé": {
+    "vi": [
+      "đóng; khép",
+      "hợp lại; kết hợp",
+      "hợp; vừa",
+      "bằng; tương đương",
+      "cả; toàn bộ",
+      "cùng nhau"
+    ],
+    "note": "wrong: \"gia nhập\""
+  },
+  "同情 同情 tóng qíng": {
+    "vi": [
+      "đồng cảm; thông cảm",
+      "sự đồng cảm"
+    ],
+    "note": "unnatural"
+  },
+  "向 向 xiàng": {
+    "vi": [
+      "hướng về; về phía",
+      "quay về",
+      "phương hướng",
+      "ủng hộ; thiên vị"
+    ],
+    "note": "unnatural"
+  },
+  "呀 呀 ya": {
+    "vi": [
+      "(trợ từ cảm thán, như 啊) a; nhỉ; vậy"
+    ],
+    "note": "too long"
+  },
+  "告 告 gào": {
+    "vi": [
+      "nói; bảo",
+      "thông báo; báo cáo",
+      "tố cáo",
+      "kiện"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "呢 呢 ne": {
+    "vi": [
+      "thế còn ...?",
+      "đâu? (hỏi vị trí)",
+      "(ngắt câu, nhấn mạnh)",
+      "đang (trạng thái tiếp diễn)",
+      "(khẳng định mạnh)"
+    ],
+    "note": "too long"
+  },
+  "味 味 wèi": {
+    "vi": [
+      "vị",
+      "mùi",
+      "cảm giác; chất (女人味)",
+      "lượng từ (vị thuốc Đông y)"
+    ],
+    "note": "garbled gloss"
+  },
+  "和 和 hé": {
+    "vi": [
+      "và; với",
+      "(toán) tổng",
+      "làm hoà",
+      "(thể thao) hoà",
+      "hài hoà",
+      "Nhật Bản"
+    ],
+    "note": "Taiwan pronunciation note in the first gloss"
+  },
+  "咖啡 咖啡 kā fēi": {
+    "vi": [
+      "cà phê"
+    ],
+    "note": "literal note"
+  },
+  "咱 咱 zán": {
+    "vi": [
+      "tôi; mình",
+      "chúng ta (gồm cả người nghe)"
+    ],
+    "note": "vulgar \"tao\""
+  },
+  "咱們 咱们 zán men": {
+    "vi": [
+      "chúng ta (gồm cả người nghe)",
+      "(phương ngữ) tôi",
+      "(phương ngữ, thân mật) bạn"
+    ],
+    "note": "too long"
+  },
+  "品 品 pǐn": {
+    "vi": [
+      "hàng hoá; sản phẩm",
+      "cấp; hạng",
+      "loại",
+      "phẩm chất; tính cách",
+      "nếm; thưởng thức",
+      "bình phẩm"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "員 员 yuán": {
+    "vi": [
+      "người (làm một việc: 服务员)",
+      "thành viên"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "哪 哪 nǎ": {
+    "vi": [
+      "nào; cái nào",
+      "sao; làm sao"
+    ],
+    "note": "first gloss: \"như thế nào\""
+  },
+  "唱歌 唱歌 chàng gē": {
+    "vi": [
+      "hát; ca hát"
+    ],
+    "note": "unnatural"
+  },
+  "啊 啊 a": {
+    "vi": [
+      "à; nhé; nha (trợ từ cuối câu, cảm thán)"
+    ],
+    "note": "too long"
+  },
+  "啤酒 啤酒 pí jiǔ": {
+    "vi": [
+      "bia"
+    ],
+    "note": "literal note"
+  },
+  "喂 喂 wèi": {
+    "vi": [
+      "alô; này",
+      "cho ăn"
+    ],
+    "note": "first gloss: \"alô\""
+  },
+  "嗽 嗽 sòu": {
+    "vi": [
+      "ho"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "嘗 尝 cháng": {
+    "vi": [
+      "nếm; thử (món ăn)",
+      "trải qua",
+      "(văn) từng"
+    ],
+    "note": "dictionary note"
+  },
+  "嚐 尝 cháng": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"嘗 尝 cháng\""
+  },
+  "嚮 向 xiàng": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"向 向 xiàng\""
+  },
+  "回 回 huí": {
+    "vi": [
+      "về; trở về",
+      "quay lại; quay người",
+      "trả lời",
+      "lượn vòng",
+      "xoay"
+    ],
+    "note": "wrong: \"quay quanh\""
+  },
+  "國 国 guó": {
+    "vi": [
+      "nước; quốc gia; nhà nước",
+      "(thuộc về) quốc gia"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "園 园 yuán": {
+    "vi": [
+      "vườn",
+      "công viên; nơi vui chơi công cộng"
+    ],
+    "note": "unnatural"
+  },
+  "在 在 zài": {
+    "vi": [
+      "ở; tại",
+      "đang (làm gì)",
+      "tồn tại; còn sống"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "地 地 de": {
+    "vi": [
+      "(trợ từ nối trạng ngữ với động từ: 慢慢地)"
+    ],
+    "note": "too long"
+  },
+  "圾 圾 jī": {
+    "vi": [
+      "(dùng trong 垃圾: rác)"
+    ],
+    "note": "Taiwan pronunciation note only"
+  },
+  "址 址 zhǐ": {
+    "vi": [
+      "địa chỉ; địa điểm"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "垃 垃 lā": {
+    "vi": [
+      "(dùng trong 垃圾: rác)"
+    ],
+    "note": "Taiwan pronunciation note only"
+  },
+  "垃圾桶 垃圾桶 lā jī tǒng": {
+    "vi": [
+      "thùng rác"
+    ],
+    "note": "Taiwan pronunciation note"
+  },
+  "基 基 jī": {
+    "vi": [
+      "nền; cơ sở",
+      "gốc (hoá học)",
+      "(lóng) gay; đồng tính nam"
+    ],
+    "note": "too long"
+  },
+  "報名 报名 bào míng": {
+    "vi": [
+      "đăng ký",
+      "ghi tên",
+      "nộp đơn",
+      "ghi danh",
+      "tòng quân"
+    ],
+    "note": "wrong: \"tuyển\""
+  },
+  "場 场 chǎng": {
+    "vi": [
+      "bãi; sân; nơi",
+      "sân khấu",
+      "cảnh (kịch)",
+      "trận; buổi (lượng từ)",
+      "lượng từ cho kỳ thi"
+    ],
+    "note": "unnatural"
+  },
+  "塑 塑 sù": {
+    "vi": [
+      "nặn (tượng)",
+      "nhựa (塑料)"
+    ],
+    "note": "incomplete"
+  },
+  "填空 填空 tián kòng": {
+    "vi": [
+      "điền vào chỗ trống",
+      "lấp chỗ trống (công việc)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "增 增 zēng": {
+    "vi": [
+      "tăng; tăng thêm; thêm"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "外 外 wài": {
+    "vi": [
+      "ngoài; bên ngoài",
+      "ngoài ra",
+      "nước ngoài; ngoại",
+      "bên ngoài; ngoại vi"
+    ],
+    "note": "wrong: \"quốc tế\""
+  },
+  "多 多 duō": {
+    "vi": [
+      "nhiều",
+      "quá nhiều; dư",
+      "(sau số từ) hơn; lẻ",
+      "bao (多大: bao lớn)",
+      "đa-; nhiều-"
+    ],
+    "note": "wrong: \"như thế nào\""
+  },
+  "夢 梦 mèng": {
+    "vi": [
+      "giấc mơ",
+      "mơ"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "大 大 dà": {
+    "vi": [
+      "to; lớn",
+      "lớn tuổi hơn",
+      "cả; lớn nhất (như 大姐)",
+      "rất; hoàn toàn",
+      "(phương ngữ) bố",
+      "(phương ngữ) chú; bác"
+    ],
+    "note": "wrong: \"người lớn nhất\""
+  },
+  "大家 大家 dà jiā": {
+    "vi": [
+      "mọi người",
+      "gia đình danh giá",
+      "bậc thầy; chuyên gia lớn"
+    ],
+    "note": "misleading: \"đại gia\" means a rich man"
+  },
+  "天 天 tiān": {
+    "vi": [
+      "ngày",
+      "trời; bầu trời",
+      "thiên đường"
+    ],
+    "note": "wrong: \"thượng đế\""
+  },
+  "太 太 tài": {
+    "vi": [
+      "quá; lắm",
+      "rất; cực kỳ",
+      "cao nhất; lớn nhất"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "奮 奋 fèn": {
+    "vi": [
+      "hăng hái; gắng sức"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "好 好 hǎo": {
+    "vi": [
+      "tốt; hay; ngon",
+      "thích hợp; đúng",
+      "được!; xong!",
+      "(trước động từ) dễ",
+      "(trước tính từ) thật là; rất"
+    ],
+    "note": "unnatural: \"tốt để\""
+  },
+  "姓 姓 xìng": {
+    "vi": [
+      "họ",
+      "họ là ..."
+    ],
+    "note": "\"họ tên\" is wrong"
+  },
+  "姨 姨 yí": {
+    "vi": [
+      "dì",
+      "chị em của mẹ"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "字 字 zì": {
+    "vi": [
+      "chữ; chữ Hán",
+      "ký hiệu",
+      "chữ viết",
+      "từ",
+      "tên tự (tên chữ thời xưa)"
+    ],
+    "note": "too long"
+  },
+  "字典 字典 zì diǎn": {
+    "vi": [
+      "từ điển chữ Hán",
+      "(thông tục) từ điển"
+    ],
+    "note": "capitalized, too long"
+  },
+  "季節 季节 jì jié": {
+    "vi": [
+      "mùa",
+      "thời kỳ"
+    ],
+    "note": "first gloss: \"thời gian\""
+  },
+  "孩 孩 hái": {
+    "vi": [
+      "trẻ con; con"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "學 学 xué": {
+    "vi": [
+      "học",
+      "học tập",
+      "bắt chước",
+      "khoa học; học vấn",
+      "-học (môn học)"
+    ],
+    "note": "unnatural"
+  },
+  "安 安 ān": {
+    "vi": [
+      "yên; bình yên",
+      "làm yên lòng",
+      "an toàn; khoẻ mạnh",
+      "yên phận; hài lòng",
+      "sắp xếp (công việc)",
+      "lắp; lắp đặt"
+    ],
+    "note": "wrong: \"sửa chữa\""
+  },
+  "客 客 kè": {
+    "vi": [
+      "khách; khách hàng",
+      "suất; phần (lượng từ khi gọi món)"
+    ],
+    "note": "incomplete"
+  },
+  "家 家 jiā": {
+    "vi": [
+      "nhà",
+      "gia đình",
+      "(khiêm) ... của tôi",
+      "lượng từ cho gia đình, cửa hàng",
+      "trường phái (thời Tiên Tần)",
+      "nhà, gia (音乐家 nhạc sĩ)"
+    ],
+    "note": "too long"
+  },
+  "專 专 zhuān": {
+    "vi": [
+      "chuyên (cho người, việc riêng)",
+      "chuyên tâm",
+      "đặc biệt",
+      "chuyên gia",
+      "riêng",
+      "tập trung"
+    ],
+    "note": "too long"
+  },
+  "專門 专门 zhuān mén": {
+    "vi": [
+      "chuyên; chuyên môn",
+      "đặc biệt; riêng (để)",
+      "chuyên trách"
+    ],
+    "note": "wrong: \"chuyên gia; tùy chỉnh\""
+  },
+  "對 对 duì": {
+    "vi": [
+      "đúng; chính xác",
+      "về phía; đối với",
+      "về; liên quan đến",
+      "đối xử",
+      "đối diện; đối mặt",
+      "đối; cặp"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "對不起 对不起 duì bu qǐ": {
+    "vi": [
+      "xin lỗi",
+      "có lỗi với (ai); làm (ai) thất vọng"
+    ],
+    "note": "capitalized, unnatural"
+  },
+  "小姐 小姐 xiǎo jie": {
+    "vi": [
+      "cô; tiểu thư",
+      "cô (gọi phụ nữ trẻ)",
+      "(lóng) gái mại dâm"
+    ],
+    "note": "unnatural"
+  },
+  "少 少 shǎo": {
+    "vi": [
+      "ít",
+      "kém; bớt",
+      "thiếu",
+      "mất",
+      "đừng; bớt (làm gì)",
+      "hiếm khi"
+    ],
+    "note": "wrong: \"hơn\""
+  },
+  "就 就 jiù": {
+    "vi": [
+      "thì; liền",
+      "ngay khi; liền",
+      "chính là; chỉ",
+      "chỉ; mới",
+      "đến những (nhấn mạnh số nhiều)",
+      "tiến tới; đến gần"
+    ],
+    "note": "too long"
+  },
+  "層 层 céng": {
+    "vi": [
+      "tầng; lớp",
+      "tầng (nhà)",
+      "chồng lên",
+      "lượng từ cho tầng, lớp"
+    ],
+    "note": "unnatural"
+  },
+  "山 山 shān": {
+    "vi": [
+      "núi; đồi",
+      "(thông tục) bó rơm (cho tằm làm kén)"
+    ],
+    "note": "classifier note"
+  },
+  "工 工 gōng": {
+    "vi": [
+      "công việc",
+      "công nhân",
+      "kỹ năng",
+      "nghề",
+      "nghề nghiệp",
+      "thủ công"
+    ],
+    "note": "wrong: \"thương mại\""
+  },
+  "巧克力 巧克力 qiǎo kè lì": {
+    "vi": [
+      "sô-cô-la"
+    ],
+    "note": "literal note"
+  },
+  "差 差 chà": {
+    "vi": [
+      "kém; tệ",
+      "thiếu; còn thiếu",
+      "sai; nhầm",
+      "khác"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "差 差 chāi": {
+    "vi": [
+      "sai đi; phái đi (làm việc)",
+      "(cổ) người được sai đi"
+    ],
+    "note": "unnatural"
+  },
+  "己 己 jǐ": {
+    "vi": [
+      "mình; bản thân",
+      "can Kỷ (thứ 6 trong 10 thiên can)",
+      "thứ sáu",
+      "F; VI (trong danh sách)",
+      "sáu (hexa-)"
+    ],
+    "note": "wrong: \"hệ thập lục phân\""
+  },
+  "市場 市场 shì chǎng": {
+    "vi": [
+      "chợ",
+      "thị trường"
+    ],
+    "note": "unnatural"
+  },
+  "帥 帅 shuài": {
+    "vi": [
+      "đẹp trai; bảnh",
+      "ngầu!; chất!",
+      "nguyên soái; chủ soái",
+      "chỉ huy; thống lĩnh",
+      "tướng (cờ tướng, bên đỏ)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "年齡 年龄 nián líng": {
+    "vi": [
+      "tuổi; tuổi tác"
+    ],
+    "note": "unnatural"
+  },
+  "幹 干 gàn": {
+    "vi": [
+      "làm",
+      "làm việc",
+      "quản lý",
+      "giỏi giang",
+      "thân cây",
+      "phần chính"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "幽默 幽默 yōu mò": {
+    "vi": [
+      "hài hước",
+      "óc hài hước"
+    ],
+    "note": "literal note"
+  },
+  "床 床 chuáng": {
+    "vi": [
+      "giường",
+      "lòng (sông, biển)",
+      "khung; bệ",
+      "lượng từ cho chăn"
+    ],
+    "note": "wrong classifier gloss"
+  },
+  "序 序 xù": {
+    "vi": [
+      "thứ tự; trình tự",
+      "mở đầu",
+      "lời tựa"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "底 底 dǐ": {
+    "vi": [
+      "đáy",
+      "nền; cơ sở",
+      "bản lưu (gốc)",
+      "cuối (tháng, năm)",
+      "(toán) cơ số"
+    ],
+    "note": "first gloss; \"tàn dư\" not a sense"
+  },
+  "店 店 diàn": {
+    "vi": [
+      "cửa hàng; tiệm",
+      "quán trọ"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "度 度 dù": {
+    "vi": [
+      "trải qua; vượt qua",
+      "trải qua (thời gian)",
+      "đo",
+      "giới hạn",
+      "mức độ",
+      "độ (cường độ)"
+    ],
+    "note": "unnatural"
+  },
+  "座 座 zuò": {
+    "vi": [
+      "chỗ ngồi",
+      "đế; bệ",
+      "chòm sao",
+      "(cổ) ngài (kính xưng: 师座)",
+      "toà; ngọn (lượng từ cho nhà, núi, cầu)"
+    ],
+    "note": "too long"
+  },
+  "很 很 hěn": {
+    "vi": [
+      "rất; lắm",
+      "(trước tính từ, thường không nhấn mạnh)"
+    ],
+    "note": "first gloss was only a label"
+  },
+  "得 得 de": {
+    "vi": [
+      "(trợ từ nối động từ với bổ ngữ: 跑得快 chạy nhanh)"
+    ],
+    "note": "too long"
+  },
+  "從 从 cóng": {
+    "vi": [
+      "từ; qua",
+      "theo; đi theo",
+      "nghe theo",
+      "tham gia (hoạt động)",
+      "(trước phủ định) xưa nay",
+      "người hầu; tùy tùng"
+    ],
+    "note": "literal \"morpheme\" label"
+  },
+  "怪 怪 guài": {
+    "vi": [
+      "lạ; kỳ quái",
+      "kỳ lạ",
+      "khác thường",
+      "quái dị",
+      "ma quỷ",
+      "quái vật"
+    ],
+    "note": "garbled gloss"
+  },
+  "悔 悔 huǐ": {
+    "vi": [
+      "hối hận; ăn năn"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "您 您 nín": {
+    "vi": [
+      "ngài; ông; bà (ngôi thứ hai, kính trọng)"
+    ],
+    "note": "too long"
+  },
+  "情 情 qíng": {
+    "vi": [
+      "tình cảm; cảm xúc; tình",
+      "tình hình; tình huống"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "想 想 xiǎng": {
+    "vi": [
+      "nghĩ",
+      "nghĩ ra",
+      "cho rằng; tin rằng",
+      "muốn",
+      "nhớ (ai, nơi nào)"
+    ],
+    "note": "too long"
+  },
+  "愛情 爱情 ài qíng": {
+    "vi": [
+      "tình yêu"
+    ],
+    "note": "first gloss: \"lãng mạn\""
+  },
+  "愿 愿 yuàn": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"願 愿 yuàn\""
+  },
+  "態 态 tài": {
+    "vi": [
+      "dáng vẻ",
+      "hình dạng",
+      "hình thức",
+      "trạng thái",
+      "thái độ"
+    ],
+    "note": "literal \"bound form\" label as the first gloss"
+  },
+  "態度 态度 tài du": {
+    "vi": [
+      "thái độ",
+      "cử chỉ; tác phong",
+      "cách tiếp cận"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "慣 惯 guàn": {
+    "vi": [
+      "quen; quen với",
+      "nuông chiều",
+      "làm hư (trẻ)"
+    ],
+    "note": "wrong: \"đã từng\""
+  },
+  "慼 戚 qī": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"戚 戚 qī\""
+  },
+  "懷 怀 huái": {
+    "vi": [
+      "lòng; ngực",
+      "tấm lòng",
+      "tâm trí",
+      "nhớ; nghĩ đến",
+      "ôm ấp (trong lòng)",
+      "mang thai"
+    ],
+    "note": "wrong: \"vòng tay\""
+  },
+  "戚 戚 qī": {
+    "vi": [
+      "họ hàng; thân thích",
+      "buồn rầu",
+      "(cổ) rìu chiến"
+    ],
+    "note": "repeated glosses"
+  },
+  "戲 戏 xì": {
+    "vi": [
+      "kịch; tuồng",
+      "trò chơi; chơi",
+      "biểu diễn",
+      "mánh khoé"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "才 才 cái": {
+    "vi": [
+      "mới (rồi mới)",
+      "vừa mới",
+      "chỉ (trước số lượng)",
+      "tài năng",
+      "người tài"
+    ],
+    "note": "garbled gloss; first gloss: the learner meaning"
+  },
+  "打針 打针 dǎ zhēn": {
+    "vi": [
+      "tiêm; chích"
+    ],
+    "note": "unnatural"
+  },
+  "找 找 zhǎo": {
+    "vi": [
+      "tìm; kiếm",
+      "đến tìm (ai)",
+      "tìm thấy",
+      "thối (tiền thừa)"
+    ],
+    "note": "wrong: \"trả lại\""
+  },
+  "抽菸 抽烟 chōu yān": {
+    "vi": [
+      "hút thuốc"
+    ],
+    "note": "missing (CVDICT only has the variant 抽煙)"
+  },
+  "括 括 kuò": {
+    "vi": [
+      "thắt; buộc",
+      "bao gồm",
+      "đặt trong ngoặc"
+    ],
+    "note": "pronunciation note"
+  },
+  "拾 拾 shí": {
+    "vi": [
+      "nhặt",
+      "thu dọn; sắp xếp",
+      "mười (chữ số viết kép trên giấy tờ)"
+    ],
+    "note": "literal translation"
+  },
+  "挺 挺 tǐng": {
+    "vi": [
+      "khá; rất (挺好)",
+      "thẳng",
+      "ưỡn (ngực)",
+      "thẳng người lên",
+      "ủng hộ",
+      "chống chịu"
+    ],
+    "note": "missing the learner meaning"
+  },
+  "授 授 shòu": {
+    "vi": [
+      "trao; trao cho",
+      "dạy; truyền thụ",
+      "(văn) bổ nhiệm"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "掌 掌 zhǎng": {
+    "vi": [
+      "lòng bàn tay",
+      "lòng bàn chân",
+      "bàn chân (thú)",
+      "móng ngựa",
+      "tát",
+      "cầm; nắm"
+    ],
+    "note": "wrong: \"móng vuốt\""
+  },
+  "提供 提供 tí gōng": {
+    "vi": [
+      "cung cấp",
+      "đưa ra"
+    ],
+    "note": "first gloss: \"đề nghị\""
+  },
+  "握 握 wò": {
+    "vi": [
+      "cầm; nắm",
+      "nắm chặt (tay)",
+      "nắm giữ; kiểm soát",
+      "nắm (lượng từ)"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "搬 搬 bān": {
+    "vi": [
+      "chuyển (nhà); dọn",
+      "khiêng; bê",
+      "dời",
+      "rập khuôn; sao chép máy móc"
+    ],
+    "note": "garbled gloss"
+  },
+  "播 播 bō": {
+    "vi": [
+      "gieo; truyền bá; phát sóng"
+    ],
+    "note": "incomplete"
+  },
+  "擦 擦 cā": {
+    "vi": [
+      "lau; chùi",
+      "chà; cọ",
+      "thoa (son, kem...)",
+      "sượt qua",
+      "bào sợi (rau củ)"
+    ],
+    "note": "wrong: \"lao\""
+  },
+  "放棄 放弃 fàng qì": {
+    "vi": [
+      "từ bỏ; bỏ"
+    ],
+    "note": "wrong extra glosses"
+  },
+  "效 效 xiào": {
+    "vi": [
+      "hiệu quả",
+      "hiệu lực",
+      "bắt chước"
+    ],
+    "note": "dictionary note"
+  },
+  "教 教 jiào": {
+    "vi": [
+      "dạy; dạy bảo",
+      "tôn giáo",
+      "bảo; khiến (ai làm gì)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "敲 敲 qiāo": {
+    "vi": [
+      "gõ; đập",
+      "đánh",
+      "gõ nhẹ",
+      "gõ (cửa)",
+      "chặt chém (giá)"
+    ],
+    "note": "wrong: \"khều\""
+  },
+  "整 整 zhěng": {
+    "vi": [
+      "cả; trọn; tròn (三点整)",
+      "ngăn nắp; gọn gàng",
+      "sắp xếp; chỉnh đốn",
+      "sửa chữa",
+      "chơi khăm; làm khó (ai)",
+      "(phương ngữ) làm; mày mò"
+    ],
+    "note": "too long"
+  },
+  "數字 数字 shù zì": {
+    "vi": [
+      "chữ số; con số",
+      "số",
+      "số lượng",
+      "kỹ thuật số"
+    ],
+    "note": "wrong: \"hình\""
+  },
+  "斤 斤 jīn": {
+    "vi": [
+      "cân (500 g)",
+      "(Đài Loan) cân (600 g)",
+      "(Hồng Kông...) cân (khoảng 604 g)"
+    ],
+    "note": "too long"
+  },
+  "方 方 fāng": {
+    "vi": [
+      "vuông",
+      "(toán) luỹ thừa",
+      "ngay thẳng",
+      "trung thực",
+      "công bằng",
+      "phương; hướng"
+    ],
+    "note": "wrong: \"mũ\""
+  },
+  "旁 旁 páng": {
+    "vi": [
+      "bên; cạnh",
+      "khác",
+      "khác nhau",
+      "bộ bên (của chữ Hán: 亻, 刂)"
+    ],
+    "note": "unnatural"
+  },
+  "旁邊 旁边 páng biān": {
+    "vi": [
+      "bên cạnh"
+    ],
+    "note": "unnatural"
+  },
+  "族 族 zú": {
+    "vi": [
+      "tộc; dân tộc",
+      "chủng tộc",
+      "sắc tộc",
+      "dòng họ",
+      "nhóm người (上班族: dân văn phòng)"
+    ],
+    "note": "wrong: \"quốc tịch\""
+  },
+  "既 既 jì": {
+    "vi": [
+      "đã",
+      "đã ... thì; vì",
+      "vừa ... vừa ..."
+    ],
+    "note": "wrong: \"kể từ\""
+  },
+  "既然 既然 jì rán": {
+    "vi": [
+      "đã ... thì; vì đã"
+    ],
+    "note": "unnatural"
+  },
+  "早 早 zǎo": {
+    "vi": [
+      "sớm",
+      "buổi sáng",
+      "chào buổi sáng!",
+      "từ lâu",
+      "quá sớm"
+    ],
+    "note": "capitalized"
+  },
+  "早上 早上 zǎo shang": {
+    "vi": [
+      "buổi sáng; sáng sớm"
+    ],
+    "note": "unnatural"
+  },
+  "明 明 míng": {
+    "vi": [
+      "sáng",
+      "rõ; rõ ràng",
+      "hiểu",
+      "(ngày) mai; sau",
+      "công khai"
+    ],
+    "note": "dictionary note"
+  },
+  "明白 明白 míng bai": {
+    "vi": [
+      "hiểu; hiểu ra",
+      "rõ ràng",
+      "biết điều; hợp lý"
+    ],
+    "note": "missing the learner meaning \"hiểu\""
+  },
+  "易 易 yì": {
+    "vi": [
+      "dễ",
+      "dễ gần",
+      "thay đổi",
+      "trao đổi",
+      "có thể ... được (-able)"
+    ],
+    "note": "too long"
+  },
+  "是 是 shì": {
+    "vi": [
+      "là",
+      "đúng; phải",
+      "vâng; dạ (đáp lệnh)",
+      "(nhấn mạnh) quả là"
+    ],
+    "note": "unnatural"
+  },
+  "時間 时间 shí jiān": {
+    "vi": [
+      "thời gian",
+      "khoảng thời gian",
+      "thời điểm"
+    ],
+    "note": "unnatural"
+  },
+  "普通話 普通话 pǔ tōng huà": {
+    "vi": [
+      "tiếng phổ thông (Quan thoại)",
+      "lời nói thông thường"
+    ],
+    "note": "too long"
+  },
+  "景 景 jǐng": {
+    "vi": [
+      "cảnh; phong cảnh",
+      "tình huống; tình cảnh",
+      "cảnh (trong vở kịch)",
+      "(văn) ánh nắng"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "晴 晴 qíng": {
+    "vi": [
+      "nắng; trời quang",
+      "đẹp trời"
+    ],
+    "note": "wrong: \"rõ ràng\""
+  },
+  "曏 向 xiàng": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"向 向 xiàng\""
+  },
+  "本 本 běn": {
+    "vi": [
+      "quyển; cuốn (lượng từ cho sách)",
+      "gốc; rễ",
+      "nguồn gốc",
+      "của mình; bản thân",
+      "này; hiện tại",
+      "ban đầu"
+    ],
+    "note": "first gloss: the learner meaning; drops the literal \"bound form\" label"
+  },
+  "本來 本来 běn lái": {
+    "vi": [
+      "vốn dĩ; ban đầu",
+      "lúc đầu",
+      "lẽ dĩ nhiên"
+    ],
+    "note": "first gloss: \"gốc gác\""
+  },
+  "朵 朵 duǒ": {
+    "vi": [
+      "bông; đoá (lượng từ cho hoa, mây)",
+      "hoa",
+      "dái tai"
+    ],
+    "note": "first gloss: the learner meaning; literal note"
+  },
+  "杯 杯 bēi": {
+    "vi": [
+      "cốc; ly; chén",
+      "cúp (giải thưởng)",
+      "cốc; ly (lượng từ)"
+    ],
+    "note": "first gloss: \"cái cúp\""
+  },
+  "東 东 dōng": {
+    "vi": [
+      "phía đông",
+      "chủ (nhà, tiệc)",
+      "chủ đất"
+    ],
+    "note": "too long"
+  },
+  "松 松 sōng": {
+    "vi": [
+      "cây thông",
+      "lỏng",
+      "nới lỏng",
+      "thư giãn",
+      "ruốc; chà bông"
+    ],
+    "note": "too long"
+  },
+  "林 林 lín": {
+    "vi": [
+      "rừng",
+      "giới (nhóm người)",
+      "tập hợp (cùng loại)"
+    ],
+    "note": "literal note"
+  },
+  "校 校 xiào": {
+    "vi": [
+      "trường; trường học",
+      "sĩ quan cấp tá"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "校長 校长 xiào zhǎng": {
+    "vi": [
+      "hiệu trưởng"
+    ],
+    "note": "unnatural"
+  },
+  "森 森 sēn": {
+    "vi": [
+      "rậm rạp (rừng)",
+      "u ám; rùng rợn"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "概 概 gài": {
+    "vi": [
+      "đại khái; chung",
+      "nhất loạt; không ngoại lệ",
+      "phong thái"
+    ],
+    "note": "unnatural"
+  },
+  "樓 楼 lóu": {
+    "vi": [
+      "toà nhà; lầu",
+      "nhà tầng",
+      "tầng"
+    ],
+    "note": "unnatural"
+  },
+  "樹 树 shù": {
+    "vi": [
+      "cây",
+      "trồng",
+      "dựng; lập"
+    ],
+    "note": "wrong: \"triển khai\""
+  },
+  "機 机 jī": {
+    "vi": [
+      "máy; máy móc",
+      "máy bay",
+      "cơ hội; dịp",
+      "then chốt",
+      "nhanh trí; linh hoạt",
+      "hữu cơ"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "機場 机场 jī chǎng": {
+    "vi": [
+      "sân bay",
+      "(lóng) nhà cung cấp dịch vụ vượt tường lửa"
+    ],
+    "note": "too long"
+  },
+  "次 次 cì": {
+    "vi": [
+      "lần; lượt (lượng từ)",
+      "tiếp theo; thứ",
+      "thứ hai",
+      "thứ yếu",
+      "phó-; phụ-"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "正 正 zhèng": {
+    "vi": [
+      "thẳng; ngay",
+      "ngay thẳng",
+      "đúng đắn",
+      "chính",
+      "chủ yếu",
+      "sửa"
+    ],
+    "note": "unnatural"
+  },
+  "正在 正在 zhèng zài": {
+    "vi": [
+      "đang (làm gì)"
+    ],
+    "note": "wrong"
+  },
+  "此 此 cǐ": {
+    "vi": [
+      "này; đây"
+    ],
+    "note": "unnatural"
+  },
+  "歲 岁 suì": {
+    "vi": [
+      "tuổi",
+      "năm",
+      "năm (mùa màng)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "死 死 sǐ": {
+    "vi": [
+      "chết",
+      "cụt; không lối thoát",
+      "cứng nhắc",
+      "cực kỳ; chết đi được"
+    ],
+    "note": "unnatural"
+  },
+  "毛巾 毛巾 máo jīn": {
+    "vi": [
+      "khăn; khăn mặt"
+    ],
+    "note": "unnatural"
+  },
+  "民 民 mín": {
+    "vi": [
+      "dân; nhân dân",
+      "cư dân"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "民族 民族 mín zú": {
+    "vi": [
+      "dân tộc; tộc người"
+    ],
+    "note": "wrong: \"quốc tịch\""
+  },
+  "氣候 气候 qì hòu": {
+    "vi": [
+      "khí hậu",
+      "(bóng) tình hình; bầu không khí"
+    ],
+    "note": "too long"
+  },
+  "水 水 shuǐ": {
+    "vi": [
+      "nước",
+      "sông (sau tên)",
+      "bơi (会水)",
+      "(thông tục) kém chất lượng",
+      "phí phụ; thu nhập thêm",
+      "lượng từ cho lần giặt"
+    ],
+    "note": "senses not matching the English"
+  },
+  "江 江 Jiāng": {
+    "vi": [
+      "sông Trường Giang",
+      "tỉnh Giang Tô"
+    ],
+    "note": "surname as the first gloss"
+  },
+  "沒 没 méi": {
+    "vi": [
+      "không; chưa (phủ định 有 và động từ)"
+    ],
+    "note": "literal grammar note"
+  },
+  "沙發 沙发 shā fā": {
+    "vi": [
+      "ghế sô pha",
+      "(lóng mạng) người bình luận đầu tiên"
+    ],
+    "note": "too long"
+  },
+  "注 注 zhù": {
+    "vi": [
+      "rót vào; đổ vào",
+      "tập trung (chú ý)",
+      "tiền cược",
+      "lượng từ cho khoản tiền",
+      "chú thích",
+      "lời chú thích"
+    ],
+    "note": "wrong order: \"tiêm\" first"
+  },
+  "洗 洗 xǐ": {
+    "vi": [
+      "rửa; giặt; tắm",
+      "rửa (ảnh)",
+      "xáo (bài)",
+      "xoá (bản ghi)"
+    ],
+    "note": "wrong: \"xào bài\""
+  },
+  "活動 活动 huó dòng": {
+    "vi": [
+      "hoạt động; sự kiện",
+      "vận động; cử động",
+      "lỏng; lung lay",
+      "linh hoạt; lưu động",
+      "chạy chọt (dùng quan hệ)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "減 减 jiǎn": {
+    "vi": [
+      "hạ thấp",
+      "giảm",
+      "giảm bớt",
+      "trừ",
+      "bớt"
+    ],
+    "note": "wrong: \"thấp\""
+  },
+  "溫 温 wēn": {
+    "vi": [
+      "ấm; âm ấm",
+      "hâm nóng",
+      "nhiệt độ",
+      "ôn hoà; dịu dàng",
+      "ôn (bài)",
+      "(Đông y) bệnh sốt"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "漂 漂 piào": {
+    "vi": [
+      "(dùng trong 漂亮: đẹp)"
+    ],
+    "note": "wrong: \"thanh nhã\""
+  },
+  "演 演 yǎn": {
+    "vi": [
+      "diễn; biểu diễn",
+      "diễn biến; phát triển"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "演員 演员 yǎn yuán": {
+    "vi": [
+      "diễn viên"
+    ],
+    "note": "repetitive"
+  },
+  "漢語 汉语 Hàn yǔ": {
+    "vi": [
+      "tiếng Hán; tiếng Trung"
+    ],
+    "note": "capitalized, unnatural"
+  },
+  "潤 润 rùn": {
+    "vi": [
+      "ẩm; bóng; mượt",
+      "làm ẩm; bôi trơn",
+      "trau chuốt",
+      "lợi nhuận; thù lao",
+      "(lóng 2021) \"chuồn\" ra nước ngoài"
+    ],
+    "note": "too long"
+  },
+  "熱 热 rè": {
+    "vi": [
+      "nóng",
+      "hâm nóng; làm nóng",
+      "nhiệt; hơi nóng",
+      "nhiệt tình"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "燥 燥 zào": {
+    "vi": [
+      "khô; khô hanh",
+      "nóng nảy; bực bội",
+      "thịt băm"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "爸 爸 bà": {
+    "vi": [
+      "bố; ba",
+      "cha"
+    ],
+    "note": "unnatural"
+  },
+  "爸爸 爸爸 bà ba": {
+    "vi": [
+      "bố; ba",
+      "cha"
+    ],
+    "note": "unnatural: dictionary label as the first gloss"
+  },
+  "物 物 wù": {
+    "vi": [
+      "vật; đồ vật",
+      "(văn) người khác; ngoại vật"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "獅 狮 shī": {
+    "vi": [
+      "sư tử"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "獲 获 huò": {
+    "vi": [
+      "(văn) bắt; bắt được",
+      "(văn) được; giành được",
+      "gặt hái; thu hoạch"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "理 理 lǐ": {
+    "vi": [
+      "lý; lẽ",
+      "thớ; vân (gỗ)",
+      "bản chất",
+      "trật tự",
+      "lý do",
+      "logic"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "環 环 huán": {
+    "vi": [
+      "vòng; vành",
+      "vòng tròn",
+      "khâu; mắt xích",
+      "vòng (điểm bắn cung)",
+      "vây quanh"
+    ],
+    "note": "wrong: \"lặp\""
+  },
+  "由 由 yóu": {
+    "vi": [
+      "theo",
+      "từ",
+      "do; vì",
+      "qua; bằng",
+      "do (ai làm: 由你决定)"
+    ],
+    "note": "unnatural"
+  },
+  "由於 由于 yóu yú": {
+    "vi": [
+      "do; vì",
+      "bởi vì",
+      "nhờ"
+    ],
+    "note": "wrong: \"kể từ\""
+  },
+  "申 申 shēn": {
+    "vi": [
+      "kéo dài; mở rộng",
+      "trình bày",
+      "giải thích",
+      "Thân (chi thứ 9; 15-17 giờ)",
+      "hướng 240° (la bàn cổ)"
+    ],
+    "note": "too long"
+  },
+  "男 男 nán": {
+    "vi": [
+      "nam; con trai",
+      "nam tước"
+    ],
+    "note": "capitalized"
+  },
+  "男人 男人 nán rén": {
+    "vi": [
+      "đàn ông",
+      "nam giới"
+    ],
+    "note": "unnatural: \"một người đàn ông\""
+  },
+  "界 界 jiè": {
+    "vi": [
+      "ranh giới; biên giới",
+      "giới; lĩnh vực"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "畫 画 huà": {
+    "vi": [
+      "vẽ",
+      "bức tranh",
+      "vạch (đường)",
+      "nét (chữ Hán)",
+      "nét ngang"
+    ],
+    "note": "dictionary notes"
+  },
+  "當 当 dāng": {
+    "vi": [
+      "làm; đảm nhận (vai trò)",
+      "đảm đương",
+      "quản lý",
+      "chịu được",
+      "khi; lúc",
+      "trong lúc"
+    ],
+    "note": "unnatural"
+  },
+  "疑 疑 yí": {
+    "vi": [
+      "nghi ngờ; hoài nghi"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "白 白 bái": {
+    "vi": [
+      "trắng",
+      "trắng như tuyết",
+      "tinh khiết",
+      "sáng",
+      "trống; để trắng",
+      "không; uổng công"
+    ],
+    "note": "wrong: \"tuyết\""
+  },
+  "的 的 de": {
+    "vi": [
+      "của (trợ từ sở hữu)",
+      "(trợ từ sau định ngữ)",
+      "(trợ từ cuối câu, nhấn mạnh)",
+      "(tạo cụm danh từ: 新的 \"cái mới\")"
+    ],
+    "note": "unnatural"
+  },
+  "的 的 dì": {
+    "vi": [
+      "hồng tâm; mục tiêu"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "盃 杯 bēi": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"杯 杯 bēi\""
+  },
+  "盤 盘 pán": {
+    "vi": [
+      "khay; mâm; đĩa",
+      "giá cả thị trường",
+      "đĩa (máy tính)",
+      "cuộn; quấn",
+      "kiểm tra; tra hỏi",
+      "sang nhượng"
+    ],
+    "note": "wrong: \"xây\""
+  },
+  "盤子 盘子 pán zi": {
+    "vi": [
+      "đĩa",
+      "khay"
+    ],
+    "note": "\"chén\" is a bowl"
+  },
+  "相 相 xiāng": {
+    "vi": [
+      "lẫn nhau; với nhau",
+      "tương hỗ",
+      "phím đàn (tỳ bà)"
+    ],
+    "note": "too long"
+  },
+  "省 省 shěng": {
+    "vi": [
+      "tiết kiệm",
+      "bỏ bớt; lược bỏ",
+      "tỉnh",
+      "thủ phủ tỉnh",
+      "bộ (chính phủ Nhật)"
+    ],
+    "note": "wrong: \"kinh tế\""
+  },
+  "看 看 kàn": {
+    "vi": [
+      "nhìn; xem",
+      "đọc",
+      "thăm",
+      "cho rằng; thấy",
+      "trông nom"
+    ],
+    "note": "missing \"thăm\"; \"coi như\" misleading"
+  },
+  "真正 真正 zhēn zhèng": {
+    "vi": [
+      "thật sự; đích thực",
+      "thật; quả thật"
+    ],
+    "note": "first gloss: \"chính hãng\""
+  },
+  "矮 矮 ǎi": {
+    "vi": [
+      "thấp; lùn",
+      "thấp (tường...)",
+      "kém (cấp bậc)"
+    ],
+    "note": "wrong: \"ngắn\""
+  },
+  "碩 硕 shuò": {
+    "vi": [
+      "to; lớn",
+      "thạc sĩ (硕士)"
+    ],
+    "note": "incomplete"
+  },
+  "碼 码 mǎ": {
+    "vi": [
+      "số; mã số",
+      "mã (máy tính)",
+      "cỡ (quần áo)",
+      "yard (đơn vị dài)",
+      "quả cân",
+      "(cổ) mã não"
+    ],
+    "note": "senses not matching the English"
+  },
+  "社 社 shè": {
+    "vi": [
+      "xã; hội; tổ chức",
+      "(cổ) thần đất"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "祝 祝 zhù": {
+    "vi": [
+      "chúc",
+      "cầu chúc",
+      "người khấn (trong lễ tế)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "神 神 shén": {
+    "vi": [
+      "thần; thánh",
+      "thần kỳ; huyền bí",
+      "tinh thần; tâm trí",
+      "có thần; sống động",
+      "thần sắc; vẻ mặt",
+      "(thông tục) siêu; đỉnh"
+    ],
+    "note": "unnatural"
+  },
+  "視 视 shì": {
+    "vi": [
+      "nhìn; xem"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "秀 秀 xiù": {
+    "vi": [
+      "đẹp; thanh tú",
+      "xuất sắc",
+      "show; trình diễn",
+      "(văn) trổ bông"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "秖 只 zhī": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"隻 只 zhī\""
+  },
+  "穫 获 huò": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"獲 获 huò\""
+  },
+  "究竟 究竟 jiū jìng": {
+    "vi": [
+      "rốt cuộc",
+      "cuối cùng; xét cho cùng",
+      "kết quả; ngọn ngành"
+    ],
+    "note": "literal translation"
+  },
+  "空調 空调 kōng tiáo": {
+    "vi": [
+      "điều hoà",
+      "máy điều hoà"
+    ],
+    "note": "too long"
+  },
+  "站 站 zhàn": {
+    "vi": [
+      "trạm; ga",
+      "đứng",
+      "dừng",
+      "chi nhánh; trạm",
+      "trang web"
+    ],
+    "note": "unnatural"
+  },
+  "笑話 笑话 xiào hua": {
+    "vi": [
+      "chuyện cười; trò đùa",
+      "chê cười; chế giễu",
+      "nực cười; vô lý"
+    ],
+    "note": "classifier note"
+  },
+  "符 符 fú": {
+    "vi": [
+      "ký hiệu; dấu",
+      "bùa",
+      "niêm phong",
+      "phù hợp",
+      "thẻ đối chiếu"
+    ],
+    "note": "unnatural"
+  },
+  "第 第 dì": {
+    "vi": [
+      "thứ (第六: thứ sáu)",
+      "thứ bậc (thi cử thời xưa)",
+      "dinh thự (quan lại, xưa)",
+      "(văn) nhưng",
+      "(văn) chỉ"
+    ],
+    "note": "too long"
+  },
+  "筆 笔 bǐ": {
+    "vi": [
+      "bút",
+      "nét bút",
+      "văn phong; bút pháp",
+      "nét (chữ Hán)",
+      "khoản (tiền); món",
+      "viết"
+    ],
+    "note": "wrong: \"bút chì\""
+  },
+  "等 等 děng": {
+    "vi": [
+      "đợi; chờ",
+      "đến khi; khi",
+      "vân vân; v.v.",
+      "loại; hạng; cấp",
+      "bằng; như nhau",
+      "(kết thúc liệt kê)"
+    ],
+    "note": "too long"
+  },
+  "節 节 jié": {
+    "vi": [
+      "đốt; khớp",
+      "đoạn; phần",
+      "tiết khí",
+      "ngày lễ; tết",
+      "tiết kiệm",
+      "khí tiết"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "算 算 suàn": {
+    "vi": [
+      "tính; tính toán",
+      "coi như; xem như"
+    ],
+    "note": "wrong: \"toán\""
+  },
+  "篇 篇 piān": {
+    "vi": [
+      "bài; thiên (lượng từ cho bài viết)",
+      "tờ",
+      "bài viết",
+      "thẻ tre ghi chép (xưa)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "簽 签 qiān": {
+    "vi": [
+      "ký (tên)",
+      "phê (ngắn) vào văn bản",
+      "thẻ tre (có khắc chữ)",
+      "thị thực; visa",
+      "thẻ xăm; thăm (bốc thăm)",
+      "que gỗ nhỏ"
+    ],
+    "note": "dictionary note"
+  },
+  "籖 签 qiān": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"簽 签 qiān\""
+  },
+  "籤 签 qiān": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"簽 签 qiān\""
+  },
+  "米飯 米饭 mǐ fàn": {
+    "vi": [
+      "cơm"
+    ],
+    "note": "wrong"
+  },
+  "紅 红 hóng": {
+    "vi": [
+      "đỏ",
+      "nổi tiếng; đắt khách",
+      "cách mạng",
+      "tiền thưởng; lãi"
+    ],
+    "note": "unnatural"
+  },
+  "給 给 gěi": {
+    "vi": [
+      "cho; đưa cho",
+      "cho; để (ai)",
+      "vì (ai)",
+      "cho phép; để",
+      "làm giúp (ai)"
+    ],
+    "note": "unnatural: \"cho lợi ích của\""
+  },
+  "綠 绿 lǜ": {
+    "vi": [
+      "xanh lá",
+      "(lóng) cắm sừng"
+    ],
+    "note": "too long"
+  },
+  "緊張 紧张 jǐn zhāng": {
+    "vi": [
+      "căng thẳng; hồi hộp",
+      "khẩn trương",
+      "gay go; căng",
+      "khan hiếm"
+    ],
+    "note": "wrong glosses"
+  },
+  "總 总 zǒng": {
+    "vi": [
+      "tổng; toàn bộ",
+      "tổng hợp; tóm lại",
+      "luôn luôn",
+      "dù sao; rốt cuộc",
+      "chắc chắn",
+      "sếp; tổng (总经理, 总编)"
+    ],
+    "note": "unnatural"
+  },
+  "總結 总结 zǒng jié": {
+    "vi": [
+      "tổng kết; tóm tắt",
+      "kết luận",
+      "bản tổng kết"
+    ],
+    "note": "wrong: \"sơ yếu lý lịch\""
+  },
+  "纔 才 cái": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"才 才 cái\""
+  },
+  "羨 羡 xiàn": {
+    "vi": [
+      "thèm muốn; ghen tị"
+    ],
+    "note": "unnatural"
+  },
+  "習 习 xí": {
+    "vi": [
+      "luyện tập; ôn",
+      "học",
+      "thói quen",
+      "phong tục"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "翻 翻 fān": {
+    "vi": [
+      "lật",
+      "lật lại",
+      "lật úp",
+      "lục tìm",
+      "dịch",
+      "giải mã"
+    ],
+    "note": "wrong: \"dịch mã\""
+  },
+  "老 老 lǎo": {
+    "vi": [
+      "già",
+      "lão; anh (trước họ, tỏ thân mật: 老王)",
+      "đáng kính",
+      "có kinh nghiệm",
+      "lâu năm",
+      "luôn luôn"
+    ],
+    "note": "too long"
+  },
+  "者 者 zhě": {
+    "vi": [
+      "người (làm ...: 作者 tác giả)",
+      "người (liên quan đến ...)",
+      "(chỉ điều nói ở trên)",
+      "(ngắt câu trước khi định nghĩa)"
+    ],
+    "note": "too long"
+  },
+  "耐 耐 nài": {
+    "vi": [
+      "chịu; chịu đựng; chịu được"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "耳 耳 ěr": {
+    "vi": [
+      "tai",
+      "quai; tay cầm",
+      "(văn cổ) mà thôi"
+    ],
+    "note": "literal translation"
+  },
+  "聯 联 lián": {
+    "vi": [
+      "liên kết; liên hợp; kết hợp",
+      "câu đối"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "聰 聪 cōng": {
+    "vi": [
+      "thông minh; nhanh nhạy",
+      "(văn) thính tai"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "肯定 肯定 kěn dìng": {
+    "vi": [
+      "chắc chắn",
+      "nhất định",
+      "khẳng định; công nhận",
+      "khẳng định (câu trả lời)"
+    ],
+    "note": "wrong: \"tích cực\""
+  },
+  "脫 脱 tuō": {
+    "vi": [
+      "cởi",
+      "rụng; tróc",
+      "thoát",
+      "thoát khỏi"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "自 自 zì": {
+    "vi": [
+      "tự; bản thân",
+      "từ",
+      "tự nhiên; đương nhiên"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "臺 台 tái": {
+    "vi": [
+      "bục; đài",
+      "sân khấu",
+      "sân thượng",
+      "giá; bệ",
+      "đài (phát thanh, truyền hình)",
+      "chiếc (lượng từ cho máy móc)"
+    ],
+    "note": "wrong: \"nhà ga\""
+  },
+  "興 兴 xìng": {
+    "vi": [
+      "hứng; hứng khởi",
+      "hứng thú",
+      "phấn khích"
+    ],
+    "note": "unnatural"
+  },
+  "興趣 兴趣 xìng qù": {
+    "vi": [
+      "hứng thú",
+      "sở thích"
+    ],
+    "note": "too long"
+  },
+  "舊 旧 jiù": {
+    "vi": [
+      "cũ",
+      "trước đây",
+      "cũ; sờn (do lâu)"
+    ],
+    "note": "dictionary note"
+  },
+  "色 色 sè": {
+    "vi": [
+      "màu; màu sắc",
+      "vẻ mặt",
+      "dáng vẻ",
+      "sắc dục"
+    ],
+    "note": "unnatural"
+  },
+  "苹 苹 píng": {
+    "vi": [
+      "(dùng trong 苹果: quả táo)",
+      "bèo"
+    ],
+    "note": "unnatural"
+  },
+  "著 著 zhù": {
+    "vi": [
+      "làm rõ; nổi bật",
+      "tỏ rõ",
+      "chứng tỏ",
+      "viết; trứ tác",
+      "tác phẩm",
+      "nổi tiếng; xuất sắc"
+    ],
+    "note": "literal translation"
+  },
+  "葉子 叶子 yè zi": {
+    "vi": [
+      "lá; lá cây",
+      "(lóng) cần sa"
+    ],
+    "note": "classifier note"
+  },
+  "藍 蓝 lán": {
+    "vi": [
+      "xanh lam; xanh da trời",
+      "cây chàm"
+    ],
+    "note": "wrong: \"dị thảo\""
+  },
+  "血 血 xuè": {
+    "vi": [
+      "máu"
+    ],
+    "note": "pronunciation note"
+  },
+  "行 行 xíng": {
+    "vi": [
+      "được; ổn; giỏi",
+      "đi",
+      "chuyến đi",
+      "tạm thời",
+      "lưu hành",
+      "làm; thực hiện"
+    ],
+    "note": "missing the learner meaning"
+  },
+  "行李箱 行李箱 xíng li xiāng": {
+    "vi": [
+      "vali",
+      "khoang hành lý",
+      "hộc hành lý (trên máy bay)",
+      "cốp xe"
+    ],
+    "note": "typo: \"trố̂ng xe\""
+  },
+  "衫 衫 shān": {
+    "vi": [
+      "áo",
+      "áo không tay (xẻ hai bên)"
+    ],
+    "note": "unnatural"
+  },
+  "被 被 bèi": {
+    "vi": [
+      "chăn",
+      "đắp; phủ",
+      "bị (gặp điều không may)",
+      "bị; được (thể bị động)",
+      "(mỉa mai) bị \"...\" (被旅游)"
+    ],
+    "note": "too long"
+  },
+  "裡 里 lǐ": {
+    "vi": [
+      "trong; bên trong",
+      "phía trong",
+      "lót (áo)",
+      "nội bộ"
+    ],
+    "note": "first gloss: \"lót\""
+  },
+  "親戚 亲戚 qīn qi": {
+    "vi": [
+      "họ hàng; người thân"
+    ],
+    "note": "unnatural"
+  },
+  "角 角 jiǎo": {
+    "vi": [
+      "góc",
+      "góc cạnh",
+      "sừng",
+      "hình sừng",
+      "hào (0,1 tệ)"
+    ],
+    "note": "too long"
+  },
+  "訪 访 fǎng": {
+    "vi": [
+      "thăm; đến thăm",
+      "hỏi; tìm hiểu"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "訴 诉 sù": {
+    "vi": [
+      "kể; nói",
+      "kêu ca",
+      "kiện"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "註 注 zhù": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"注 注 zhù\""
+  },
+  "詞語 词语 cí yǔ": {
+    "vi": [
+      "từ; từ ngữ",
+      "thuật ngữ",
+      "cách diễn đạt"
+    ],
+    "note": "too long"
+  },
+  "話 话 huà": {
+    "vi": [
+      "lời; lời nói",
+      "nói chuyện",
+      "tiếng; ngôn ngữ",
+      "phương ngữ"
+    ],
+    "note": "first gloss: \"phương ngữ\""
+  },
+  "誠 诚 chéng": {
+    "vi": [
+      "chân thành",
+      "(văn) thật sự; quả thật"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "認為 认为 rèn wéi": {
+    "vi": [
+      "cho rằng; nghĩ rằng"
+    ],
+    "note": "unnatural: \"xem xét\""
+  },
+  "誤 误 wù": {
+    "vi": [
+      "lỗi; sai lầm",
+      "nhầm",
+      "lỡ",
+      "làm hại",
+      "làm chậm trễ",
+      "bỏ bê"
+    ],
+    "note": "unnatural"
+  },
+  "說 说 shuō": {
+    "vi": [
+      "nói",
+      "giải thích; bình luận",
+      "mắng; trách",
+      "học thuyết; thuyết"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "請 请 qǐng": {
+    "vi": [
+      "mời",
+      "xin; làm ơn (làm gì)",
+      "đãi (ăn)",
+      "yêu cầu; nhờ"
+    ],
+    "note": "unnatural: \"mời mọc\""
+  },
+  "講 讲 jiǎng": {
+    "vi": [
+      "nói",
+      "giảng; giải thích",
+      "thương lượng",
+      "nhấn mạnh",
+      "chú trọng; cầu kỳ",
+      "về mặt (nào đó)"
+    ],
+    "note": "wrong: \"kĩ lưỡng\""
+  },
+  "貌 貌 mào": {
+    "vi": [
+      "dáng vẻ; diện mạo"
+    ],
+    "note": "unnatural"
+  },
+  "負 负 fù": {
+    "vi": [
+      "gánh; mang",
+      "cõng",
+      "phụ; quay lưng",
+      "thua",
+      "âm (toán học)"
+    ],
+    "note": "wrong: \"phủ định\""
+  },
+  "賓 宾 bīn": {
+    "vi": [
+      "khách mời",
+      "khách",
+      "tân ngữ (ngữ pháp)"
+    ],
+    "note": "wrong: \"đối tượng\""
+  },
+  "起來 起来 qi lai": {
+    "vi": [
+      "(sau động từ) bắt đầu ...",
+      "(sau động từ) lên (站起来)",
+      "(chỉ sự hoàn thành)",
+      "(sau 看, 听...) xem ra; nghe có vẻ"
+    ],
+    "note": "too long"
+  },
+  "趟 趟 tàng": {
+    "vi": [
+      "chuyến; lượt (lượng từ)",
+      "một lần",
+      "một chuyến"
+    ],
+    "note": "too long"
+  },
+  "距 距 jù": {
+    "vi": [
+      "cách (bao xa)",
+      "khoảng cách",
+      "cựa (gà)"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "跟 跟 gēn": {
+    "vi": [
+      "với; cùng",
+      "theo; đi theo",
+      "gót chân",
+      "đi cùng",
+      "(phụ nữ) lấy (chồng)",
+      "so với"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "踢 踢 tī": {
+    "vi": [
+      "đá",
+      "chơi (bóng đá)",
+      "(lóng) tomboy (đồng tính nữ)"
+    ],
+    "note": "too long"
+  },
+  "躺 躺 tǎng": {
+    "vi": [
+      "nằm",
+      "ngả lưng"
+    ],
+    "note": "unnatural"
+  },
+  "車 车 chē": {
+    "vi": [
+      "xe",
+      "phương tiện",
+      "máy",
+      "tiện (bằng máy tiện)"
+    ],
+    "note": "wrong: \"mài giũa\""
+  },
+  "較 较 jiào": {
+    "vi": [
+      "so sánh",
+      "(văn) tranh chấp",
+      "so với",
+      "tương đối; khá"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "輕鬆 轻松 qīng sōng": {
+    "vi": [
+      "nhẹ nhàng; thoải mái",
+      "dễ dàng",
+      "thư giãn"
+    ],
+    "note": "unnatural"
+  },
+  "輸 输 shū": {
+    "vi": [
+      "thua",
+      "vận chuyển; truyền",
+      "quyên góp",
+      "nhập (mật khẩu)"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "農 农 nóng": {
+    "vi": [
+      "nông nghiệp; nhà nông"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "迎 迎 yíng": {
+    "vi": [
+      "đón; chào đón",
+      "đón đầu; tiến lên đối mặt"
+    ],
+    "note": "unnatural"
+  },
+  "迴 回 huí": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"回 回 huí\""
+  },
+  "逐 逐 zhú": {
+    "vi": [
+      "đuổi theo; theo đuổi",
+      "xua đuổi",
+      "lần lượt; từng cái một"
+    ],
+    "note": "wrong: \"cá nhân\""
+  },
+  "這 这 zhè": {
+    "vi": [
+      "này; đây",
+      "cái này; những ... này"
+    ],
+    "note": "unnatural"
+  },
+  "連 连 lián": {
+    "vi": [
+      "nối; liền",
+      "kết nối",
+      "liên tục",
+      "liên tiếp",
+      "kể cả; ngay cả"
+    ],
+    "note": "wrong: \"gia nhập\"; missing \"ngay cả\""
+  },
+  "進 进 jìn": {
+    "vi": [
+      "vào; đi vào",
+      "tiến lên",
+      "tiến bộ",
+      "đưa vào",
+      "nộp"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "遇 遇 yù": {
+    "vi": [
+      "gặp; gặp gỡ (tình cờ)",
+      "đối xử; đãi ngộ"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "遍 遍 biàn": {
+    "vi": [
+      "lượt; lần (từ đầu đến cuối)",
+      "khắp; khắp nơi"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "過 过 guò": {
+    "vi": [
+      "qua; đi qua",
+      "vượt qua",
+      "trải qua (thời gian)",
+      "đón; ăn (lễ, Tết)",
+      "sống",
+      "sống qua ngày"
+    ],
+    "note": "wrong: \"hòa hợp\""
+  },
+  "過程 过程 guò chéng": {
+    "vi": [
+      "quá trình"
+    ],
+    "note": "unnatural"
+  },
+  "道 道 dào": {
+    "vi": [
+      "đường; con đường",
+      "đạo lý; lẽ",
+      "đạo; nghệ (kỹ năng)",
+      "Đạo (Đạo giáo)",
+      "nói (dẫn lời)",
+      "nói (lời lịch sự: 道歉, 道谢)"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "那 那 nà": {
+    "vi": [
+      "kia; đó",
+      "cái đó; người đó",
+      "vậy thì"
+    ],
+    "note": "pronunciation note in the first gloss"
+  },
+  "酸 酸 suān": {
+    "vi": [
+      "chua",
+      "chua xót; đau lòng",
+      "đau buồn",
+      "ê ẩm; nhức mỏi"
+    ],
+    "note": "wrong: \"sưng đau\""
+  },
+  "錢 钱 qián": {
+    "vi": [
+      "tiền",
+      "đồng xu",
+      "chỉ; đồng cân (1/10 lạng)"
+    ],
+    "note": "first gloss: \"tiền xu\""
+  },
+  "錯 错 cuò": {
+    "vi": [
+      "sai; nhầm",
+      "lỗi",
+      "tệ; kém (不错: không tệ)",
+      "đan xen",
+      "phức tạp",
+      "mài"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "鍾 钟 zhōng": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"鐘 钟 zhōng\""
+  },
+  "鐘 钟 zhōng": {
+    "vi": [
+      "chuông",
+      "đồng hồ",
+      "giờ; tiếng (三点钟: ba giờ)",
+      "chén không quai",
+      "dồn (tình cảm)"
+    ],
+    "note": "too long"
+  },
+  "長 长 cháng": {
+    "vi": [
+      "dài",
+      "chiều dài",
+      "sở trường; điểm mạnh",
+      "giỏi về",
+      "(văn) dư; thừa"
+    ],
+    "note": "wrong: \"mãi mãi; luôn luôn\""
+  },
+  "開 开 kāi": {
+    "vi": [
+      "mở",
+      "(xe, tàu) chạy; khởi hành",
+      "bật; lái; vận hành",
+      "sôi",
+      "kê (đơn thuốc); viết (hoá đơn)",
+      "(bổ ngữ) ra; rời"
+    ],
+    "note": "literal grammar note"
+  },
+  "間 间 jiān": {
+    "vi": [
+      "giữa; ở giữa",
+      "trong số",
+      "trong (khoảng thời gian, không gian)",
+      "phòng",
+      "gian (nhà)",
+      "gian (lượng từ cho phòng)"
+    ],
+    "note": "too long"
+  },
+  "關 关 guān": {
+    "vi": [
+      "đóng; tắt",
+      "giam; nhốt",
+      "liên quan",
+      "cửa ải"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "阯 址 zhǐ": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"址 址 zhǐ\""
+  },
+  "阿 阿 ā": {
+    "vi": [
+      "(tiền tố thân mật trước tên, xưng hô: 阿姨)"
+    ],
+    "note": "too long"
+  },
+  "附近 附近 fù jìn": {
+    "vi": [
+      "gần đây; lân cận",
+      "khu vực xung quanh"
+    ],
+    "note": "wrong: \"hàng xóm\""
+  },
+  "除了 除了 chú le": {
+    "vi": [
+      "ngoài ... ra",
+      "không ... thì ... (除了 A 就是 B)"
+    ],
+    "note": "unnatural"
+  },
+  "陽 阳 yáng": {
+    "vi": [
+      "mặt trời",
+      "dương (điện)",
+      "dương (nguyên lý nam)",
+      "Dương (đối với Âm 阴)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "陽光 阳光 yáng guāng": {
+    "vi": [
+      "ánh nắng",
+      "(tính cách) lạc quan; năng động",
+      "minh bạch"
+    ],
+    "note": "too long"
+  },
+  "隻 只 zhī": {
+    "vi": [
+      "con; chiếc (lượng từ cho động vật, một chiếc trong đôi...)"
+    ],
+    "note": "too long; wrong second gloss"
+  },
+  "零 零 líng": {
+    "vi": [
+      "không; số 0",
+      "linh; lẻ (一百零一)",
+      "vụn vặt"
+    ],
+    "note": "wrong: \"phân số\""
+  },
+  "電 电 diàn": {
+    "vi": [
+      "điện",
+      "sét",
+      "(thuộc về) điện",
+      "bị điện giật",
+      "điện thoại; điện báo",
+      "gọi điện; đánh điện"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "電子 电子 diàn zǐ": {
+    "vi": [
+      "điện tử",
+      "electron"
+    ],
+    "note": "misspelled"
+  },
+  "面 面 miàn": {
+    "vi": [
+      "mặt",
+      "bên; phía",
+      "bề mặt",
+      "lượng từ cho vật phẳng (gương, cờ...)",
+      "mì; sợi mì",
+      "bột"
+    ],
+    "note": "unnatural; \"mì\" from the 麵 entry moved up"
+  },
+  "竟 竟 jìng": {
+    "vi": [
+      "không ngờ; vậy mà",
+      "thật ra",
+      "lại dám (đến mức)",
+      "quả nhiên"
+    ],
+    "note": "literal translation"
+  },
+  "竟然 竟然 jìng rán": {
+    "vi": [
+      "không ngờ; vậy mà",
+      "lại dám; đến mức"
+    ],
+    "note": "literal translation"
+  },
+  "響 响 xiǎng": {
+    "vi": [
+      "vang; kêu",
+      "tiếng; âm thanh",
+      "tiếng vang",
+      "phát ra tiếng",
+      "reo (chuông)"
+    ],
+    "note": "wrong: \"rung\""
+  },
+  "順便 顺便 shùn biàn": {
+    "vi": [
+      "tiện thể; nhân tiện",
+      "thuận tiện"
+    ],
+    "note": "unnatural"
+  },
+  "順利 顺利 shùn lì": {
+    "vi": [
+      "thuận lợi; suôn sẻ"
+    ],
+    "note": "unnatural"
+  },
+  "頓 顿 dùn": {
+    "vi": [
+      "bữa; trận (lượng từ)",
+      "dừng; ngừng",
+      "tạm ngừng",
+      "sắp xếp",
+      "dập đầu",
+      "dậm (chân)"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "頭 头 tóu": {
+    "vi": [
+      "đầu",
+      "kiểu tóc",
+      "đỉnh; đầu (phía trên)",
+      "đầu; cuối",
+      "đầu mút",
+      "mẩu"
+    ],
+    "note": "wrong: \"tàn dư\""
+  },
+  "題 题 tí": {
+    "vi": [
+      "đề; câu hỏi",
+      "vấn đề thảo luận",
+      "đề thi",
+      "chủ đề",
+      "đề (chữ, thơ)",
+      "nhắc đến"
+    ],
+    "note": "wrong: \"đề lên\""
+  },
+  "顏 颜 yán": {
+    "vi": [
+      "màu sắc",
+      "nét mặt; sắc mặt",
+      "dung mạo"
+    ],
+    "note": "unnatural"
+  },
+  "顔 颜 yán": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"顏 颜 yán\""
+  },
+  "願 愿 yuàn": {
+    "vi": [
+      "mong muốn; nguyện vọng",
+      "bằng lòng; sẵn lòng",
+      "mong; chúc (愿你...)",
+      "lời thề nguyền",
+      "thật thà, cẩn trọng"
+    ],
+    "note": "literal \"bound form\" label"
+  },
+  "飯 饭 fàn": {
+    "vi": [
+      "cơm",
+      "bữa ăn",
+      "fan; người hâm mộ"
+    ],
+    "note": "unnatural"
+  },
+  "餃 饺 jiǎo": {
+    "vi": [
+      "sủi cảo; bánh chẻo"
+    ],
+    "note": "unnatural"
+  },
+  "餃子 饺子 jiǎo zi": {
+    "vi": [
+      "sủi cảo; bánh chẻo",
+      "há cảo áp chảo"
+    ],
+    "note": "wrong: \"bánh hấp\""
+  },
+  "餅 饼 bǐng": {
+    "vi": [
+      "bánh (tròn dẹt)",
+      "bánh quy",
+      "bánh",
+      "bánh ngọt"
+    ],
+    "note": "garbled gloss"
+  },
+  "館 馆 guǎn": {
+    "vi": [
+      "toà nhà; quán",
+      "cửa hàng; tiệm",
+      "quán (nhà hàng, khách sạn...)",
+      "sứ quán; lãnh sự quán",
+      "trường tư (xưa)"
+    ],
+    "note": "unnatural"
+  },
+  "高 高 gāo": {
+    "vi": [
+      "cao",
+      "trên mức trung bình",
+      "to; lớn (âm thanh)",
+      "(kính ngữ) quý (高姓 quý danh)"
+    ],
+    "note": "unnatural"
+  },
+  "鬆 松 sōng": {
+    "vi": [],
+    "note": "the reviewed meanings are on \"松 松 sōng\""
+  },
+  "鳥 鸟 niǎo": {
+    "vi": [
+      "chim",
+      "bộ \"điểu\" (bộ thủ 196)",
+      "(phương ngữ) đếm xỉa đến",
+      "(chửi) chết tiệt"
+    ],
+    "note": "repeated gloss"
+  },
+  "鹹 咸 xián": {
+    "vi": [
+      "mặn",
+      "ướp muối",
+      "keo kiệt"
+    ],
+    "note": "first gloss: the learner meaning"
+  },
+  "麻煩 麻烦 má fan": {
+    "vi": [
+      "phiền phức; rắc rối",
+      "phiền; bất tiện",
+      "làm phiền (ai)"
+    ],
+    "note": "repeated gloss"
+  },
+  "麼 么 me": {
+    "vi": [
+      "(hậu tố trong 什么 gì, 这么 như thế...)"
+    ],
+    "note": "unnatural"
+  },
+  "點 点 diǎn": {
+    "vi": [
+      "điểm; chấm",
+      "giờ (lúc)",
+      "một chút",
+      "gọi (món ăn)",
+      "chạm nhẹ; chấm",
+      "nhỏ (thuốc)"
+    ],
+    "note": "first gloss: the learner meanings"
+  }
+}

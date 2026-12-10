@@ -18,7 +18,16 @@ export interface CedictEntry {
    * English one in the same position; otherwise CVDICT split or merged them.
    */
   vietnamese?: string[]
+  /** The Vietnamese comes from vi-overrides.json, reviewed by the project: used as is. */
+  vietnameseReviewed?: true
 }
+
+/**
+ * Vietnamese reviewed by the project (sources/vi-overrides.json), by the same
+ * key as CVDICT: "traditional simplified pinyin" (tone marks). It replaces
+ * CVDICT's glosses for that entry; an empty `vi` removes them.
+ */
+export type ViOverrides = Readonly<Record<string, { vi: string[]; note: string }>>
 
 /** CC-CEDICT entries grouped by their simplified form. */
 export type CedictIndex = ReadonlyMap<string, readonly CedictEntry[]>
@@ -75,7 +84,7 @@ const NON_TRANSLATION_MEANINGS = [
  * Reads `cedict.json` and groups the entries by simplified form, with the pinyin in tone marks.
  * With CVDICT, each entry also gets its Vietnamese glosses.
  */
-export function createCedictIndex(json: string, cvdict?: CvdictIndex): CedictIndex {
+export function createCedictIndex(json: string, cvdict?: CvdictIndex, viOverrides: ViOverrides = {}): CedictIndex {
   const entries: CedictEntry[] = JSON.parse(json)
   const index = new Map<string, CedictEntry[]>()
   // CC-CEDICT repeats some lines (same hanzi and pinyin); CVDICT repeats them in the same order
@@ -87,13 +96,16 @@ export function createCedictIndex(json: string, cvdict?: CvdictIndex): CedictInd
     const repeat = repeats.get(key) ?? 0
     repeats.set(key, repeat + 1)
     const vietnamese = cvdict && cvdictGlosses(cvdict, entry.traditional, entry.simplified, pinyin)[repeat]
+    const reviewed = Object.hasOwn(viOverrides, key) ? viOverrides[key]! : undefined
     const toneMarked: CedictEntry = {
       ...entry,
       pinyin,
       english: order.map((position) => entry.english[position]!),
-      ...(vietnamese && {
-        vietnamese: vietnamese.length === entry.english.length ? order.map((position) => vietnamese[position]!) : [...vietnamese],
-      }),
+      ...(reviewed
+        ? { vietnamese: [...reviewed.vi], vietnameseReviewed: true }
+        : vietnamese && {
+            vietnamese: vietnamese.length === entry.english.length ? order.map((position) => vietnamese[position]!) : [...vietnamese],
+          }),
     }
     const list = index.get(entry.simplified) ?? []
     list.push(toneMarked)
@@ -200,6 +212,7 @@ export function vietnameseMeanings(entries: readonly CedictEntry[]): string[] {
   const vietnamese = entries.flatMap((entry) => {
     const positions = kept.filter((gloss) => gloss.entry === entry).map((gloss) => gloss.position)
     if (!entry.vietnamese || positions.length === 0) return []
+    if (entry.vietnameseReviewed) return entry.vietnamese
     if (entry.vietnamese.length !== entry.english.length) {
       // CVDICT split or merged the glosses, so they can't be paired: its translations are used in order
       const english = entry.english.join(' ')
@@ -211,6 +224,21 @@ export function vietnameseMeanings(entries: readonly CedictEntry[]): string[] {
     })
   })
   return [...new Set(vietnamese.map(cleanMeaning))].filter((meaning) => meaning !== '').slice(0, kept.length)
+}
+
+/**
+ * Problems with vi-overrides.json, so a mistake can't silently do nothing:
+ * a key that is no CC-CEDICT entry (a typo), or a reviewed gloss that no
+ * entry shows (the Vietnamese can't have more glosses than the English).
+ */
+export function viOverrideProblems(viOverrides: ViOverrides, cedict: CedictIndex, shown: readonly (readonly string[] | undefined)[]): string[] {
+  const keys = new Set([...cedict.values()].flat().map((entry) => `${entry.traditional} ${entry.simplified} ${entry.pinyin}`))
+  const glosses = new Set(shown.flatMap((vi) => vi ?? []))
+  return Object.entries(viOverrides).flatMap(([key, { vi }]) =>
+    !keys.has(key)
+      ? [`Vietnamese override "${key}": no such CC-CEDICT entry`]
+      : vi.filter((gloss) => !glosses.has(gloss)).map((gloss) => `Vietnamese override "${key}": "${gloss}" is not shown in any entry`),
+  )
 }
 
 interface Gloss {

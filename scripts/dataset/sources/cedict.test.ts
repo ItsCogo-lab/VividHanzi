@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cedictFixture } from '../fixtures/cedict.ts'
-import { cleanMeaning, createCedictIndex, findEntries, readingOf, traditionalOf, usableMeanings, vietnameseMeanings } from './cedict.ts'
+import { cleanMeaning, createCedictIndex, findEntries, readingOf, traditionalOf, usableMeanings, vietnameseMeanings, viOverrideProblems } from './cedict.ts'
 import { parseCvdict } from './cvdict.ts'
 
 const index = createCedictIndex(cedictFixture)
@@ -136,6 +136,36 @@ describe('CC-CEDICT adapter', () => {
 
     it('without CVDICT there are no Vietnamese meanings', () => {
       expect(vietnameseMeanings(findEntries(index, '柠檬', 'níng méng'))).toEqual([])
+    })
+  })
+
+  describe('reviewed Vietnamese (vi-overrides.json)', () => {
+    const entries = [
+      { traditional: '看', simplified: '看', pinyin: 'kan4', english: ['to see; to look at', 'to visit; to call on', 'to look after'] },
+      { traditional: '顔', simplified: '颜', pinyin: 'yan2', english: ['Japanese variant of 顏|颜[yan2]'] },
+    ]
+    const cvdict = '看 看 [kan4] /xem thăm; thăm viếng/thăm/chăm sóc/\n顔 颜 [yan2] /biến thể Nhật Bản của 顏|颜[yan2]/'
+    const overrides = {
+      '看 看 kàn': { vi: ['nhìn; xem', 'thăm'], note: 'first gloss' },
+      '顔 颜 yán': { vi: [], note: 'a note, not a meaning' },
+    }
+    const reviewed = createCedictIndex(JSON.stringify(entries), parseCvdict(cvdict), overrides)
+
+    it('replaces CVDICT for that entry, as is', () => {
+      expect(vietnameseMeanings(findEntries(reviewed, '看', 'kàn'))).toEqual(['nhìn; xem', 'thăm'])
+    })
+
+    it('an empty list removes the CVDICT glosses', () => {
+      expect(vietnameseMeanings(findEntries(reviewed, '颜', 'yán'))).toEqual([])
+    })
+
+    it('reports a key that is no CC-CEDICT entry and a gloss that is not shown', () => {
+      const shown = [vietnameseMeanings(findEntries(reviewed, '看', 'kàn'))]
+      expect(viOverrideProblems(overrides, reviewed, shown)).toEqual([])
+      expect(viOverrideProblems({ '看 看 kān': { vi: ['trông'], note: '' } }, reviewed, shown)).toEqual(['Vietnamese override "看 看 kān": no such CC-CEDICT entry'])
+      expect(viOverrideProblems({ '看 看 kàn': { vi: ['nhìn; xem', 'đọc'], note: '' } }, reviewed, shown)).toEqual([
+        'Vietnamese override "看 看 kàn": "đọc" is not shown in any entry',
+      ])
     })
   })
 })
