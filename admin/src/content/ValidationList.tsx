@@ -26,18 +26,19 @@ export function ValidationList({
       {errors.length > 0 && (
         <div>
           {!hideHeading && <h3 className="font-medium text-danger">{text.topicSet.errors}</h3>}
-          <ul className="list-disc pl-5 text-danger">
+          <ul className="flex flex-col gap-1 text-danger">
             {[...grouped].map(([error, { index, count }]) => {
               const label = count > 1 ? `${error}${text.topicSet.repeated(count)}` : error
               return (
-                <li key={error}>
+                // Our own bullet: a list marker lines up with the last line of a wrapped button (buttons are inline-block)
+                <li key={error} className="flex gap-2">
+                  <span aria-hidden="true">•</span>
                   {onPick ? (
-                    // inline, not inline-block: the list bullet stays on the first line of a wrapped message
-                    <button type="button" onClick={() => onPick(index)} className="inline text-left underline-offset-2 hover:underline">
+                    <button type="button" onClick={() => onPick(index)} className="min-w-0 text-left underline-offset-2 hover:underline">
                       {label}
                     </button>
                   ) : (
-                    label
+                    <span className="min-w-0">{label}</span>
                   )}
                 </li>
               )

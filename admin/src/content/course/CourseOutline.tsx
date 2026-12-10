@@ -20,8 +20,10 @@ type CourseOutlineProps = {
 const small = 'px-2 py-1 text-sm'
 // Compact square buttons for the row tools, so the names keep their room
 const tool = 'h-7 w-7 px-0! py-0! text-sm'
-// Hidden until the row is hovered or holds the focus: always there for the keyboard
-const rowTools = 'flex shrink-0 gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+// Hidden until the row is hovered or holds the focus: always there for the keyboard.
+// Laid over the row's right end, so the name keeps the whole width when the tools are hidden
+const rowTools =
+  'absolute right-0 top-1/2 flex -translate-y-1/2 gap-1 rounded-lg bg-surface pl-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100'
 
 const itemClasses = (on: boolean) =>
   `min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left break-words ${on ? 'bg-accent-soft font-medium text-accent-strong' : 'hover:bg-paper'}`
@@ -60,7 +62,7 @@ export function CourseOutline({ course, selection, publishedIds, issues, statuse
           const name = chapter.title.vi || text.course.untitled
           return (
             <li key={chapter.id} className="flex flex-col gap-1">
-              <div className="group flex items-center gap-1">
+              <div className="group relative flex items-center gap-1">
                 <button
                   type="button"
                   aria-current={isOn('chapter', chapter.id)}
@@ -99,7 +101,7 @@ export function CourseOutline({ course, selection, publishedIds, issues, statuse
                   const lessonName = lesson.title.vi || text.course.untitled
                   const published = publishedIds.has(lesson.id)
                   return (
-                    <li key={lesson.id} className="group flex items-center gap-1">
+                    <li key={lesson.id} className="group relative flex items-center gap-1">
                       <button
                         type="button"
                         aria-current={isOn('lesson', lesson.id)}
