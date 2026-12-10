@@ -33,6 +33,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",
     "hanzi-writer": "3.7.3",
+    "pdfjs-dist": "^5.7.284",
     "pinyin-pro": "3.29.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase } from '../test/fakeSupabase.ts'
-import { AiFillError, callAiFill, deleteAiProvider, saveAiProvider, setActiveAiProvider } from './aiApi.ts'
+import { AiFillError, callAiFill, callCourseOutline, deleteAiProvider, saveAiProvider, setActiveAiProvider } from './aiApi.ts'
 
 const items = [{ id: 'a', zh: '我' }]
 
@@ -29,6 +29,26 @@ describe('callAiFill', () => {
   it('reports a failed fetch as network', async () => {
     await expect(callAiFill(failing(null), 'topic_set', items)).rejects.toBeInstanceOf(AiFillError)
     await expect(callAiFill(failing(null), 'topic_set', items)).rejects.toMatchObject({ code: 'network' })
+  })
+})
+
+describe('callCourseOutline', () => {
+  const outline = { chapters: [{ title: 'C', lessons: [{ title: 'L', from: 1, to: 2 }] }], skipped: [] }
+
+  it('sends the digest and page count and returns the outline', async () => {
+    const fake = createFakeSupabase({ functions: { 'ai-fill': () => ({ data: { outline } }) } })
+    expect(await callCourseOutline(fake, 'digest', 9)).toEqual(outline)
+    expect(fake.calls).toEqual([{ type: 'invoke', name: 'ai-fill', args: { kind: 'course_outline', digest: 'digest', pageCount: 9 } }])
+  })
+
+  it('maps a 429 to daily_limit', async () => {
+    const fake = failing(new Response(JSON.stringify({ error: 'daily_limit' }), { status: 429 }))
+    await expect(callCourseOutline(fake, 'd', 1)).rejects.toMatchObject({ name: 'AiFillError', code: 'daily_limit' })
+  })
+
+  it('rejects a reply without chapters as provider_error', async () => {
+    const fake = createFakeSupabase({ functions: { 'ai-fill': () => ({ data: {} }) } })
+    await expect(callCourseOutline(fake, 'd', 1)).rejects.toMatchObject({ code: 'provider_error' })
   })
 })
 
