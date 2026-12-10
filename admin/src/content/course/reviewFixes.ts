@@ -93,15 +93,19 @@ const EXAMPLES = 6
 /** The point, the course level and up to 6 example sentences (with a Vietnamese translation) from the items' lessons. */
 export function grammarNoteRequest(course: CourseContent, items: ReviewItem[]): GrammarNoteRequest {
   const ids = new Set(items.map((i) => i.lessonId))
-  const examples = course.chapters
+  const point = items[0]?.detail ?? ''
+  // The hanzi the point names ("Cách dùng 贵姓 và 请问" → 贵姓, 请问): sentences using them go first
+  const keys = point.match(/\p{Script=Han}+/gu) ?? []
+  const usable = course.chapters
     .flatMap((c) => c.lessons)
     .filter((l) => ids.has(l.id))
-    .flatMap((l) => l.sentences)
+    .flatMap((l) => [...l.sentences, ...(l.dialogue?.paragraphs.flatMap((p) => p.sentences) ?? [])])
     .map((s) => ({ zh: textOf(s), vi: s.translation.vi }))
     // The server refuses longer ones for the whole request
     .filter((e) => e.vi.trim() !== '' && e.zh.length <= LIMITS.zh && e.vi.length <= LIMITS.context)
-    .slice(0, EXAMPLES)
-  return { point: items[0]?.detail ?? '', level: course.level, examples }
+  const uses = (e: { zh: string }) => keys.some((k) => e.zh.includes(k))
+  const examples = [...usable.filter(uses), ...usable.filter((e) => !uses(e))].slice(0, EXAMPLES)
+  return { point, level: course.level, examples }
 }
 
 export function grammarDraft(reply: GrammarNoteReply): GrammarContent {
