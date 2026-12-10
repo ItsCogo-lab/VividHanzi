@@ -128,6 +128,15 @@ describe('Course page', () => {
     expect(screen.getByRole('link', { name: 'Test out' })).toHaveAttribute('href', '/courses/hsk1/lessons/l2/test')
   })
 
+  it('numbers lessons across the whole course, not per chapter', async () => {
+    const storage = memoryStorage()
+    const at = '2026-01-01T00:00:00.000Z'
+    saveCourseProgress({ hsk1: { lessons: { l1: { status: 'done', score: 1, at }, l2: { status: 'done', score: 1, at } } } }, storage)
+    open('/courses/hsk1', storage)
+    // l3 opens chapter two: it is lesson 3 of the course
+    expect(await screen.findByRole('link', { name: /Bài l3/ })).toHaveTextContent(/^3/)
+  })
+
   it('a lesson in parts is one node; the card names the current part', async () => {
     const parted = {
       ...course,
