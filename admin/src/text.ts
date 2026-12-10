@@ -168,6 +168,10 @@ export const text = {
       grammarCreate: 'Tạo ghi chú',
       grammarCreateLabel: (x: string) => `Tạo ghi chú ngữ pháp "${x}" (mở thẻ mới)`,
       grammarSkip: 'Bỏ qua',
+      grammarPickLabel: (x: string) => `Ghi chú có sẵn cho ngữ pháp "${x}"`,
+      grammarPick: 'Chọn ghi chú có sẵn…',
+      grammarAttach: (n: number) => `Gắn vào ${n} bài`,
+      grammarAttached: (slug: string, n: number) => `Đã gắn "${slug}" vào ${n} bài.`,
       grammarSkipLabel: (x: string) => `Bỏ qua ngữ pháp "${x}"`,
       reviewKind: {
         missing_word: (x: string) => `Từ "${x}" không có trong từ điển`,

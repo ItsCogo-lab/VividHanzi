@@ -23,6 +23,8 @@ export function CourseChecks({
   grammar,
   onMarkSeen,
   onOpenReview,
+  grammarNotes,
+  onAttachGrammar,
   currentLessonId,
   onPick,
 }: {
@@ -33,11 +35,15 @@ export function CourseChecks({
   grammar: { detail: string; items: ReviewItem[] }[]
   onMarkSeen: (items: ReviewItem[]) => void
   onOpenReview: (item: ReviewItem) => void
+  /** Grammar notes that exist, to attach to the lessons of a point the AI found */
+  grammarNotes: { slug: string; title: string }[]
+  onAttachGrammar: (slug: string, items: ReviewItem[]) => void
   currentLessonId?: string
   onPick: (selection: CourseSelection) => void
 }) {
   const [all, setAll] = useState(false)
   const [allGrammar, setAllGrammar] = useState(false)
+  const [picked, setPicked] = useState<Record<string, string>>({})
   // Ticking an item unmounts its checkbox: hand the focus to a neighbour so a keyboard user keeps their place
   const focusKey = useRef<string | null>(null)
   const [, rerender] = useState(0)
@@ -185,6 +191,26 @@ export function CourseChecks({
                     {t.grammarSkip}
                   </button>
                 </span>
+                {grammarNotes.length > 0 && (
+                  <span className="flex flex-wrap items-center gap-2 text-sm">
+                    <select
+                      aria-label={t.grammarPickLabel(detail)}
+                      value={picked[detail] ?? ''}
+                      onChange={(event) => setPicked((p) => ({ ...p, [detail]: event.target.value }))}
+                      className="min-w-0 max-w-full rounded-lg border border-line bg-surface px-2 py-1"
+                    >
+                      <option value="">{t.grammarPick}</option>
+                      {grammarNotes.map((note) => (
+                        <option key={note.slug} value={note.slug}>
+                          {note.title ? `${note.title} (${note.slug})` : note.slug}
+                        </option>
+                      ))}
+                    </select>
+                    <Button variant="secondary" disabled={!picked[detail]} onClick={() => onAttachGrammar(picked[detail]!, found)}>
+                      {t.grammarAttach(new Set(found.map((r) => r.lessonId)).size)}
+                    </Button>
+                  </span>
+                )}
               </li>
             ))}
           </ul>

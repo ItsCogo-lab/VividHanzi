@@ -17,7 +17,9 @@ import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
 import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
 import { useToast } from '../../components/toastContext.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
-import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
+import { contentTitle, createContent, getContent, listContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
+import { grammarPoints } from '../../../../src/data/grammar.ts'
+import type { ReviewItem } from './pdfImport/buildLesson.ts'
 import { courseKind } from '../kinds.tsx'
 import { SourceFields } from '../SourceFields.tsx'
 import { EditorShell } from '../EditorShell.tsx'
@@ -270,6 +272,45 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
       throw error
     }
   }
+  // Grammar notes to attach from the checks: the built-in ones and the ones teachers wrote. Refetched when the
+  // window gets the focus back, so a note just created in another tab shows up
+  const [grammarNotes, setGrammarNotes] = useState(() => grammarPoints.map((g) => ({ slug: g.id, title: g.title })))
+  useEffect(() => {
+    let cancelled = false
+    const load = () =>
+      listContent(client, { kind: 'grammar' }).then(
+        (rows) => {
+          if (cancelled) return
+          const own = rows.map((r) => ({ slug: r.slug, title: contentTitle('grammar', r.draft) }))
+          const slugs = new Set(own.map((n) => n.slug))
+          setGrammarNotes([...own, ...grammarPoints.filter((g) => !slugs.has(g.id)).map((g) => ({ slug: g.id, title: g.title }))])
+        },
+        () => {},
+      )
+    void load()
+    window.addEventListener('focus', load)
+    return () => {
+      cancelled = true
+      window.removeEventListener('focus', load)
+    }
+  }, [client])
+  const attachGrammar = async (slug: string, items: ReviewItem[]) => {
+    const lessonIds = new Set(items.map((i) => i.lessonId))
+    try {
+      await saveNow((course) => ({
+        ...course,
+        chapters: course.chapters.map((c) => ({
+          ...c,
+          lessons: c.lessons.map((l) => (lessonIds.has(l.id) && !l.grammar.includes(slug) ? { ...l, grammar: [...l.grammar, slug] } : l)),
+        })),
+      }))
+    } catch {
+      return // saveNow already shows why
+    }
+    markSeen(items)
+    toast.success(text.course.checks.grammarAttached(slug, lessonIds.size))
+  }
+
   // Applied to the content as it is when the reply arrives, so text typed meanwhile survives; saved batch by batch
   const applyAiFill = async (results: { id: string; vi: string }[]) => {
     let filled = 0
@@ -392,6 +433,8 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         statuses={statuses}
         grammar={pendingGrammar(content, reviews, seen)}
         onMarkSeen={markSeen}
+        grammarNotes={grammarNotes}
+        onAttachGrammar={(slug, items) => void attachGrammar(slug, items)}
         onOpenReview={(item) => {
           setSelection({ type: 'lesson', id: item.lessonId })
           setReviewFocus((f) => ({ lessonId: item.lessonId, text: item.detail, n: (f?.n ?? 0) + 1 }))
