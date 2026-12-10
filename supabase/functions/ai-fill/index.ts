@@ -43,6 +43,7 @@ Deno.serve(async (request: Request) => {
     : bodyKind === 'course_lesson' ? parseCourseLessonRequest(body)
     : parseAiFillRequest(body)
   if (!parsed.ok) return respond(parsed.status, { error: parsed.error })
+  const requestKind = parsed.kind
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
     auth: { persistSession: false },
@@ -82,10 +83,21 @@ Deno.serve(async (request: Request) => {
         body: JSON.stringify(build(jsonMode)),
         signal: AbortSignal.timeout(60000),
       })
-      if (!res.ok) return { failure: 'http', status: res.status }
-      const result = parse(await res.json())
+      if (!res.ok) {
+        // Status only: the provider's body may echo the prompt
+        console.error('provider http error', requestKind, res.status)
+        return { failure: 'http', status: res.status }
+      }
+      const reply = await res.json()
+      const result = parse(reply)
+      if (!result) {
+        const choice = (reply as { choices?: { finish_reason?: unknown; message?: { content?: unknown } }[] } | null)?.choices?.[0]
+        const content = choice?.message?.content
+        console.error('provider reply unusable', requestKind, choice?.finish_reason, typeof content === 'string' ? content.length : typeof content)
+      }
       return result ? { result } : { failure: 'unparseable' }
     } catch (e) {
+      console.error('provider fetch failed', requestKind, (e as Error)?.name)
       return { failure: (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'fetch' }
     }
   }
