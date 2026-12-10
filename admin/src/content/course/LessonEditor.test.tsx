@@ -237,6 +237,39 @@ describe('LessonEditor', () => {
       expect(await saved(user, fake)).toMatchObject({ questions: [q(1), { prompt: { vi: 'Ai nói?' }, answer: 2 }] })
     })
 
+    it('sends only the turns that fit the server bounds, speaker cut to 20', async () => {
+      let sent: { dialogue: { speaker: string; zh: string; vi: string }[]; existing: string[] } | undefined
+      const long = {
+        ...dialogue,
+        paragraphs: [{ speaker: w('S'.repeat(25), ''), sentences: Array.from({ length: 70 }, () => w('a'.repeat(300), 'b'.repeat(300))) }],
+      }
+      const { user } = await open(false, { dialogue: long, questions: [q(1)] }, {
+        'ai-fill': (body) => {
+          sent = body as typeof sent
+          return { data: { questions: [] } }
+        },
+      })
+      await tab(user, /^Câu hỏi/)
+      await user.click(screen.getByRole('button', aiQuestions))
+      await waitFor(() => expect(sent).toBeDefined())
+      const total = [...sent!.dialogue.flatMap((t) => [t.speaker, t.zh, t.vi]), ...sent!.existing].join('').length
+      expect(sent!.dialogue[0]!.speaker).toBe('S'.repeat(20))
+      expect(sent!.dialogue.length).toBeLessThan(60)
+      expect(total).toBeLessThanOrEqual(20000)
+      expect(total).toBeGreaterThan(20000 - 621)
+    })
+
+    it('skips returned questions that repeat an existing prompt', async () => {
+      const { user } = await open(false, { dialogue, questions: [q(1)] }, {
+        'ai-fill': () => ({ data: { questions: [{ prompt: ' q1 ', options: ['x', 'y', 'z'], answer: 0 }, { prompt: 'Mới?', options: ['x', 'y', 'z'], answer: 1 }] } }),
+      })
+      await tab(user, /^Câu hỏi/)
+      await user.click(screen.getByRole('button', aiQuestions))
+      expect(await screen.findByText('Đã thêm 1 câu hỏi.')).toBeInTheDocument()
+      expect(screen.getByLabelText('Câu hỏi 2 (tiếng Việt)')).toHaveValue('Mới?')
+      expect(screen.queryByLabelText('Câu hỏi 3 (tiếng Việt)')).not.toBeInTheDocument()
+    })
+
     it('shows the error and adds nothing', async () => {
       const { user } = await open(false, { dialogue, questions: [] }, {
         'ai-fill': () => ({ error: { context: new Response(JSON.stringify({ error: 'daily_limit' }), { status: 429 }) } } as never),

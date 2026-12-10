@@ -156,6 +156,7 @@ const QUESTIONS_PROMPT = `Bạn là trợ lý giúp giáo viên viết câu hỏ
 Bạn nhận "dialogue" (các lượt lời: "speaker", "zh" là câu tiếng Trung, "vi" là bản dịch), "existing" (các câu hỏi đã có) và "count" (số câu hỏi cần viết).
 Hãy viết đúng "count" câu hỏi trắc nghiệm bằng tiếng Việt về nội dung hội thoại (ai, làm gì, ở đâu, khi nào…), khác với các câu trong "existing", và chỉ dựa vào hội thoại là trả lời được.
 Mỗi câu có 3 hoặc 4 lựa chọn bằng tiếng Việt, ngắn gọn, khác nhau, chỉ đúng một lựa chọn đúng.
+Giới hạn: câu hỏi tối đa 300 ký tự, mỗi lựa chọn tối đa 200 ký tự.
 "answer" là chỉ số (bắt đầu từ 0) của lựa chọn đúng trong "options".
 Chỉ trả về JSON đúng dạng {"questions":[{"prompt":"…","options":["…","…","…"],"answer":0}]}, không thêm chữ nào khác.`
 

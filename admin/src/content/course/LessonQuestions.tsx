@@ -20,15 +20,19 @@ const withEn = (current: LocalizedText, language: 'vi' | 'en', value: string): L
 const TARGET = 4
 const textOf = (s: ReadingContentSentence) => s.words.map((w) => w.text).join('')
 
-/** The dialogue as the AI reads it; turns over the request bounds are left out. */
-function turnsOf(dialogue: ReadingContent) {
+/** The dialogue as the AI reads it, within the server's bounds: 60 turns and `budget` characters in all. */
+function turnsOf(dialogue: ReadingContent, budget: number) {
   const out: { speaker: string; zh: string; vi: string }[] = []
+  let used = 0
   for (const p of dialogue.paragraphs) {
-    const speaker = p.speaker ? textOf(p.speaker) : ''
+    const speaker = (p.speaker ? textOf(p.speaker) : '').slice(0, 20)
     for (const s of p.sentences) {
       const zh = textOf(s)
       const vi = s.translation.vi
-      if (zh !== '' && speaker.length <= 20 && zh.length <= 300 && vi.length <= 300) out.push({ speaker, zh, vi })
+      if (zh === '' || zh.length > 300 || vi.length > 300) continue
+      used += speaker.length + zh.length + vi.length
+      if (out.length === 60 || used > budget) return out
+      out.push({ speaker, zh, vi })
     }
   }
   return out
@@ -64,20 +68,23 @@ export function LessonQuestions({ questions, dialogue, onChange }: Props) {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [running])
-  const turns = dialogue ? turnsOf(dialogue) : []
+  const existing = questions.map((q) => q.prompt.vi).filter((p) => p !== '' && p.length <= 300).slice(0, 10)
+  const turns = dialogue ? turnsOf(dialogue, 20000 - existing.join('').length) : []
   const canAsk = auth.status === 'ready' && turns.length > 0 && questions.length < TARGET
   const askAi = async () => {
     if (auth.status !== 'ready') return
     setRunning(true)
     try {
       const made = await callQuestions(auth.client, {
-        dialogue: turns.slice(0, 60),
-        existing: questions.map((q) => q.prompt.vi).filter((p) => p !== '' && p.length <= 300).slice(0, 10),
+        dialogue: turns,
+        existing,
         count: TARGET - questions.length,
       })
       if (!mounted.current) return
-      onChange([...latest.current, ...made.map((q) => ({ prompt: { vi: q.prompt }, options: q.options.map((vi) => ({ vi })), answer: q.answer }))])
-      toast.success(t.aiQuestionsDone(made.length))
+      const seen = new Set(latest.current.map((q) => q.prompt.vi.trim().toLowerCase()))
+      const fresh = made.filter((q) => !seen.has(q.prompt.trim().toLowerCase()))
+      onChange([...latest.current, ...fresh.map((q) => ({ prompt: { vi: q.prompt }, options: q.options.map((vi) => ({ vi })), answer: q.answer }))])
+      toast.success(t.aiQuestionsDone(fresh.length))
     } catch (e) {
       if (mounted.current) toast.error(aiErrorMessage(e))
     } finally {

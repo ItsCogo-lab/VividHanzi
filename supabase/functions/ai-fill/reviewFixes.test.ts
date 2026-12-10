@@ -180,6 +180,8 @@ describe('buildQuestionsRequest', () => {
     const r = buildQuestionsRequest({ dialogue: [{ speaker: 'A', zh: '你好', vi: 'Chào' }], existing: ['Ai?'], count: 3 }, 'm')
     expect(r.response_format).toEqual({ type: 'json_object' })
     expect(r.messages[0].content).toContain('"questions"')
+    expect(r.messages[0].content).toContain('300')
+    expect(r.messages[0].content).toContain('200')
     expect(r.messages[1].content).toContain('"count":3')
     expect(r.messages[1].content).toContain('Ai?')
     expect('response_format' in buildQuestionsRequest({ dialogue: [], existing: [], count: 1 }, 'm', { jsonMode: false })).toBe(false)
