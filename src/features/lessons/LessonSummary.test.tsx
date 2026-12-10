@@ -1,0 +1,38 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { renderWithProviders } from '../../test/renderWithProviders.tsx'
+import type { StudyItem } from '../dictionary/studyItem.ts'
+import { LessonSummary } from './LessonSummary.tsx'
+
+const hard: StudyItem = { kind: 'word', entry: { id: 'x', hanzi: '学校', pinyin: 'xué xiào', meanings: { en: ['school'] }, hskLevel: 1 } as never }
+
+describe('LessonSummary', () => {
+  it('passed with onNext: stat tiles, hard words, primary next and secondary back', async () => {
+    const user = userEvent.setup()
+    const onNext = vi.fn()
+    const onExit = vi.fn()
+    renderWithProviders(<LessonSummary score={0.9} newWords={5} missed={[hard]} onRetry={vi.fn()} onExit={onExit} onNext={onNext} />)
+    expect(screen.getByRole('heading', { name: 'Lesson complete' })).toBeInTheDocument()
+    expect(screen.getByText('90%')).toBeInTheDocument()
+    expect(screen.getByText('5')).toBeInTheDocument()
+    expect(screen.getByText('Still tricky')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next part' }))
+    expect(onNext).toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Back to course' }))
+    expect(onExit).toHaveBeenCalled()
+  })
+
+  it('passed without onNext: only back to course', () => {
+    renderWithProviders(<LessonSummary score={1} newWords={2} missed={[]} onRetry={vi.fn()} onExit={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Next part' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Back to course' })).toBeInTheDocument()
+  })
+
+  it('failed: retry and back', () => {
+    renderWithProviders(<LessonSummary score={0.5} newWords={2} missed={[]} onRetry={vi.fn()} onExit={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Redo lesson' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back to course' })).toBeInTheDocument()
+  })
+})

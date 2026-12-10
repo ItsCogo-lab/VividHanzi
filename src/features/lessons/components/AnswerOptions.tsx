@@ -22,6 +22,7 @@ export function AnswerOptions({ options, answered, onContinue }: { options: Answ
             shortcut={String(index + 1)}
             state={getOptionState(answered, option.correct, option.selected)}
             disabled={answered}
+            tall
             onSelect={option.select}
           >
             {option.content}

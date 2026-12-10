@@ -52,7 +52,7 @@ type User = ReturnType<typeof userEvent.setup>
 async function play(user: User, wrong = false) {
   for (;;) {
     const action = await waitFor(() => {
-      if (screen.queryByRole('button', { name: 'Tomorrow' })) return 'done'
+      if (screen.queryByRole('button', { name: 'Back to course' })) return 'done'
       if (screen.queryByRole('button', { name: 'Skip this one' })) return 'skip'
       if (screen.queryByRole('button', { name: 'Continue' })) return 'continue'
       if (screen.queryByRole('list', { name: 'Options' })) return 'choose'
@@ -87,7 +87,7 @@ describe('Lesson page', () => {
     await play(userEvent.setup())
 
     expect(screen.getByRole('heading', { name: 'Lesson complete' })).toBeInTheDocument()
-    expect(screen.getByText('Right on the first try: 100%')).toBeInTheDocument()
+    expect(screen.getByText('100%')).toBeInTheDocument()
     expect(loadCourseProgress(storage).hsk1?.lessons.l1?.score).toBe(1)
     expect(loadCourseProgress(storage).hsk1?.current).toBeUndefined()
     expect(Object.keys(loadProgress(storage).items)).toEqual(expect.arrayContaining(['word:水', 'word:茶']))
@@ -175,7 +175,7 @@ describe('Lesson page', () => {
   it('a comprehension question runs through the player', async () => {
     open(memoryStorage())
     await play(userEvent.setup())
-    expect(screen.getByText('Right on the first try: 100%')).toBeInTheDocument()
+    expect(screen.getByText('100%')).toBeInTheDocument()
   })
 
   it('with persist off nothing is saved, not even SRS', async () => {
@@ -210,7 +210,7 @@ describe('Lesson page', () => {
 })
 
 describe('Lesson navigation', () => {
-  it('Next lesson goes to the following lesson, Tomorrow to the course page', async () => {
+  it('Next part goes to the following lesson, Back to course to the course page', async () => {
     const two = { ...course, chapters: [{ ...course.chapters[0]!, lessons: [course.chapters[0]!.lessons[0]!, { ...course.chapters[0]!.lessons[0]!, id: 'l2' }] }] }
     const fetchFn = createFakeFetch([
       [/select=content_id,kind/, jsonResponse([{ content_id: 'c1', kind: 'course', slug: 'hsk1', version: 1 }])],
@@ -219,13 +219,13 @@ describe('Lesson navigation', () => {
     const user = userEvent.setup()
     const first = open(memoryStorage(), '/courses/hsk1/lessons/l1', fetchFn)
     await play(user)
-    await user.click(screen.getByRole('button', { name: 'Next lesson' }))
+    await user.click(screen.getByRole('button', { name: 'Next part' }))
     expect(await screen.findAllByText(/^Step 1 of \d+$/)).not.toHaveLength(0)
     first.unmount()
 
     open(memoryStorage(), '/courses/hsk1/lessons/l1', fetchFn)
     await play(user)
-    await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+    await user.click(screen.getByRole('button', { name: 'Back to course' }))
     expect(await screen.findByRole('link', { name: 'Continue' })).toBeInTheDocument()
   })
 })
