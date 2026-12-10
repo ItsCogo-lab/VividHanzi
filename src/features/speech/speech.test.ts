@@ -49,12 +49,14 @@ describe('speakLines', () => {
       ],
       onEnd,
     );
-    const spoken = fake.speak.mock.calls.map(([u]) => u as FakeUtterance & { onend?: () => void; onerror?: () => void });
+    const spoken = fake.speak.mock.calls.map(([u]) => u as FakeUtterance & { onend?: () => void; onerror?: (e: { error: string }) => void });
     expect(spoken.map((u) => u.text)).toEqual(['你好', '你好！', '再见']);
     expect(spoken.map((u) => u.voice)).toEqual([cn, tw, cn]);
     expect(onEnd).not.toHaveBeenCalled();
+    spoken[0]!.onerror!({ error: 'interrupted' }); // a cancel to unstick: the lines go on
+    expect(onEnd).not.toHaveBeenCalled();
     spoken[2]!.onend!();
-    spoken[0]!.onerror!();
+    spoken[0]!.onerror!({ error: 'synthesis-failed' });
     expect(onEnd).toHaveBeenCalledTimes(1);
     stopSpeaking();
     expect(fake.cancel).toHaveBeenCalled();
@@ -132,6 +134,31 @@ describe('canSpeak / speak', () => {
     expect(fake.speak).not.toHaveBeenCalled();
     vi.advanceTimersByTime(100);
     expect(fake.speak.mock.calls.map(([u]) => (u as FakeUtterance).text)).toEqual(['二']);
+    vi.useRealTimers();
+  });
+
+  it('unsticks Chrome once when nothing starts: cancel, then queue again', () => {
+    vi.useFakeTimers();
+    const { fake } = install([voice('zh-CN')]);
+    speak('你好');
+    expect(fake.speak).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1300);
+    expect(fake.cancel).toHaveBeenCalledTimes(1);
+    expect(fake.speak).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(5000);
+    expect(fake.speak).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('leaves a started utterance alone', () => {
+    vi.useFakeTimers();
+    const { fake } = install([voice('zh-CN')]);
+    speak('你好');
+    const u = fake.speak.mock.calls[0]?.[0] as FakeUtterance & { onstart: (e: unknown) => void };
+    u.onstart({});
+    vi.advanceTimersByTime(2000);
+    expect(fake.cancel).not.toHaveBeenCalled();
+    expect(fake.speak).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
 

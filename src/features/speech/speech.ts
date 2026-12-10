@@ -30,6 +30,8 @@ function current(): SpeechSynthesis | undefined {
     s.addEventListener('voiceschanged', () => {
       voices = s.getVoices();
     });
+    // Leaving or reloading the page: stop, so Chrome keeps no half-read utterance stuck
+    globalThis.addEventListener?.('pagehide', () => s.cancel());
   }
   if (s) voices = s.getVoices();
   return s;
@@ -53,14 +55,26 @@ function chineseVoices(): SpeechSynthesisVoice[] {
 let playing: SpeechSynthesisUtterance[] = [];
 const AFTER_CANCEL_MS = 60;
 
-function queue(s: SpeechSynthesis, utterances: SpeechSynthesisUtterance[]): void {
+// Chrome can also stay "speaking" forever after a cut-off utterance: nothing queued ever starts
+const STALL_MS = 1200;
+
+function queue(s: SpeechSynthesis, utterances: SpeechSynthesisUtterance[], retry = true): void {
   playing = utterances;
   const busy = s.speaking || s.pending;
   if (busy) s.cancel();
+  let started = false;
+  const first = utterances[0]!;
+  const onstart = first.onstart;
+  first.onstart = function (event) {
+    started = true;
+    onstart?.call(this, event);
+  };
   const start = () => {
     if (playing !== utterances) return; // something newer was asked meanwhile
     s.resume();
     utterances.forEach((u) => s.speak(u));
+    // Not started after a while: unstick once (cancel, then queue again)
+    if (retry) setTimeout(() => !started && playing === utterances && (s.cancel(), queue(s, utterances, false)), STALL_MS);
   };
   if (busy) setTimeout(start, AFTER_CANCEL_MS);
   else start();
@@ -93,7 +107,11 @@ export function speakLines(lines: readonly { text: string; speaker: string }[], 
     if (!bySpeaker.has(line.speaker)) bySpeaker.set(line.speaker, pool[bySpeaker.size % pool.length]!);
     const u = utterance(line.text, bySpeaker.get(line.speaker));
     if (i === lines.length - 1) u.onend = end;
-    u.onerror = end;
+    // A cancel to unstick Chrome interrupts the lines too, but they are queued again
+    u.onerror = (event) => {
+      if ((event.error === 'interrupted' || event.error === 'canceled') && playing === utterances) return;
+      end();
+    };
     return u;
   });
   queue(s, utterances);
