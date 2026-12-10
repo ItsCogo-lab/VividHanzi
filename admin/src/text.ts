@@ -224,6 +224,7 @@ export const text = {
       dialogue: 'Hội thoại',
       addDialogue: 'Thêm hội thoại',
       removeDialogue: 'Xoá hội thoại',
+      replaceDialogue: 'Thay bằng văn bản mới',
       questions: 'Câu hỏi đọc hiểu',
       questionsTab: 'Câu hỏi',
       questionsHint: 'Câu hỏi về hội thoại của bài: người học thấy sau khi đọc hội thoại, nên bài cần có hội thoại.',

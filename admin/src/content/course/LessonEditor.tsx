@@ -118,7 +118,7 @@ export function LessonEditor({ lesson, onChange, client, focus, onRebuild }: Pro
   const invalid = lesson.grammar.filter((slug) => !isValidSlug(slug))
   const unknown = lesson.grammar.filter((slug) => isValidSlug(slug) && !known.has(slug))
   const { dialogue } = lesson
-  const showInput = adding || dialogue !== null
+  const showInput = adding
 
   const sameWord = (a: ReadingContentWord, b: ReadingContentWord) => a.text === b.text && a.pinyin === b.pinyin
   const addToVocabulary = (word: ReadingContentWord) => {
@@ -167,6 +167,7 @@ export function LessonEditor({ lesson, onChange, client, focus, onRebuild }: Pro
 
       <Tabs
         label={text.course.lessonEditor}
+        scroll
         selected={tab}
         onSelect={setTab}
         tabs={[
@@ -187,58 +188,56 @@ export function LessonEditor({ lesson, onChange, client, focus, onRebuild }: Pro
             <>
       <section aria-label={text.course.lesson.dialogue} className="flex flex-col gap-3">
         <h3 className="text-lg font-semibold">{text.course.lesson.dialogue}</h3>
-        {showInput ? (
-          <>
-            <ReadingTextInput
-              title={titleZh}
-              body={body}
-              onTitle={setTitleZh}
-              onBody={setBody}
-              paragraphCount={dialogue?.paragraphs.length ?? 0}
-              onDraft={(draft) => {
-                // Applied to the lesson as it is now: the draft arrives after the engine has loaded
-                patch((current) => {
-                  const base = current.dialogue ?? emptyReading()
-                  return {
-                    dialogue: {
-                      ...base,
-                      title: { ...draft.title, translation: base.title.translation },
-                      ...(draft.paragraphs && { paragraphs: draft.paragraphs }),
-                    },
-                  }
-                })
-              }}
-            />
-            {dialogue && (
-              <ReadingParagraphs
-                paragraphs={dialogue.paragraphs}
-                onChange={(paragraphs) => patch((current) => (current.dialogue ? { dialogue: { ...current.dialogue, paragraphs } } : {}))}
-                annotate={annotate}
-                onAddToVocabulary={addToVocabulary}
-                isInVocabulary={(word) => dialogue.vocabulary.some((v) => sameWord(v, word))}
-              />
-            )}
-            {dialogue && (
-              <div>
-                <Button
-                  variant="danger-quiet"
-                  onClick={() => {
-                    setAdding(false)
-                    patch({ dialogue: null })
-                  }}
-                >
-                  {text.course.lesson.removeDialogue}
-                </Button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div>
-            <Button variant="secondary" onClick={() => setAdding(true)}>
-              {text.course.lesson.addDialogue}
-            </Button>
-          </div>
+        {/* The turns first: the boxes below only replace them with pasted text */}
+        {dialogue && (
+          <ReadingParagraphs
+            paragraphs={dialogue.paragraphs}
+            onChange={(paragraphs) => patch((current) => (current.dialogue ? { dialogue: { ...current.dialogue, paragraphs } } : {}))}
+            annotate={annotate}
+            onAddToVocabulary={addToVocabulary}
+            isInVocabulary={(word) => dialogue.vocabulary.some((v) => sameWord(v, word))}
+          />
         )}
+        {showInput && (
+          <ReadingTextInput
+            title={titleZh}
+            body={body}
+            onTitle={setTitleZh}
+            onBody={setBody}
+            paragraphCount={dialogue?.paragraphs.length ?? 0}
+            onDraft={(draft) => {
+              // Applied to the lesson as it is now: the draft arrives after the engine has loaded
+              patch((current) => {
+                const base = current.dialogue ?? emptyReading()
+                return {
+                  dialogue: {
+                    ...base,
+                    title: { ...draft.title, translation: base.title.translation },
+                    ...(draft.paragraphs && { paragraphs: draft.paragraphs }),
+                  },
+                }
+              })
+            }}
+          />
+        )}
+        <div className="flex flex-wrap gap-2">
+          {!showInput && (
+            <Button variant="secondary" onClick={() => setAdding(true)}>
+              {dialogue ? text.course.lesson.replaceDialogue : text.course.lesson.addDialogue}
+            </Button>
+          )}
+          {dialogue && (
+            <Button
+              variant="danger-quiet"
+              onClick={() => {
+                setAdding(false)
+                patch({ dialogue: null })
+              }}
+            >
+              {text.course.lesson.removeDialogue}
+            </Button>
+          )}
+        </div>
       </section>
             </>
           ) },

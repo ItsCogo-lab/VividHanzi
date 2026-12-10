@@ -61,6 +61,7 @@ export function EditorShell({ title, status, slug, subtitle, actions, messages, 
         >
           <Tabs
             label={text.editor.sideTabs}
+            scroll
             selected={side}
             onSelect={setSide}
             tabs={[

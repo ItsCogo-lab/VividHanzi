@@ -21,6 +21,15 @@ function Harness({ initial = 'a' }: { initial?: string }) {
 }
 
 describe('Tabs', () => {
+  it('lets a long panel scroll inside itself, reachable by keyboard, only when asked', () => {
+    const tabs = [{ id: 'a', label: 'A', panel: <p>dài</p> }]
+    const { rerender } = render(<Tabs label="Phần" selected="a" onSelect={() => {}} tabs={tabs} />)
+    expect(screen.getByRole('tabpanel')).not.toHaveAttribute('tabindex')
+    rerender(<Tabs label="Phần" selected="a" onSelect={() => {}} tabs={tabs} scroll />)
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('tabindex', '0')
+    expect(screen.getByRole('tabpanel').className).toContain('overflow-y-auto')
+  })
+
   it('shows the selected panel and hides the others', () => {
     render(<Harness initial="b" />)
     expect(screen.getByRole('tab', { name: 'B' })).toHaveAttribute('aria-selected', 'true')
