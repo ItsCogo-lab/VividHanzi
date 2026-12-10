@@ -189,4 +189,18 @@ describe('AiProvidersPage', () => {
     await user.click(screen.getByRole('button', { name: 'Xoá OpenAI' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Huỷ' })).not.toBeInTheDocument())
   })
+
+  it('shows a failed save inside the dialog', async () => {
+    const user = userEvent.setup()
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider] } })
+    const from = fake.from.bind(fake) as unknown as (t: string) => object
+    fake.from = ((table: string) =>
+      Object.assign(from(table), { update: () => ({ eq: async () => ({ error: { message: 'boom' } }) }) })) as unknown as typeof fake.from
+    renderAdmin('/ai', fake)
+    await user.click(await screen.findByRole('button', { name: 'Sửa OpenAI' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    const dialog = screen.getByRole('dialog')
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(text.ai.actionError)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
 })

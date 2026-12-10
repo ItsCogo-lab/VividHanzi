@@ -22,7 +22,7 @@ export function Dialog({ title, open, onClose, children }: { title: string; open
     const last = items[items.length - 1]
     if (!first || !last) return event.preventDefault()
     const from = event.shiftKey ? first : last
-    if (document.activeElement !== from) return
+    if (document.activeElement !== from && document.activeElement !== frame.current) return
     event.preventDefault()
     ;(event.shiftKey ? last : first).focus()
   }
@@ -35,11 +35,12 @@ export function Dialog({ title, open, onClose, children }: { title: string; open
     >
       <div
         ref={frame}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={onKeyDown}
-        className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-lg"
+        className="w-full max-w-md rounded-xl border border-line bg-surface p-6 shadow-lg outline-none"
       >
         <h2 id={titleId} className="mb-4 text-xl font-semibold">
           {title}

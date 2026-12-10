@@ -85,7 +85,7 @@ export function AiProvidersPage() {
           </Button>
         }
       />
-      {(loadFailed || actionFailed) && (
+      {(loadFailed || (actionFailed && !dialogOpen)) && (
         <p role="alert" className="mb-4 text-danger">
           {loadFailed ? text.ai.loadError : text.ai.actionError}
         </p>
@@ -165,6 +165,11 @@ export function AiProvidersPage() {
           {secretInvalid && (
             <p role="alert" className="text-danger">
               {text.ai.keySecretInvalid}
+            </p>
+          )}
+          {actionFailed && (
+            <p role="alert" className="text-danger">
+              {text.ai.actionError}
             </p>
           )}
           <div className="flex gap-3">
