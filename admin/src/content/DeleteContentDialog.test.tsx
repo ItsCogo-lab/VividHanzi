@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ToastProvider } from '../components/Toast.tsx'
 import { createFakeSupabase, type FakeSupabaseOptions } from '../test/fakeSupabase.ts'
 import { text } from '../text.ts'
 import type { ContentRow } from './contentApi.ts'
@@ -25,7 +26,7 @@ const row: ContentRow = {
 function setup(rpc: FakeSupabaseOptions['rpc'] = { delete_content: () => ({ data: null }) }) {
   const client = createFakeSupabase({ rpc })
   const onDeleted = vi.fn()
-  render(<DeleteContentDialog client={client} row={row} open onClose={() => {}} onDeleted={onDeleted} />)
+  render(<ToastProvider><DeleteContentDialog client={client} row={row} open onClose={() => {}} onDeleted={onDeleted} /></ToastProvider>)
   return { client, onDeleted, input: screen.getByLabelText(text.deleteContent.typeSlug('khoa-thu')) }
 }
 const confirm = () => screen.getByRole('button', { name: text.deleteContent.confirm })
@@ -68,7 +69,7 @@ describe('DeleteContentDialog', () => {
     const { onDeleted, input } = setup({ delete_content: () => ({ error: { code: 'PT409', message: 'conflict' } }) })
     await user.type(input, 'khoa-thu')
     await user.click(confirm())
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.deleteContent.conflict)
+    expect(await screen.findByRole('alert', { name: '' })).toHaveTextContent(text.deleteContent.conflict)
     expect(onDeleted).not.toHaveBeenCalled()
     expect(localStorage.getItem('vividhanzi-admin:pdf-import:c1:f.pdf:1:1')).toBe('{}')
   })
@@ -84,7 +85,7 @@ describe('DeleteContentDialog', () => {
         </>
       )
     }
-    render(<Host />)
+    render(<ToastProvider><Host /></ToastProvider>)
     await user.type(screen.getByLabelText(text.deleteContent.typeSlug('khoa-thu')), 'khoa-thu')
     expect(confirm()).toBeEnabled()
     await user.click(screen.getByRole('button', { name: text.deleteContent.cancel }))
@@ -101,7 +102,7 @@ describe('DeleteContentDialog', () => {
     const pending = new Promise<{ data: null }>((resolve) => (finish = () => resolve({ data: null })))
     const client = createFakeSupabase({})
     client.rpc = vi.fn(() => pending) as never
-    render(<DeleteContentDialog client={client} row={row} open onClose={onClose} onDeleted={onDeleted} />)
+    render(<ToastProvider><DeleteContentDialog client={client} row={row} open onClose={onClose} onDeleted={onDeleted} /></ToastProvider>)
     await user.type(screen.getByLabelText(text.deleteContent.typeSlug('khoa-thu')), 'khoa-thu')
     await user.click(confirm())
     expect(screen.getByRole('button', { name: text.deleteContent.cancel })).toBeDisabled()

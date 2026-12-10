@@ -6,6 +6,9 @@ import { createFakeSupabase, type FakeSupabaseOptions } from '../test/fakeSupaba
 import { renderAdmin } from '../test/renderAdmin.tsx'
 import { text } from '../text.ts'
 
+const successToast = () => within(screen.getByRole('status', { name: text.toast.successRegion }))
+const errorToast = () => within(screen.getByRole('alert', { name: text.toast.errorRegion }))
+
 const rows = [
   {
     id: 'me',
@@ -68,6 +71,7 @@ describe('UsersPage', () => {
         args: { p_user: 'other', p_role: 'teacher' },
       }),
     )
+    expect(await successToast().findByText(text.users.roleChanged('other@example.com'))).toBeInTheDocument()
   })
 
   it('reverts the select and shows the error when the change fails', async () => {
@@ -75,7 +79,7 @@ describe('UsersPage', () => {
     const other = (await screen.findByRole('link', { name: 'other@example.com' })).closest('tr')!
     const select = within(other).getByRole('combobox')
     await userEvent.selectOptions(select, 'teacher')
-    expect(await screen.findByText(/Không đổi được vai trò/)).toBeInTheDocument()
+    expect(await errorToast().findByText(/Không đổi được vai trò/)).toBeInTheDocument()
     await waitFor(() => expect(select).toHaveValue('user'))
     expect(within(other).getByRole('option', { name: text.roleNames.user })).toHaveProperty('selected', true)
   })
@@ -114,6 +118,7 @@ describe('UsersPage', () => {
       expect(fake.calls).toContainEqual({ type: 'invoke', name: 'admin-users', args: { action: 'ban', userId: 'other' } }),
     )
     await waitFor(() => expect(fake.calls.filter((c) => c.name === 'admin_list_users')).toHaveLength(2))
+    expect(await successToast().findByText(text.users.userBanned('other@example.com'))).toBeInTheDocument()
   })
 
   it('unbans a banned user', async () => {
@@ -123,6 +128,7 @@ describe('UsersPage', () => {
     await waitFor(() =>
       expect(fake.calls).toContainEqual({ type: 'invoke', name: 'admin-users', args: { action: 'unban', userId: 'other' } }),
     )
+    expect(await successToast().findByText(text.users.userUnbanned('other@example.com'))).toBeInTheDocument()
   })
 
   it('shows the error when banning fails', async () => {
@@ -131,7 +137,7 @@ describe('UsersPage', () => {
     })
     const other = (await screen.findByRole('link', { name: 'other@example.com' })).closest('tr')!
     await userEvent.click(within(other).getByRole('button', { name: text.users.ban }))
-    expect(await screen.findByText(text.users.banActionError('boom'))).toBeInTheDocument()
+    expect(await errorToast().findByText(text.users.banActionError('boom'))).toBeInTheDocument()
   })
 
   it('explains that banned accounts are signed out when the session expires', async () => {

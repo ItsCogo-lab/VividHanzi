@@ -156,8 +156,8 @@ describe('LessonEditor', () => {
     const { user } = await open()
     await tab(user, /^Ngữ pháp/)
     await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'Ba ba')
-    expect(screen.getByRole('alert')).toHaveTextContent('Slug không hợp lệ')
-    expect(screen.getByRole('alert')).toHaveTextContent('Ba ba')
+    expect(screen.getByRole('alert', { name: '' })).toHaveTextContent('Slug không hợp lệ')
+    expect(screen.getByRole('alert', { name: '' })).toHaveTextContent('Ba ba')
   })
 
   it('still opens when the grammar list fails to load', async () => {

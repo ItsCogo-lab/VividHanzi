@@ -295,7 +295,7 @@ describe('TopicSetEditorPage', () => {
     }) as typeof fake.from
 
     await user.click(screen.getByRole('button', { name: 'Tải lại' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tải…')
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Đang tải…')
     expect(screen.queryByLabelText('Tên (tiếng Việt)')).not.toBeInTheDocument()
     release()
     expect(await screen.findByLabelText('Tên (tiếng Việt)')).toHaveValue('Đồ ăn')

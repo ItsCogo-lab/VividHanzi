@@ -21,6 +21,7 @@ import { LIST_PATHS } from '../listPaths.ts'
 import { DeleteContentDialog } from '../DeleteContentDialog.tsx'
 import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
 import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
+import { useToast } from '../../components/toastContext.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
@@ -212,7 +213,7 @@ function ReadingEditor({ client, initialRow, canReview, canDelete, onReload }: R
   const [sourceConfirmed, setSourceConfirmed] = useState(initialRow.sourceConfirmed)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const toast = useToast()
   // A new reading has no paragraphs yet: it opens where the text is pasted
   const [tab, setTab] = useState(initial.paragraphs.length === 0 ? 'paragraphs' : 'general')
 
@@ -254,7 +255,6 @@ function ReadingEditor({ client, initialRow, canReview, canDelete, onReload }: R
   const run = async (submit: boolean) => {
     setBusy(true)
     setFailure(null)
-    setNotice(null)
     try {
       let next = await saveContent(client, row, content, source, sourceConfirmed)
       setRow(next)
@@ -262,9 +262,11 @@ function ReadingEditor({ client, initialRow, canReview, canDelete, onReload }: R
         next = await submitContent(client, next)
         setRow(next)
       }
-      setNotice(submit ? text.topicSet.submitted : text.topicSet.saved)
+      toast.success(submit ? text.topicSet.submitted : text.topicSet.saved)
     } catch (error) {
-      setFailure(toFailure(error))
+      const failed = toFailure(error)
+      if (failed.kind === 'conflict') setFailure(failed)
+      else toast.error(failed.message)
     } finally {
       setBusy(false)
     }
@@ -296,11 +298,6 @@ function ReadingEditor({ client, initialRow, canReview, canDelete, onReload }: R
 
   const messages = (
     <>
-      {notice && (
-        <p role="status" className="text-ink-muted">
-          {notice}
-        </p>
-      )}
       {row.status === 'changes_requested' && row.reviewNote && (
         <p className="rounded-xl border border-line bg-surface p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
       )}
@@ -313,11 +310,6 @@ function ReadingEditor({ client, initialRow, canReview, canDelete, onReload }: R
             {text.topicSet.reload}
           </Button>
         </div>
-      )}
-      {failure?.kind === 'message' && (
-        <p role="alert" className="text-danger">
-          {failure.message}
-        </p>
       )}
     </>
   )

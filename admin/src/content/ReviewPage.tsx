@@ -7,6 +7,7 @@ import type { ContentStatus } from '../../../src/features/content/types.ts'
 import { useDictionary, useLoadItems } from '../../../src/features/dictionary/dictionaryContext.ts'
 import { getStudyItem } from '../../../src/features/dictionary/studyItem.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
+import { useToast } from '../components/toastContext.ts'
 import { text } from '../text.ts'
 import {
   contentTitle,
@@ -20,7 +21,7 @@ import {
   type PublishedVersion,
   type Revision,
 } from './contentApi.ts'
-import { toFailure, type Failure } from './contentFailure.ts'
+import { toFailure } from './contentFailure.ts'
 import { getKindAdapter, type ContentKindAdapter } from './kinds.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
 
@@ -45,7 +46,7 @@ export function ReviewPage() {
   const { id = '' } = useParams()
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
   const [loadCount, setLoadCount] = useState(0)
-  const [notice, setNotice] = useState<string | null>(null)
+  const toast = useToast()
   const client = auth.status === 'ready' ? auth.client : null
 
   useEffect(() => {
@@ -63,9 +64,8 @@ export function ReviewPage() {
   if (!client) return null
 
   // Never show the old row while the new one loads: its updatedAt is stale
-  const reload = (message: string | null = null) => {
+  const reload = () => {
     setLoaded({ state: 'loading' })
-    setNotice(message)
     setLoadCount((n) => n + 1)
   }
 
@@ -83,7 +83,7 @@ export function ReviewPage() {
             <p role="alert" className="text-danger">
               {text.topicSet.loadError}
             </p>
-            <Button onClick={() => reload()}>{text.retry}</Button>
+            <Button onClick={reload}>{text.retry}</Button>
           </div>
         )
       case 'missing':
@@ -97,37 +97,29 @@ export function ReviewPage() {
             adapter={adapter}
             client={client}
             data={loaded.data}
-            onDone={reload}
-            onReload={() => reload()}
+            onDone={(message) => (toast.success(message), reload())}
+            onReload={reload}
           />
         )
       }
     }
   }
 
-  return (
-    <>
-      {notice && (
-        <p role="status" className="mb-4 rounded-xl border border-line bg-paper p-3">
-          {notice}
-        </p>
-      )}
-      {body()}
-    </>
-  )
+  return body()
 }
 
 type ContentReviewProps = {
   adapter: ContentKindAdapter<unknown>
   client: SupabaseClient
   data: ReviewData
-  /** After an action succeeded: reload everything and show `message`. */
+  /** After an action succeeded: show `message` and reload everything. */
   onDone: (message: string) => void
   onReload: () => void
 }
 
 function ContentReview({ adapter, client, data, onDone, onReload }: ContentReviewProps) {
   const id = useId()
+  const toast = useToast()
   const { row, published, revisions, names } = data
   const dictionary = useDictionary()
   const draft = adapter.parse(row.draft) ?? adapter.empty()
@@ -135,7 +127,7 @@ function ContentReview({ adapter, client, data, onDone, onReload }: ContentRevie
   // Validation needs the dictionary items the draft uses
   const entries = useLoadItems(adapter.itemIds(draft))
   const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<Failure | null>(null)
+  const [conflict, setConflict] = useState(false)
   const [note, setNote] = useState('')
   const [confirmUnpublish, setConfirmUnpublish] = useState(false)
   const [confirmRestore, setConfirmRestore] = useState<number | null>(null)
@@ -148,12 +140,14 @@ function ContentReview({ adapter, client, data, onDone, onReload }: ContentRevie
 
   const run = async (action: () => Promise<unknown>, message: string) => {
     setBusy(true)
-    setFailure(null)
+    setConflict(false)
     try {
       await action()
       onDone(message)
     } catch (error) {
-      setFailure(toFailure(error))
+      const failed = toFailure(error)
+      if (failed.kind === 'conflict') setConflict(true)
+      else toast.error(failed.message)
       setBusy(false)
     }
   }
@@ -175,7 +169,7 @@ function ContentReview({ adapter, client, data, onDone, onReload }: ContentRevie
           {text.review.edit}
         </Link>
       </div>
-      {failure?.kind === 'conflict' && (
+      {conflict && (
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <p role="alert" className="text-danger">
             {text.review.conflict}
@@ -184,11 +178,6 @@ function ContentReview({ adapter, client, data, onDone, onReload }: ContentRevie
             {text.topicSet.reload}
           </Button>
         </div>
-      )}
-      {failure?.kind === 'message' && (
-        <p role="alert" className="mb-4 text-danger">
-          {failure.message}
-        </p>
       )}
 
       <div className="flex flex-col gap-8">

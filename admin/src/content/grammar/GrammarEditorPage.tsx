@@ -18,6 +18,7 @@ import { LIST_PATHS } from '../listPaths.ts'
 import { DeleteContentDialog } from '../DeleteContentDialog.tsx'
 import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
 import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
+import { useToast } from '../../components/toastContext.ts'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
@@ -225,7 +226,7 @@ function GrammarEditor({ client, initialRow, canReview, canDelete, onReload }: G
   const [sourceConfirmed, setSourceConfirmed] = useState(initialRow.sourceConfirmed)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const toast = useToast()
   const latest = useRef({ fields, examples })
   useEffect(() => {
     latest.current = { fields, examples }
@@ -252,7 +253,6 @@ function GrammarEditor({ client, initialRow, canReview, canDelete, onReload }: G
   const run = async (submit: boolean) => {
     setBusy(true)
     setFailure(null)
-    setNotice(null)
     try {
       let next = await saveContent(client, row, content, source, sourceConfirmed)
       setRow(next)
@@ -260,9 +260,11 @@ function GrammarEditor({ client, initialRow, canReview, canDelete, onReload }: G
         next = await submitContent(client, next)
         setRow(next)
       }
-      setNotice(submit ? text.topicSet.submitted : text.topicSet.saved)
+      toast.success(submit ? text.topicSet.submitted : text.topicSet.saved)
     } catch (error) {
-      setFailure(toFailure(error))
+      const failed = toFailure(error)
+      if (failed.kind === 'conflict') setFailure(failed)
+      else toast.error(failed.message)
     } finally {
       setBusy(false)
     }
@@ -319,11 +321,6 @@ function GrammarEditor({ client, initialRow, canReview, canDelete, onReload }: G
 
   const messages = (
     <>
-      {notice && (
-        <p role="status" className="text-ink-muted">
-          {notice}
-        </p>
-      )}
       {row.status === 'changes_requested' && row.reviewNote && (
         <p className="rounded-xl border border-line bg-surface p-3">{text.topicSet.reviewNote(row.reviewNote)}</p>
       )}
@@ -336,11 +333,6 @@ function GrammarEditor({ client, initialRow, canReview, canDelete, onReload }: G
             {text.topicSet.reload}
           </Button>
         </div>
-      )}
-      {failure?.kind === 'message' && (
-        <p role="alert" className="text-danger">
-          {failure.message}
-        </p>
       )}
     </>
   )

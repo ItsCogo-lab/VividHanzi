@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../src/components/ui/Button.tsx'
+import { useToast } from '../components/toastContext.ts'
 import { Dialog } from '../components/Dialog.tsx'
 import { AdminApiError } from '../lib/apiError.ts'
 import { text } from '../text.ts'
@@ -22,6 +23,7 @@ export function DeleteContentDialog({
   onDeleted: () => void
 }) {
   const inputId = useId()
+  const toast = useToast()
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -40,6 +42,7 @@ export function DeleteContentDialog({
     try {
       await deleteContent(client, row)
       removeRecords(row.id)
+      toast.success(text.deleteContent.deleted(row.slug))
       onDeleted()
     } catch (error) {
       setFailure(error instanceof AdminApiError && error.kind === 'conflict' ? text.deleteContent.conflict : text.deleteContent.failed)

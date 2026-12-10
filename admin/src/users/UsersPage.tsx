@@ -5,6 +5,7 @@ import { Button } from '../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { isRole, type Role } from '../auth/roles.ts'
+import { useToast } from '../components/toastContext.ts'
 import { text } from '../text.ts'
 import { isBanned, listUsers, setUserBanned, setUserRole, type AdminUser } from './usersApi.ts'
 
@@ -22,12 +23,12 @@ const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateStri
 
 export function UsersPage() {
   const auth = useAdminAuth()
+  const toast = useToast()
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
   const [users, setUsers] = useState<AdminUser[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [reload, setReload] = useState(0)
-  const [roleError, setRoleError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
 
@@ -58,14 +59,14 @@ export function UsersPage() {
   const changeRole = useCallback(
     async (user: AdminUser, role: Role) => {
       if (!client) return
-      setRoleError(null)
       setUsers((list) => list && list.map((u) => (u.id === user.id ? { ...u, role } : u)))
       setPending((ids) => new Set(ids).add(user.id))
       try {
         await setUserRole(client, user.id, role)
+        toast.success(text.users.roleChanged(user.email))
       } catch (error) {
         setUsers((list) => list && list.map((u) => (u.id === user.id ? { ...u, role: user.role } : u)))
-        setRoleError(text.users.roleError(error instanceof Error ? error.message : ''))
+        toast.error(text.users.roleError(error instanceof Error ? error.message : ''))
       } finally {
         setPending((ids) => {
           const next = new Set(ids)
@@ -74,19 +75,19 @@ export function UsersPage() {
         })
       }
     },
-    [client],
+    [client, toast],
   )
 
   const changeBan = useCallback(
     async (user: AdminUser, banned: boolean) => {
       if (!client) return
-      setRoleError(null)
       setPending((ids) => new Set(ids).add(user.id))
       try {
         await setUserBanned(client, user.id, banned)
+        toast.success(banned ? text.users.userBanned(user.email) : text.users.userUnbanned(user.email))
         setReload((n) => n + 1)
       } catch (error) {
-        setRoleError(text.users.banActionError(error instanceof Error ? error.message : ''))
+        toast.error(text.users.banActionError(error instanceof Error ? error.message : ''))
       } finally {
         setPending((ids) => {
           const next = new Set(ids)
@@ -95,7 +96,7 @@ export function UsersPage() {
         })
       }
     },
-    [client],
+    [client, toast],
   )
 
   if (auth.status !== 'ready') return null
@@ -125,11 +126,6 @@ export function UsersPage() {
         aria-label={text.users.searchPlaceholder}
         className="mb-4 w-full max-w-sm rounded-xl border border-line bg-surface px-3 py-2"
       />
-      {roleError && (
-        <p role="alert" className="mb-4 text-danger">
-          {roleError}
-        </p>
-      )}
       {loadFailed && (
         <div className="mb-4 flex items-center gap-3">
           <p role="alert" className="text-danger">

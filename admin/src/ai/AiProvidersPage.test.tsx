@@ -6,6 +6,9 @@ import { createFakeSupabase } from '../test/fakeSupabase.ts'
 import { text } from '../text.ts'
 import { renderAdmin } from '../test/renderAdmin.tsx'
 
+const successToast = () => within(screen.getByRole('status', { name: text.toast.successRegion }))
+const errorToast = () => within(screen.getByRole('alert', { name: text.toast.errorRegion }))
+
 const provider = {
   id: 'p1', name: 'OpenAI', base_url: 'https://api.openai.com/v1', model: 'gpt-4o-mini',
   key_secret: 'AI_KEY_OPENAI', is_active: false, created_at: '2026-12-01T00:00:00Z',
@@ -45,7 +48,7 @@ describe('AiProvidersPage', () => {
     expect(save).toBeDisabled()
     await user.type(input, '120')
     await user.click(save)
-    expect(await screen.findByText('Đã lưu giới hạn.')).toBeInTheDocument()
+    expect(await successToast().findByText('Đã lưu giới hạn.')).toBeInTheDocument()
     expect(limitUpdates).toEqual([{ daily_limit: 120 }])
     expect(save).toBeDisabled()
     expect(primaryButtons().map((b) => b.textContent)).toEqual(['+ Thêm nhà cung cấp'])
@@ -57,6 +60,7 @@ describe('AiProvidersPage', () => {
     expect(await screen.findByText(/gpt-4o-mini/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Dùng OpenAI' }))
     await waitFor(() => expect(fake.calls).toContainEqual({ type: 'rpc', name: 'set_active_ai_provider', args: { p_id: 'p1' } }))
+    expect(await successToast().findByText(text.ai.activated('OpenAI'))).toBeInTheDocument()
   })
 
   it('has one primary button behind the dialog', async () => {
@@ -169,7 +173,7 @@ describe('AiProvidersPage', () => {
     await user.type(screen.getByLabelText('Model'), 'm')
     await user.type(screen.getByLabelText('Tên secret (AI_KEY_…)'), 'sk-abc')
     expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled()
-    expect(screen.getByRole('alert')).toHaveTextContent('AI_KEY_')
+    expect(screen.getByRole('alert', { name: '' })).toHaveTextContent('AI_KEY_')
     expect(inserted).toEqual([])
   })
 
@@ -196,7 +200,7 @@ describe('AiProvidersPage', () => {
     await user.type(screen.getByLabelText('Model'), 'm')
     await user.type(screen.getByLabelText('Tên secret (AI_KEY_…)'), 'AI_KEY_X')
     expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled()
-    expect(screen.getByRole('alert')).toHaveTextContent('Địa chỉ API phải bắt đầu bằng https://')
+    expect(screen.getByRole('alert', { name: '' })).toHaveTextContent('Địa chỉ API phải bắt đầu bằng https://')
   })
 
   it('leaves edit mode when the row being edited is deleted', async () => {
@@ -223,6 +227,14 @@ describe('AiProvidersPage', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     const dialog = screen.getByRole('dialog')
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(text.ai.actionError)
-    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getAllByRole('alert', { name: '' })).toHaveLength(1)
+  })
+
+  it('reports a failed activation in an error toast, outside the dialog', async () => {
+    const user = userEvent.setup()
+    const fake = createFakeSupabase({ session: { userId: 'me', email: 'me@example.com' }, role: 'admin', tables: { ai_providers: [provider], ai_settings: [{ id: true, daily_limit: 50 }] }, rpc: { set_active_ai_provider: () => ({ error: { code: 'XX000', message: 'boom' } }) } })
+    renderAdmin('/ai', fake)
+    await user.click(await screen.findByRole('button', { name: 'Dùng OpenAI' }))
+    expect(await errorToast().findByText(text.ai.actionError)).toBeInTheDocument()
   })
 })

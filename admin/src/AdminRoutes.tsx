@@ -11,6 +11,7 @@ import { LoadErrorPage } from './pages/LoadErrorPage.tsx'
 import { NoAccessPage } from './pages/NoAccessPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { SignInPage } from './pages/SignInPage.tsx'
+import { ToastProvider } from './components/Toast.tsx'
 import { text } from './text.ts'
 import { UserDetailPage } from './users/UserDetailPage.tsx'
 import { UsersPage } from './users/UsersPage.tsx'
@@ -34,59 +35,61 @@ export function AdminRoutes() {
       return <NoAccessPage />
     case 'ready':
       return (
-        <Routes>
-          <Route element={<AdminLayout />}>
-            <Route index element={<DashboardPage />} />
-            <Route path="content" element={<ContentListPage />} />
-            <Route path="courses" element={<ContentListPage key="course" kind="course" title={text.navCourses} />} />
-            <Route path="topic-sets" element={<ContentListPage key="topic_set" kind="topic_set" title={text.navTopicSets} />} />
-            <Route path="grammar" element={<ContentListPage key="grammar" kind="grammar" title={text.navGrammar} />} />
-            <Route path="readings" element={<ContentListPage key="reading" kind="reading" title={text.navReadings} />} />
-            <Route
-              path="review-queue"
-              element={
-                <RequireAdmin>
-                  <ContentListPage key="review" status="in_review" title={text.navReviewQueue} />
-                </RequireAdmin>
-              }
-            />
-            <Route path="content/new" element={<ContentEditorRoute />} />
-            <Route path="content/:id" element={<ContentEditorRoute />} />
-            <Route
-              path="content/:id/review"
-              element={
-                <RequireAdmin>
-                  <ReviewPage />
-                </RequireAdmin>
-              }
-            />
-            <Route
-              path="users"
-              element={
-                <RequireAdmin>
-                  <UsersPage />
-                </RequireAdmin>
-              }
-            />
-            <Route
-              path="users/:userId"
-              element={
-                <RequireAdmin>
-                  <UserDetailPage />
-                </RequireAdmin>
-              }
-            />
-            <Route
-              path="ai"
-              element={
-                <RequireAdmin>
-                  <AiProvidersPage />
-                </RequireAdmin>
-              }
-            />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
+        <ToastProvider>
+          <Routes>
+            <Route element={<AdminLayout />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="content" element={<ContentListPage />} />
+              <Route path="courses" element={<ContentListPage key="course" kind="course" title={text.navCourses} />} />
+              <Route path="topic-sets" element={<ContentListPage key="topic_set" kind="topic_set" title={text.navTopicSets} />} />
+              <Route path="grammar" element={<ContentListPage key="grammar" kind="grammar" title={text.navGrammar} />} />
+              <Route path="readings" element={<ContentListPage key="reading" kind="reading" title={text.navReadings} />} />
+              <Route
+                path="review-queue"
+                element={
+                  <RequireAdmin>
+                    <ContentListPage key="review" status="in_review" title={text.navReviewQueue} />
+                  </RequireAdmin>
+                }
+              />
+              <Route path="content/new" element={<ContentEditorRoute />} />
+              <Route path="content/:id" element={<ContentEditorRoute />} />
+              <Route
+                path="content/:id/review"
+                element={
+                  <RequireAdmin>
+                    <ReviewPage />
+                  </RequireAdmin>
+                }
+              />
+              <Route
+                path="users"
+                element={
+                  <RequireAdmin>
+                    <UsersPage />
+                  </RequireAdmin>
+                }
+              />
+              <Route
+                path="users/:userId"
+                element={
+                  <RequireAdmin>
+                    <UserDetailPage />
+                  </RequireAdmin>
+                }
+              />
+              <Route
+                path="ai"
+                element={
+                  <RequireAdmin>
+                    <AiProvidersPage />
+                  </RequireAdmin>
+                }
+              />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </ToastProvider>
       )
   }
 }

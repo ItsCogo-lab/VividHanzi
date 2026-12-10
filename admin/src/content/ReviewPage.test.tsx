@@ -5,6 +5,10 @@ import { describe, expect, it } from 'vitest'
 import type { Role } from '../auth/roles.ts'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../test/fakeSupabase.ts'
 import { renderAdmin } from '../test/renderAdmin.tsx'
+import { text } from '../text.ts'
+
+const successToast = () => within(screen.getByRole('status', { name: text.toast.successRegion }))
+const errorToast = () => within(screen.getByRole('alert', { name: text.toast.errorRegion }))
 
 // Microseconds on purpose: they must reach the server untouched
 const LOADED_AT = '2026-12-06T09:00:00.123456+00:00'
@@ -112,7 +116,16 @@ describe('ReviewPage', () => {
     await user.click(publish)
     await waitFor(() => expect(rpcCalls(fake.calls, 'publish_content')).toHaveLength(1))
     expect(rpcCalls(fake.calls, 'publish_content')[0]!.args).toEqual({ p_id: 'c1', p_expected_updated_at: LOADED_AT })
-    expect(await screen.findByText('Đã xuất bản.')).toBeInTheDocument()
+    expect(await successToast().findByText('Đã xuất bản.')).toBeInTheDocument()
+  })
+
+  it('reports a failed publish in an error toast', async () => {
+    const user = userEvent.setup()
+    setup({ rpc: { publish_content: () => ({ error: { code: 'XX000', message: 'boom' } }) } })
+    const publish = await publishButton()
+    await waitFor(() => expect(publish).toBeEnabled())
+    await user.click(publish)
+    expect(await errorToast().findByText(text.error)).toBeInTheDocument()
   })
 
   it('refuses to publish over a newer save, then reloads the latest draft', async () => {
@@ -159,7 +172,7 @@ describe('ReviewPage', () => {
       p_id: 'c1',
       p_note: 'Thêm nghĩa tiếng Việt cho 谢谢',
     })
-    expect(await screen.findByText('Đã gửi yêu cầu sửa.')).toBeInTheDocument()
+    expect(await successToast().findByText('Đã gửi yêu cầu sửa.')).toBeInTheDocument()
   })
 
   it('has one primary button; unpublish is quiet until confirmed', async () => {

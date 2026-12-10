@@ -138,6 +138,7 @@ describe('CourseEditorPage', () => {
     await user.type(screen.getByLabelText('Tên bài (tiếng Việt)'), 'Bài')
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
     await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    expect(await within(screen.getByRole('status', { name: text.toast.successRegion })).findByText(text.topicSet.saved)).toBeInTheDocument()
     const draft = (rpcCalls(fake.calls, 'save_content')[0]!.args as { p_draft: typeof liveDraft }).p_draft
     expect(draft.title.vi).toBe('Khoá')
     expect(draft.chapters).toHaveLength(1)
@@ -167,6 +168,15 @@ describe('CourseEditorPage', () => {
     expect(await screen.findByText('Nội dung vừa được người khác sửa. Tải lại để tiếp tục.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Tải lại' }))
     await waitFor(() => expect(screen.getByLabelText('Tên khoá học (tiếng Việt)')).toHaveValue('Khoá một'))
+  })
+
+  it('reports a save failure that is not a conflict in an error toast', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft }, rpc: { save_content: () => ({ error: { code: 'XX000', message: 'boom' } }) } })
+    await user.type(await screen.findByLabelText('Tên khoá học (tiếng Việt)'), '!')
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    expect(await within(screen.getByRole('alert', { name: text.toast.errorRegion })).findByText(text.error)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Tải lại' })).not.toBeInTheDocument()
   })
 
   it('refuses to open a malformed draft', async () => {
@@ -496,6 +506,7 @@ describe('CourseEditorPage delete', () => {
     await waitFor(() => expect(rpcCalls(fake.calls, 'delete_content')).toHaveLength(1))
     expect(rpcCalls(fake.calls, 'delete_content')[0]!.args).toEqual({ p_id: 'c1', p_expected_updated_at: LOADED_AT })
     await waitFor(() => expect(screen.queryByRole('navigation', { name: text.course.chapters })).not.toBeInTheDocument())
+    expect(within(screen.getByRole('status', { name: text.toast.successRegion })).getByText(text.deleteContent.deleted('hsk1'))).toBeInTheDocument()
   })
 
   it('has no delete item once the course was published', async () => {

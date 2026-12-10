@@ -5,6 +5,7 @@ import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import { isAllowedKeySecret } from '../../../supabase/functions/ai-fill/request.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { Dialog } from '../components/Dialog.tsx'
+import { useToast } from '../components/toastContext.ts'
 import { text } from '../text.ts'
 import { deleteAiProvider, getAiDailyLimit, listAiProviders, saveAiProvider, setActiveAiProvider, setAiDailyLimit, type AiProvider } from './aiApi.ts'
 
@@ -20,6 +21,7 @@ const EMPTY = { name: '', base_url: '', model: '', key_secret: '' }
 
 export function AiProvidersPage() {
   const auth = useAdminAuth()
+  const toast = useToast()
   const client = auth.status === 'ready' ? auth.client : null
   const [providers, setProviders] = useState<AiProvider[] | null>(null)
   const [reload, setReload] = useState(0)
@@ -48,14 +50,17 @@ export function AiProvidersPage() {
   }, [client, reload])
 
   if (!client) return null
-  const act = async (action: () => Promise<void>) => {
+  // Errors stay in the dialog while it is open, otherwise they are a toast
+  const act = async (action: () => Promise<void>, done: string) => {
     setActionFailed(false)
     try {
       await action()
       setReload((n) => n + 1)
+      toast.success(done)
       return true
     } catch {
-      setActionFailed(true)
+      if (dialogOpen) setActionFailed(true)
+      else toast.error(text.ai.actionError)
       return false
     }
   }
@@ -86,9 +91,9 @@ export function AiProvidersPage() {
           </Button>
         }
       />
-      {(loadFailed || (actionFailed && !dialogOpen)) && (
+      {loadFailed && (
         <p role="alert" className="mb-4 text-danger">
-          {loadFailed ? text.ai.loadError : text.ai.actionError}
+          {text.ai.loadError}
         </p>
       )}
       {providers?.length === 0 && <p className="mb-6 text-ink-muted">{text.ai.empty}</p>}
@@ -114,7 +119,7 @@ export function AiProvidersPage() {
               </div>
               <div className="flex gap-2">
                 {!p.is_active && (
-                  <Button variant="secondary" aria-label={`${text.ai.activateShort} ${p.name}`} onClick={() => void act(() => setActiveAiProvider(client, p.id))}>
+                  <Button variant="secondary" aria-label={`${text.ai.activateShort} ${p.name}`} onClick={() => void act(() => setActiveAiProvider(client, p.id), text.ai.activated(p.name))}>
                     {text.ai.useThis}
                   </Button>
                 )}
@@ -134,7 +139,7 @@ export function AiProvidersPage() {
                   variant="danger-quiet"
                   aria-label={`${text.ai.delete} ${p.name}`}
                   onClick={() =>
-                    void act(() => deleteAiProvider(client, p.id)).then((ok) => {
+                    void act(() => deleteAiProvider(client, p.id), text.ai.deleted(p.name)).then((ok) => {
                       if (ok && editingId === p.id) closeDialog()
                     })
                   }
@@ -152,7 +157,7 @@ export function AiProvidersPage() {
           onSubmit={(event) => {
             event.preventDefault()
             if (!complete) return
-            void act(() => saveAiProvider(client, editingId ? { ...form, id: editingId } : form)).then((ok) => ok && closeDialog())
+            void act(() => saveAiProvider(client, editingId ? { ...form, id: editingId } : form), text.ai.saved).then((ok) => ok && closeDialog())
           }}
         >
           {field('name', text.ai.name)}
@@ -203,9 +208,10 @@ export function AiProvidersPage() {
 /** AI calls each teacher or admin may make per day; ai-fill reads it from ai_settings. */
 function DailyLimit({ client }: { client: SupabaseClient }) {
   const id = useId()
+  const toast = useToast()
   const [saved, setSaved] = useState<number | null>(null)
   const [value, setValue] = useState('')
-  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed' | 'loadFailed'>('idle')
+  const [state, setState] = useState<'idle' | 'saving' | 'loadFailed'>('idle')
 
   useEffect(() => {
     let cancelled = false
@@ -229,9 +235,11 @@ function DailyLimit({ client }: { client: SupabaseClient }) {
     try {
       await setAiDailyLimit(client, limit)
       setSaved(limit)
-      setState('saved')
+      setState('idle')
+      toast.success(text.ai.limitSaved)
     } catch {
-      setState('failed')
+      setState('idle')
+      toast.error(text.ai.limitError)
     }
   }
 
@@ -263,22 +271,13 @@ function DailyLimit({ client }: { client: SupabaseClient }) {
               max={10000}
               value={value}
               disabled={saved === null}
-              onChange={(event) => {
-                setValue(event.target.value)
-                setState('idle')
-              }}
+              onChange={(event) => setValue(event.target.value)}
               className="w-32 rounded-xl border border-line bg-surface px-3 py-2"
             />
           </div>
           <Button type="submit" variant="secondary" disabled={!valid || limit === saved || state === 'saving'}>
             {text.ai.limitSave}
           </Button>
-          {state === 'saved' && <p role="status">{text.ai.limitSaved}</p>}
-          {state === 'failed' && (
-            <p role="alert" className="text-danger">
-              {text.ai.limitError}
-            </p>
-          )}
         </form>
       )}
       <p className="mt-2 text-sm text-ink-muted">{text.ai.limitHint}</p>
