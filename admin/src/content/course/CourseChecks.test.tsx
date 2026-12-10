@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { CourseContent, CourseIssue } from '../../../../src/features/content/course.ts'
@@ -19,7 +20,8 @@ const props = (over: Partial<Parameters<typeof CourseChecks>[0]> = {}) => ({
   issues: [] as CourseIssue[],
   warnings: [] as string[],
   statuses: new Map<string, LessonStatus>(),
-  onToggleSeen: vi.fn(),
+  grammar: [] as { detail: string; items: ReviewItem[] }[],
+  onMarkSeen: vi.fn(),
   onPick: vi.fn(),
   ...over,
 })
@@ -54,8 +56,40 @@ describe('CourseChecks', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(5)
     await user.click(screen.getByRole('button', { name: 'Xem cả 7 mục' }))
     expect(screen.getAllByRole('checkbox')).toHaveLength(7)
-    await user.click(screen.getByRole('checkbox', { name: 'Bài 1 · Một · Từ "w3" không có trong từ điển' }))
-    expect(p.onToggleSeen).toHaveBeenCalledWith(reviews[3])
+    await user.click(screen.getByRole('checkbox', { name: 'Từ "w3" không có trong từ điển' }))
+    expect(p.onMarkSeen).toHaveBeenCalledWith([reviews[3]])
+  })
+
+  it('groups review items under their lesson, each with a button marking all of its items seen', async () => {
+    const user = userEvent.setup()
+    const one: ReviewItem[] = [{ lessonId: 'l1', kind: 'missing_word', detail: 'a' }]
+    const two: ReviewItem[] = ['b', 'c'].map((detail) => ({ lessonId: 'l2', kind: 'uncertain_pinyin', detail }))
+    const statuses = new Map<string, LessonStatus>([
+      ['l1', { errors: 0, reviews: one, state: 'review' }],
+      ['l2', { errors: 0, reviews: two, state: 'review' }],
+    ])
+    const p = props({ statuses })
+    render(<CourseChecks {...p} />)
+    expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['Bài 1 · Một', 'Bài 2 · Hai'])
+    await user.click(screen.getByRole('button', { name: 'Đánh dấu đã xem mọi mục của Bài 2 · Hai' }))
+    expect(p.onMarkSeen).toHaveBeenCalledWith(two)
+  })
+
+  it('lists grammar points without a note once, with a link to create one and a way to skip', async () => {
+    const user = userEvent.setup()
+    const items: ReviewItem[] = [
+      { lessonId: 'l1', kind: 'unmatched_grammar', detail: 'Câu hỏi 吗' },
+      { lessonId: 'l2', kind: 'unmatched_grammar', detail: 'Câu hỏi 吗' },
+    ]
+    const p = props({ grammar: [{ detail: 'Câu hỏi 吗', items }] })
+    render(<CourseChecks {...p} />, { wrapper: MemoryRouter })
+    expect(screen.getByText(text.course.checks.grammarTitle(1))).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem')).getByText('· 2 bài')).toBeInTheDocument()
+    const link = screen.getByRole('link', { name: 'Tạo ghi chú ngữ pháp "Câu hỏi 吗" (mở thẻ mới)' })
+    expect(link).toHaveAttribute('href', `/content/new?kind=grammar&title=${encodeURIComponent('Câu hỏi 吗')}`)
+    expect(link).toHaveAttribute('target', '_blank')
+    await user.click(screen.getByRole('button', { name: 'Bỏ qua ngữ pháp "Câu hỏi 吗"' }))
+    expect(p.onMarkSeen).toHaveBeenCalledWith(items)
   })
 
   it('moves the focus to the next item after one is ticked with the keyboard', async () => {

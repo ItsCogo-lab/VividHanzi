@@ -9,14 +9,12 @@ const record: ImportRecord = { fingerprint: 'f', outline: { chapters: [], skippe
 
 afterEach(() => localStorage.clear())
 
-it('toggles against the latest stored record, keeping writes made after render', () => {
+it('marks items seen against the latest stored record, keeping writes made after render', () => {
   saveRecord('c1', record)
   const { result } = renderHook(() => useImportReviews('c1'))
   expect(result.current.reviews).toEqual([a, b])
   saveRecord('c1', { ...record, seen: [reviewKey(b)] }) // written elsewhere after render
-  act(() => result.current.toggleSeen(a))
+  act(() => result.current.markSeen([a, b]))
   expect(loadRecord('c1', 'f')!.seen).toEqual([reviewKey(b), reviewKey(a)])
   expect([...result.current.seen]).toEqual([reviewKey(b), reviewKey(a)])
-  act(() => result.current.toggleSeen(a))
-  expect(loadRecord('c1', 'f')!.seen).toEqual([reviewKey(b)])
 })

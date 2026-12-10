@@ -123,6 +123,15 @@ describe('NewGrammarPage', () => {
     expect(await screen.findByLabelText('Từ')).toBeInTheDocument()
   })
 
+  it('titles the draft after the grammar point a course link names', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup(`/content/new?kind=grammar&title=${encodeURIComponent('Câu hỏi 吗')}`)
+    await user.type(await screen.findByLabelText('Slug'), 'ma-question')
+    await user.click(screen.getByRole('button', { name: 'Tạo bản nháp' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'create_content')).toHaveLength(1))
+    expect(rpcCalls(fake.calls, 'create_content')[0]!.args).toMatchObject({ p_draft: { title: { vi: 'Câu hỏi 吗' } } })
+  })
+
   it('reports a duplicate slug', async () => {
     const user = userEvent.setup()
     setup('/content/new?kind=grammar', {

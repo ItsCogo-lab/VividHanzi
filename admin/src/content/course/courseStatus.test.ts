@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CourseContent, CourseIssue, LessonContent } from '../../../../src/features/content/course.ts'
-import { courseSummary, lessonStatuses } from './courseStatus.ts'
+import { courseSummary, lessonStatuses, pendingGrammar } from './courseStatus.ts'
 import { reviewKey } from './pdfImport/importRecord.ts'
 
 const lesson = (id: string): LessonContent => ({ id, title: { vi: id }, words: [], grammar: [], sentences: [], dialogue: null, questions: [] })
@@ -35,5 +35,20 @@ describe('lessonStatuses', () => {
   })
   it('sums up', () => {
     expect(courseSummary(statuses)).toEqual({ lessons: 3, ready: 1, error: 1, review: 1, reviewItems: 2 })
+  })
+  it('leaves grammar points without a note out of a lesson, so it can be ready', () => {
+    const grammar = { lessonId: 'C', kind: 'unmatched_grammar' as const, detail: 'g' }
+    expect(lessonStatuses(course, [], [grammar], new Set()).get('C')!.state).toBe('ready')
+  })
+})
+
+describe('pendingGrammar', () => {
+  const g = (lessonId: string, detail: string) => ({ lessonId, kind: 'unmatched_grammar' as const, detail })
+  it('groups unseen grammar points of lessons still in the course by name', () => {
+    const reviews = [g('A', 'x'), g('B', 'x'), g('C', 'y'), g('gone', 'z'), rev('A', 'a1'), g('B', 'seen')]
+    expect(pendingGrammar(course, reviews, new Set([reviewKey(g('B', 'seen'))]))).toEqual([
+      { detail: 'x', items: [g('A', 'x'), g('B', 'x')] },
+      { detail: 'y', items: [g('C', 'y')] },
+    ])
   })
 })

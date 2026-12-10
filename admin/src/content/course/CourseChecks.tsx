@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import type { CourseContent, CourseIssue } from '../../../../src/features/content/course.ts'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import { text } from '../../text.ts'
@@ -19,7 +20,8 @@ export function CourseChecks({
   issues,
   warnings,
   statuses,
-  onToggleSeen,
+  grammar,
+  onMarkSeen,
   currentLessonId,
   onPick,
 }: {
@@ -27,11 +29,13 @@ export function CourseChecks({
   issues: CourseIssue[]
   warnings: string[]
   statuses: Map<string, LessonStatus>
-  onToggleSeen: (item: ReviewItem) => void
+  grammar: { detail: string; items: ReviewItem[] }[]
+  onMarkSeen: (items: ReviewItem[]) => void
   currentLessonId?: string
   onPick: (selection: CourseSelection) => void
 }) {
   const [all, setAll] = useState(false)
+  const [allGrammar, setAllGrammar] = useState(false)
   // Ticking an item unmounts its checkbox: hand the focus to a neighbour so a keyboard user keeps their place
   const focusKey = useRef<string | null>(null)
   const [, rerender] = useState(0)
@@ -51,7 +55,13 @@ export function CourseChecks({
     chapter.lessons.forEach((l, li) => {
       const title = text.course.lessonItem(li + 1, name(l.title.vi))
       labels.set(l.id, title)
-      groups.push({ key: l.id, title, issues: issues.filter((i) => i.lessonId === l.id), selection: { type: 'lesson', id: l.id }, lessonId: l.id })
+      groups.push({
+        key: l.id,
+        title,
+        issues: issues.filter((i) => i.lessonId === l.id),
+        selection: { type: 'lesson', id: l.id },
+        lessonId: l.id,
+      })
     })
   })
   const withErrors = groups.filter((g) => g.issues.length > 0)
@@ -60,8 +70,10 @@ export function CourseChecks({
 
   const lessonIds = course.chapters.flatMap((c) => c.lessons.map((l) => l.id))
   const ordered = currentLessonId ? [currentLessonId, ...lessonIds.filter((id) => id !== currentLessonId)] : lessonIds
-  const items = ordered.flatMap((id) => (statuses.get(id)?.reviews ?? []).map((item) => ({ item, label: labels.get(id) ?? '' })))
+  const items = ordered.flatMap((id) => (statuses.get(id)?.reviews ?? []).map((item) => ({ item, lessonId: id })))
   const shown = all ? items : items.slice(0, SHOWN)
+  const shownLessons = [...new Set(shown.map((s) => s.lessonId))]
+  const shownGrammar = allGrammar ? grammar : grammar.slice(0, SHOWN)
 
   return (
     <>
@@ -73,7 +85,12 @@ export function CourseChecks({
           {withErrors.map((group) => (
             <div key={group.key}>
               <h4 className="text-sm font-medium text-ink-muted">{group.title}</h4>
-              <ValidationList errors={group.issues.map((i) => i.message)} warnings={[]} hideHeading onPick={() => onPick(group.selection)} />
+              <ValidationList
+                errors={group.issues.map((i) => i.message)}
+                warnings={[]}
+                hideHeading
+                onPick={() => onPick(group.selection)}
+              />
             </div>
           ))}
         </div>
@@ -82,36 +99,92 @@ export function CourseChecks({
       {items.length > 0 && (
         <div>
           <h3 className="font-medium text-status-review-ink">{t.reviewTitle(items.length)}</h3>
-          <ul className="flex flex-col gap-1">
-            {shown.map(({ item, label }) => (
-              <li key={reviewKey(item)}>
-                <label className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    checked={false}
-                    ref={(el) => {
-                      if (el && focusKey.current === reviewKey(item)) {
-                        focusKey.current = null
-                        el.focus()
-                      }
-                    }}
-                    onChange={() => {
-                      const at = shown.findIndex((s) => s.item === item)
-                      const next = shown[at + 1] ?? shown[at - 1]
-                      focusKey.current = next ? reviewKey(next.item) : null
-                      rerender((n) => n + 1)
-                      onToggleSeen(item)
-                    }}
-                    className="mt-1"
-                  />
-                  <span>{`${label} · ${t.reviewKind[item.kind](item.detail)}`}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          {shownLessons.map((lessonId) => (
+            <div key={lessonId} className="mt-2">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-sm font-medium text-ink-muted">{labels.get(lessonId)}</h4>
+                <button
+                  type="button"
+                  aria-label={t.lessonSeenLabel(labels.get(lessonId) ?? '')}
+                  onClick={() => onMarkSeen(statuses.get(lessonId)?.reviews ?? [])}
+                  className="shrink-0 text-sm text-accent-strong hover:underline"
+                >
+                  {t.lessonSeen}
+                </button>
+              </div>
+              <ul className="flex flex-col gap-1">
+                {shown
+                  .filter((s) => s.lessonId === lessonId)
+                  .map(({ item }) => (
+                    <li key={reviewKey(item)}>
+                      <label className="flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          checked={false}
+                          ref={(el) => {
+                            if (el && focusKey.current === reviewKey(item)) {
+                              focusKey.current = null
+                              el.focus()
+                            }
+                          }}
+                          onChange={() => {
+                            const at = shown.findIndex((s) => s.item === item)
+                            const next = shown[at + 1] ?? shown[at - 1]
+                            focusKey.current = next ? reviewKey(next.item) : null
+                            rerender((n) => n + 1)
+                            onMarkSeen([item])
+                          }}
+                          className="mt-1"
+                        />
+                        <span>{t.reviewKind[item.kind](item.detail)}</span>
+                      </label>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
           {!all && items.length > SHOWN && (
             <Button variant="secondary" onClick={() => setAll(true)}>
               {t.showAll(items.length)}
+            </Button>
+          )}
+        </div>
+      )}
+      {grammar.length > 0 && (
+        <div>
+          <h3 className="font-medium text-ink">{t.grammarTitle(grammar.length)}</h3>
+          <p className="text-sm text-ink-muted">{t.grammarHint}</p>
+          <ul className="mt-1 flex flex-col gap-2">
+            {shownGrammar.map(({ detail, items: found }) => (
+              <li key={detail} className="flex flex-col gap-1">
+                <span>
+                  {detail} <span className="text-sm text-ink-muted">· {t.grammarLessons(new Set(found.map((r) => r.lessonId)).size)}</span>
+                </span>
+                <span className="flex gap-3 text-sm">
+                  <Link
+                    to={`/content/new?kind=grammar&title=${encodeURIComponent(detail)}`}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={t.grammarCreateLabel(detail)}
+                    className="text-accent-strong hover:underline"
+                  >
+                    {t.grammarCreate}
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={t.grammarSkipLabel(detail)}
+                    onClick={() => onMarkSeen(found)}
+                    className="text-ink-muted hover:underline"
+                  >
+                    {t.grammarSkip}
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          {!allGrammar && grammar.length > SHOWN && (
+            <Button variant="secondary" onClick={() => setAllGrammar(true)}>
+              {t.showAll(grammar.length)}
             </Button>
           )}
         </div>
