@@ -110,9 +110,10 @@ export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = 
       (author === '' || row.authorId === author) &&
       (query === '' || fold(contentTitle(row.kind, row.draft)).includes(query) || fold(row.slug).includes(query)),
   )
-  // Grammar page only: drafts the user may send for review
-  const canBulk = kind === 'grammar' && !!fixedKind
-  const pickable = canBulk ? rows.filter((row) => (row.status === 'draft' || row.status === 'changes_requested') && (auth.role === 'admin' || row.authorId === auth.userId)) : []
+  // Grammar page: drafts the user may send for review. Review queue: every row, to publish
+  const publish = status === 'in_review' && !!fixedStatus
+  const canBulk = publish || (kind === 'grammar' && !!fixedKind)
+  const pickable = publish ? rows : canBulk ? rows.filter((row) => (row.status === 'draft' || row.status === 'changes_requested') && (auth.role === 'admin' || row.authorId === auth.userId)) : []
   const chosen = pickable.filter((row) => selected.has(row.id))
   const toggle = (rowId: string) =>
     setSelected((prev) => {
@@ -203,11 +204,11 @@ export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = 
       {canBulk && pickable.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={() => setSelected(new Set(pickable.map((row) => row.id)))}>
-            {text.bulk.selectAll}
+            {publish ? text.bulk.selectEvery : text.bulk.selectAll}
           </Button>
           {chosen.length > 0 && (
             <>
-              <Button onClick={() => setBulkOpen(true)}>{text.bulk.submitButton(chosen.length)}</Button>
+              <Button onClick={() => setBulkOpen(true)}>{publish ? text.bulk.publishButton(chosen.length) : text.bulk.submitButton(chosen.length)}</Button>
               <Button variant="secondary" onClick={() => setSelected(new Set())}>
                 {text.bulk.clear}
               </Button>
@@ -276,6 +277,7 @@ export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = 
         <BulkSubmitDialog
           client={client}
           rows={chosen}
+          publish={publish}
           onClose={() => setBulkOpen(false)}
           onDone={() => {
             setSelected(new Set())
