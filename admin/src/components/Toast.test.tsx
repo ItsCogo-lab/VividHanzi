@@ -1,14 +1,17 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { text } from '../text.ts'
-import { ToastProvider, useToast } from './Toast.tsx'
+import { ToastProvider } from './Toast.tsx'
+import { useToast } from './toastContext.ts'
 
+let n = 0
 function Buttons() {
   const toast = useToast()
   return (
     <>
       <button onClick={() => toast.success('ok')}>s</button>
       <button onClick={() => toast.error('bad')}>e</button>
+      <button onClick={() => toast.error(`bad ${++n}`)}>n</button>
     </>
   )
 }
@@ -25,7 +28,10 @@ const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
 
 describe('Toast', () => {
   beforeEach(() => vi.useFakeTimers())
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
   it('shows a success toast in the status region and hides it after 4s', () => {
     setup()
@@ -84,10 +90,11 @@ describe('Toast', () => {
   it('keeps at most 3 toasts, dropping the oldest', () => {
     setup()
     for (let i = 0; i < 4; i++) {
-      click('e')
-      wait(0)
+      click('n')
     }
-    expect(screen.getAllByText('bad')).toHaveLength(3)
+    expect(screen.getAllByText(/^bad \d$/)).toHaveLength(3)
+    expect(screen.queryByText('bad 1')).toBeNull()
+    expect(screen.getByText('bad 4')).toBeInTheDocument()
   })
 
   it('throws outside the provider', () => {
