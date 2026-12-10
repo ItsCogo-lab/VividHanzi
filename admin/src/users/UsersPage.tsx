@@ -111,21 +111,24 @@ export function UsersPage() {
         title={text.navUsers}
         actions={shown && <p className="text-ink-muted">{text.users.count(shown.length)}</p>}
       />
-      <div role="group" aria-label={text.users.filterLabel} className="mb-4 flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <Button key={f} variant="secondary" className={filter === f ? 'border-accent! bg-accent-soft!' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {text.users.filters[f]}
-          </Button>
-        ))}
+      {/* Search and filters on one row; they wrap on a narrow screen */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          placeholder={text.users.searchPlaceholder}
+          aria-label={text.users.searchPlaceholder}
+          className="min-h-11 w-full max-w-sm flex-1 rounded-xl border border-line bg-surface px-3 py-2"
+        />
+        <div role="group" aria-label={text.users.filterLabel} className="flex flex-wrap gap-2">
+          {FILTERS.map((f) => (
+            <Button key={f} variant="secondary" className={filter === f ? 'border-accent! bg-accent-soft!' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {text.users.filters[f]}
+            </Button>
+          ))}
+        </div>
       </div>
-      <input
-        type="search"
-        value={input}
-        onChange={(event) => setInput(event.target.value)}
-        placeholder={text.users.searchPlaceholder}
-        aria-label={text.users.searchPlaceholder}
-        className="mb-4 w-full max-w-sm rounded-xl border border-line bg-surface px-3 py-2"
-      />
       {loadFailed && (
         <div className="mb-4 flex items-center gap-3">
           <p role="alert" className="text-danger">

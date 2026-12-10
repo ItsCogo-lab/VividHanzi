@@ -72,7 +72,7 @@ describe('ContentEditorRoute', () => {
     setup('/content/new?kind=reading')
     expect(await screen.findByText('Bài đọc mới')).toBeInTheDocument()
     expect(screen.getByLabelText('Slug')).toBeInTheDocument()
-    expect(screen.queryByText('Bộ từ mới')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bộ chủ đề mới')).not.toBeInTheDocument()
   })
 
   it('creates topic sets and grammar notes from /content/new', async () => {
