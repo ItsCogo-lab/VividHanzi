@@ -11,18 +11,20 @@ describe('parsePinyinRequest', () => {
     expect(parsePinyinRequest({ kind: 'pinyin', items: [item] })).toEqual({ ok: true, kind: 'pinyin', items: [item] })
   })
   it('accepts the limits', () => {
-    const items = Array.from({ length: 200 }, (_, i) => ({ id: `i${i}`, zh: '王', context: '' }))
+    const items = Array.from({ length: 50 }, (_, i) => ({ id: `i${i}`, zh: '王', context: '' }))
     expect(parsePinyinRequest({ items }).ok).toBe(true)
+    expect(parsePinyinRequest({ items: [{ id: 'a'.repeat(100), zh: '王', context: '' }] }).ok).toBe(true)
     expect(parsePinyinRequest({ items: [{ id: 'a', zh: 'a'.repeat(100), context: 'b'.repeat(300) }] }).ok).toBe(true)
   })
   it.each([
     ['no items', { items: [] }],
-    ['201 items', { items: Array.from({ length: 201 }, (_, i) => ({ id: `i${i}`, zh: '王', context: '' })) }],
+    ['51 items', { items: Array.from({ length: 51 }, (_, i) => ({ id: `i${i}`, zh: '王', context: '' })) }],
     ['zh 101', { items: [{ ...item, zh: 'a'.repeat(101) }] }],
     ['empty zh', { items: [{ ...item, zh: ' ' }] }],
     ['context 301', { items: [{ ...item, context: 'a'.repeat(301) }] }],
     ['missing context', { items: [{ id: 'a', zh: '王' }] }],
-    ['total over 40000', { items: Array.from({ length: 150 }, (_, i) => ({ id: `i${i}`, zh: 'a', context: 'b'.repeat(300) })) }],
+    ['duplicate id', { items: [item, item] }],
+    ['id 101', { items: [{ ...item, id: 'a'.repeat(101) }] }],
     ['null', null],
   ])('rejects %s', (_n, body) => {
     expect(parsePinyinRequest(body)).toEqual(BAD)
@@ -54,6 +56,9 @@ describe('parsePinyinReply', () => {
       { id: 'c', pinyin: 'r' },
       { id: 'b', pinyin: 'nǐ hǎo' },
     ])
+  })
+  it('counts only Han characters of a mixed word', () => {
+    expect(parsePinyinReply(reply({ items: [{ id: 'm', pinyin: 'huò' }] }), new Map([['m', 'A货']]))).toEqual([{ id: 'm', pinyin: 'huò' }])
   })
   it('drops non-letter pinyin and duplicates', () => {
     expect(parsePinyinReply(reply({ items: [{ id: 'a', pinyin: '123' }, { id: 'a', pinyin: 'wàng' }, { id: 'a', pinyin: 'wáng' }] }), asked)).toEqual([{ id: 'a', pinyin: 'wàng' }])

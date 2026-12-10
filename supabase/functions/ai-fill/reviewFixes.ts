@@ -12,17 +12,22 @@ const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const withJsonMode = (request: ChatRequest, opts: { jsonMode?: boolean }): ChatRequest =>
   opts.jsonMode === false ? request : { ...request, response_format: { type: 'json_object' as const } }
 
+/** Same as the provider batch: more items can overflow max_tokens and a truncated reply stays charged. */
+export const PINYIN_MAX_ITEMS = 50
+
 export type PinyinItem = { id: string; zh: string; context: string }
 
 export function parsePinyinRequest(body: unknown): { ok: true; kind: 'pinyin'; items: PinyinItem[] } | { ok: false; status: 400; error: 'bad_request' } {
   const { items } = (body ?? {}) as { items?: unknown }
-  if (!Array.isArray(items) || items.length < 1 || items.length > LIMITS.items) return bad
+  if (!Array.isArray(items) || items.length < 1 || items.length > PINYIN_MAX_ITEMS) return bad
   let total = 0
   const out: PinyinItem[] = []
+  const ids = new Set<string>()
   for (const raw of items) {
     const { id, zh, context } = (raw ?? {}) as { id?: unknown; zh?: unknown; context?: unknown }
-    if (typeof id !== 'string' || id === '' || typeof zh !== 'string' || zh.trim() === '' || zh.length > LIMITS.zh) return bad
+    if (typeof id !== 'string' || id === '' || id.length > LIMITS.zh || ids.has(id) || typeof zh !== 'string' || zh.trim() === '' || zh.length > LIMITS.zh) return bad
     if (typeof context !== 'string' || context.length > LIMITS.context) return bad
+    ids.add(id)
     total += id.length + zh.length + context.length
     out.push({ id, zh, context })
   }
