@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { useState } from 'react'
+import { Dialog } from './Dialog.tsx'
 import { MoreMenu } from './MoreMenu.tsx'
 
 function Harness() {
@@ -54,5 +56,33 @@ describe('MoreMenu', () => {
     await user.click(button)
     fireEvent.focusOut(button, { relatedTarget: null })
     expect(screen.getByRole('menu')).toBeInTheDocument()
+  })
+
+  it('returns focus to the button when a dialog opened from an item closes', async () => {
+    function WithDialog() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <MoreMenu label="Thêm">
+            <button type="button" role="menuitem" onClick={() => setOpen(true)}>
+              Xoá
+            </button>
+          </MoreMenu>
+          <Dialog title="Xác nhận" open={open} onClose={() => setOpen(false)}>
+            <button type="button" onClick={() => setOpen(false)}>
+              Huỷ
+            </button>
+          </Dialog>
+        </>
+      )
+    }
+    const user = userEvent.setup()
+    render(<WithDialog />)
+    const button = screen.getByRole('button', { name: 'Thêm' })
+    await user.click(button)
+    await user.click(screen.getByRole('menuitem', { name: 'Xoá' }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Huỷ' }))
+    expect(button).toHaveFocus()
   })
 })
