@@ -108,6 +108,7 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
             built: {},
             chapters: {},
             review: [],
+            seen: [],
           }))
     found.then(
       (record) => {

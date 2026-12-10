@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import type { CourseContent, CourseIssue, LessonContent } from '../../../../src/features/content/course.ts'
+import { courseSummary, lessonStatuses } from './courseStatus.ts'
+import { reviewKey } from './pdfImport/importRecord.ts'
+
+const lesson = (id: string): LessonContent => ({ id, title: { vi: id }, words: [], grammar: [], sentences: [], dialogue: null, questions: [] })
+const course: CourseContent = {
+  title: { vi: 'C' },
+  description: { vi: '' },
+  level: null,
+  chapters: [{ id: 'ch', title: { vi: 'Ch' }, lessons: [lesson('A'), lesson('B'), lesson('C')] }],
+}
+const rev = (lessonId: string, detail: string) => ({ lessonId, kind: 'truncated' as const, detail })
+const issue = (message: string, lessonId?: string, chapterId?: string): CourseIssue => ({ message, lessonId, chapterId })
+
+describe('lessonStatuses', () => {
+  const reviews = [rev('A', 'a1'), rev('B', 'b1'), rev('B', 'b2'), rev('gone', 'g1')]
+  const issues = [issue('e1', 'A', 'ch'), issue('e2', 'A', 'ch'), issue('chapter error', undefined, 'ch'), issue('course error')]
+  const statuses = lessonStatuses(course, issues, reviews, new Set([reviewKey(rev('B', 'b1'))]))
+
+  it('marks a lesson with errors, whatever else it has', () => {
+    expect(statuses.get('A')).toMatchObject({ state: 'error', errors: 2 })
+    expect(statuses.get('A')!.reviews).toHaveLength(1)
+  })
+  it('keeps only unseen review items', () => {
+    expect(statuses.get('B')).toMatchObject({ state: 'review', errors: 0, reviews: [rev('B', 'b2')] })
+  })
+  it('marks a clean lesson ready', () => expect(statuses.get('C')).toEqual({ state: 'ready', errors: 0, reviews: [] }))
+  it('ignores review items of lessons no longer in the course', () => {
+    expect(statuses.has('gone')).toBe(false)
+    expect(statuses.size).toBe(3)
+  })
+  it('ignores chapter and course errors', () => {
+    expect(lessonStatuses(course, [issue('x', undefined, 'ch'), issue('y')], [], new Set()).get('C')!.state).toBe('ready')
+  })
+  it('sums up', () => {
+    expect(courseSummary(statuses)).toEqual({ lessons: 3, ready: 1, error: 1, review: 1, reviewItems: 2 })
+  })
+})

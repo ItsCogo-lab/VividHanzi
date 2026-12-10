@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CourseContent, LessonContent } from '../../../../../src/features/content/course.ts'
-import { appendImported, fingerprintOf, listRecords, loadRecord, saveRecord, type ImportRecord } from './importRecord.ts'
+import { appendImported, fingerprintOf, listRecords, loadRecord, reviewKey, saveRecord, type ImportRecord } from './importRecord.ts'
 
 const record = (): ImportRecord => ({
   fingerprint: fingerprintOf({ name: 'a.pdf', size: 10 }, 5),
@@ -8,6 +8,7 @@ const record = (): ImportRecord => ({
   built: {},
   chapters: {},
   review: [],
+  seen: [],
 })
 const lesson = (id: string): LessonContent => ({ id, title: { vi: id }, words: [], grammar: [], sentences: [], dialogue: null, questions: [] })
 const course = (): CourseContent => ({
@@ -24,6 +25,15 @@ afterEach(() => {
 })
 
 describe('import record storage', () => {
+  it('reads a record saved before `seen` existed', () => {
+    const { seen: _seen, ...old } = record()
+    localStorage.setItem(`vividhanzi-admin:pdf-import:c1:${old.fingerprint}`, JSON.stringify(old))
+    expect(loadRecord('c1', old.fingerprint)?.seen).toEqual([])
+    expect(listRecords('c1')[0]?.seen).toEqual([])
+  })
+
+  it('builds the review key', () => expect(reviewKey({ lessonId: 'l1', kind: 'truncated', detail: 'x' })).toBe('l1:truncated:x'))
+
   it('builds the fingerprint', () => expect(fingerprintOf({ name: 'a.pdf', size: 10 }, 5)).toBe('a.pdf:10:5'))
 
   it('round-trips and returns null for missing, broken or wrong-shaped data', () => {

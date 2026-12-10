@@ -23,6 +23,7 @@ vi.mock('./buildLesson.ts', async (original) => ({
   assembleLesson: async (reply: { title: { vi: string } }, { id }: { id: string }) => ({
     lesson: { id, title: reply.title, words: [], grammar: [], sentences: [], dialogue: null, questions: [] },
     review: [],
+    seen: [],
   }),
 }))
 vi.mock('../../contentApi.ts', async (original) => ({ ...(await original<typeof import('../../contentApi.ts')>()), listContent: async () => [] }))
