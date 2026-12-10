@@ -9,7 +9,15 @@ import { ValidationList } from '../ValidationList.tsx'
  * still blocks it or should be checked. Plain admin markup: the learner app's
  * grammar components need its providers, which the admin app doesn't have.
  */
-export function GrammarPreview({ content }: { slug: string; content: GrammarContent }) {
+export function GrammarPreview({
+  content,
+  showChecks = true,
+}: {
+  slug: string
+  content: GrammarContent
+  /** The editor shows the errors in its check tab; the review page keeps them here. */
+  showChecks?: boolean
+}) {
   const titleId = useId()
   const { errors, warnings } = validateGrammar(content)
   // As learners will see it: no link unless it is an http(s) URL with a title
@@ -57,9 +65,11 @@ export function GrammarPreview({ content }: { slug: string; content: GrammarCont
           </p>
         )}
       </article>
-      <div className="flex flex-col gap-3">
-        <ValidationList errors={errors} warnings={warnings} />
-      </div>
+      {showChecks && (
+        <div className="flex flex-col gap-3">
+          <ValidationList errors={errors} warnings={warnings} />
+        </div>
+      )}
     </section>
   )
 }
