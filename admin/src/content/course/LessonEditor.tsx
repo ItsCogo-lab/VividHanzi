@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import { isValidSlug } from '../../../../src/features/content/localized.ts'
@@ -39,11 +39,25 @@ type Props = {
   /** Gets a function of the lesson as it is when applied: the editor's handlers can run after an await. */
   onChange: (update: (lesson: LessonContent) => LessonContent) => void
   client: SupabaseClient
+  /** Text a review item points at (a word or a sentence): shown and focused when `n` changes. */
+  focus?: { text: string; n: number }
+}
+
+const textOf = (el: Element) => Array.from(el.querySelectorAll('[role="group"] button'), (b) => b.textContent ?? '').join('')
+
+/** The word button to focus for `target`: in the first sentence holding it, the word itself or one with a pinyin problem. */
+function findTarget(root: HTMLElement, target: string): HTMLElement | null {
+  const fieldset = Array.from(root.querySelectorAll('fieldset')).find((f) => textOf(f).includes(target))
+  if (!fieldset) return null
+  const words = Array.from(fieldset.querySelectorAll<HTMLElement>('[role="group"] button'))
+  return words.find((b) => b.textContent === target) ?? words.find((b) => b.getAttribute('aria-invalid') === 'true') ?? words[0] ?? null
 }
 
 /** Everything of one lesson: title, words, grammar, example sentences, dialogue and questions. */
-export function LessonEditor({ lesson, onChange, client }: Props) {
+export function LessonEditor({ lesson, onChange, client, focus }: Props) {
   const id = useId()
+  const root = useRef<HTMLElement>(null)
+  const pending = useRef<string | null>(null)
   const { annotate, failed: engineFailed } = useAnnotate()
   const [grammarText, setGrammarText] = useState(lesson.grammar.join(', '))
   const [extraSlugs, setExtraSlugs] = useState<string[]>([])
@@ -64,6 +78,24 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
       cancelled = true
     }
   }, [client])
+
+  // A review item was picked: open the tab holding its text, then (once shown) focus it
+  useEffect(() => {
+    if (!focus || !root.current) return
+    // "Thiếu bản dịch: 你好" points at 你好
+    const target = focus.text.slice(focus.text.lastIndexOf(': ') + 1).trim()
+    const found = findTarget(root.current, target)
+    const panel = found?.closest('[role="tabpanel"]')?.id.split('-panel-')[1]
+    setTab(panel ?? 'words')
+    pending.current = found ? target : null
+  }, [focus?.n]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (pending.current === null || !root.current) return
+    const found = findTarget(root.current, pending.current)
+    pending.current = null
+    found?.scrollIntoView?.({ block: 'center' })
+    found?.focus()
+  })
 
   const patch = (changes: Partial<LessonContent> | ((current: LessonContent) => Partial<LessonContent>)) =>
     onChange((current) => ordered({ ...current, ...(typeof changes === 'function' ? changes(current) : changes) }))
@@ -95,7 +127,7 @@ export function LessonEditor({ lesson, onChange, client }: Props) {
   }
 
   return (
-    <section aria-label={text.course.lessonEditor} className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-4">
+    <section ref={root} aria-label={text.course.lessonEditor} className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-vi`} className="font-medium">

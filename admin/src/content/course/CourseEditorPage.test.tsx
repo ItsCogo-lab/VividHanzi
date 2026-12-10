@@ -501,6 +501,22 @@ describe('CourseEditorPage review items', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('value', '1')
     expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:missing_word:xyz'])
   })
+
+  it('opens a review item at its word, in the sentences tab', async () => {
+    const user = userEvent.setup()
+    const item = { lessonId: 'l1', kind: 'uncertain_pinyin', detail: '好' }
+    localStorage.setItem(
+      'vividhanzi-admin:pdf-import:c1:f.pdf:1:1',
+      JSON.stringify({ fingerprint: 'f.pdf:1:1', outline: { chapters: [], skipped: [], pageCount: 1 }, built: {}, chapters: {}, review: [item], seen: [] }),
+    )
+    const sentence = { words: [{ text: '你', pinyin: 'nǐ' }, { text: '好', pinyin: 'hǎo' }], translation: { vi: 'chào' } }
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), sentences: [sentence] }] }] }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    await user.click(await screen.findByRole('button', { name: 'Cần kiểm tra pinyin: 好' }))
+    const editor = await screen.findByRole('region', { name: text.course.lessonEditor })
+    expect(within(editor).getByRole('tab', { name: /Câu mẫu/ })).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(within(editor).getByRole('button', { name: '好' })).toHaveFocus())
+  })
 })
 
 describe('CourseEditorPage delete', () => {

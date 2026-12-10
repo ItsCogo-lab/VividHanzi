@@ -22,6 +22,7 @@ export function CourseChecks({
   statuses,
   grammar,
   onMarkSeen,
+  onOpenReview,
   currentLessonId,
   onPick,
 }: {
@@ -31,6 +32,7 @@ export function CourseChecks({
   statuses: Map<string, LessonStatus>
   grammar: { detail: string; items: ReviewItem[] }[]
   onMarkSeen: (items: ReviewItem[]) => void
+  onOpenReview: (item: ReviewItem) => void
   currentLessonId?: string
   onPick: (selection: CourseSelection) => void
 }) {
@@ -117,9 +119,10 @@ export function CourseChecks({
                   .filter((s) => s.lessonId === lessonId)
                   .map(({ item }) => (
                     <li key={reviewKey(item)}>
-                      <label className="flex items-start gap-2">
+                      <div className="flex items-start gap-2">
                         <input
                           type="checkbox"
+                          aria-label={t.reviewKind[item.kind](item.detail)}
                           checked={false}
                           ref={(el) => {
                             if (el && focusKey.current === reviewKey(item)) {
@@ -136,8 +139,11 @@ export function CourseChecks({
                           }}
                           className="mt-1"
                         />
-                        <span>{t.reviewKind[item.kind](item.detail)}</span>
-                      </label>
+                        {/* Opens the lesson at the word or sentence the item is about */}
+                        <button type="button" onClick={() => onOpenReview(item)} className="min-w-0 text-left hover:underline">
+                          {t.reviewKind[item.kind](item.detail)}
+                        </button>
+                      </div>
                     </li>
                   ))}
               </ul>
