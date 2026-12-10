@@ -12,6 +12,9 @@ import { useAdminAuth } from '../../auth/adminAuthContext.ts'
 import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
 import { LIST_PATHS } from '../listPaths.ts'
+import { DeleteContentDialog } from '../DeleteContentDialog.tsx'
+import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
+import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { courseKind } from '../kinds.tsx'
@@ -103,7 +106,7 @@ type Loaded =
   | { state: 'loading' }
   | { state: 'error' }
   | { state: 'missing' }
-  | { state: 'ready'; row: ContentRow; published: CourseContent | null }
+  | { state: 'ready'; row: ContentRow; published: CourseContent | null; neverPublished: boolean }
 
 /** `/content/:id` for a course: loads the row and opens the editor. */
 export function CourseEditorPage() {
@@ -121,7 +124,9 @@ export function CourseEditorPage() {
         !cancelled &&
         setLoaded(
           result
-            ? { state: 'ready', row: result.row, published: result.published ? parseCourseContent(result.published.data) : null }
+            ? { state: 'ready', row: result.row, published: result.published ? parseCourseContent(result.published.data) : null,
+                neverPublished: isNeverPublished(result),
+              }
             : { state: 'missing' },
         ),
       () => !cancelled && setLoaded({ state: 'error' }),
@@ -172,6 +177,7 @@ export function CourseEditorPage() {
           initialRow={loaded.row}
           published={loaded.published}
           canReview={auth.status === 'ready' && auth.role === 'admin'}
+          canDelete={canDeleteDraft(loaded.neverPublished, auth, loaded.row.authorId)}
           onReload={reload}
         />
       )
@@ -183,11 +189,14 @@ type CourseEditorProps = {
   initialRow: ContentRow
   published: CourseContent | null
   canReview: boolean
+  canDelete: boolean
   onReload: () => void
 }
 
-function CourseEditor({ client, initialRow, published, canReview, onReload }: CourseEditorProps) {
+function CourseEditor({ client, initialRow, published, canReview, canDelete, onReload }: CourseEditorProps) {
   const id = useId()
+  const navigate = useNavigate()
+  const [deleting, setDeleting] = useState(false)
   const dictionary = useDictionary()
   const [row, setRow] = useState(initialRow)
   const [content, setContent] = useState<CourseContent>(() => parseCourseContent(initialRow.draft) ?? emptyCourse())
@@ -335,6 +344,9 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
         <Link role="menuitem" to={LIST_PATHS.course} className={menuItem}>
           {text.topicSet.back}
         </Link>
+        {canDelete && !building && (
+          <DeleteDraftMenuItem onSelect={() => setDeleting(true)} />
+        )}
       </MoreMenu>
     </>
   )
@@ -448,6 +460,9 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       check={check}
       preview={preview}
     >
+      {canDelete && (
+        <DeleteContentDialog client={client} row={row} open={deleting} onClose={() => setDeleting(false)} onDeleted={() => navigate(LIST_PATHS.course)} />
+      )}
       {importUsed && (
         <PdfImportDialog
           client={client}

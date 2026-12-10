@@ -43,14 +43,26 @@ export function loadRecord(contentId: string, fingerprint: string): ImportRecord
   }
 }
 
+const recordKeys = (contentId: string) => {
+  const prefix = prefixOf(contentId)
+  return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k): k is string => k?.startsWith(prefix) ?? false)
+}
+
 /** Every file imported into this course so far. */
 export function listRecords(contentId: string): ImportRecord[] {
   try {
-    const prefix = prefixOf(contentId)
-    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k): k is string => k?.startsWith(prefix) ?? false)
-    return keys.flatMap((k) => parseRecord(localStorage.getItem(k)) ?? [])
+    return recordKeys(contentId).flatMap((k) => parseRecord(localStorage.getItem(k)) ?? [])
   } catch {
     return []
+  }
+}
+
+/** Forgets every file imported into this course (it was deleted). */
+export function removeRecords(contentId: string): void {
+  try {
+    recordKeys(contentId).forEach((k) => localStorage.removeItem(k))
+  } catch {
+    // Blocked storage: nothing to forget.
   }
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { MoreMenu } from '../../components/MoreMenu.tsx'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../../src/components/ui/PageHeader.tsx'
 import {
@@ -17,6 +18,9 @@ import { applyReadingFill, readingBlanks } from '../../ai/aiFill.ts'
 import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
 import { LIST_PATHS } from '../listPaths.ts'
+import { DeleteContentDialog } from '../DeleteContentDialog.tsx'
+import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
+import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
@@ -104,7 +108,7 @@ export function NewReadingPage() {
   )
 }
 
-type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; row: ContentRow }
+type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; row: ContentRow; neverPublished: boolean }
 
 /** `/content/:id` for a reading: loads the row and opens the editor. */
 export function ReadingEditorPage() {
@@ -118,7 +122,13 @@ export function ReadingEditorPage() {
     if (!client) return
     let cancelled = false
     getContent(client, id).then(
-      (result) => !cancelled && setLoaded(result ? { state: 'ready', row: result.row } : { state: 'missing' }),
+      (result) =>
+        !cancelled &&
+        setLoaded(
+          result
+            ? { state: 'ready', row: result.row, neverPublished: isNeverPublished(result) }
+            : { state: 'missing' },
+        ),
       () => !cancelled && setLoaded({ state: 'error' }),
     )
     return () => {
@@ -168,6 +178,7 @@ export function ReadingEditorPage() {
           client={client}
           initialRow={loaded.row}
           canReview={auth.status === 'ready' && auth.role === 'admin'}
+          canDelete={canDeleteDraft(loaded.neverPublished, auth, loaded.row.authorId)}
           onReload={reload}
         />
       )
@@ -179,12 +190,15 @@ type ReadingEditorProps = {
   initialRow: ContentRow
   /** Admins get a link to the review page. */
   canReview: boolean
+  canDelete: boolean
   onReload: () => void
 }
 
 const titleText = (content: ReadingContent) => content.title.words.map((word) => word.text).join('')
 
-function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEditorProps) {
+function ReadingEditor({ client, initialRow, canReview, canDelete, onReload }: ReadingEditorProps) {
+  const navigate = useNavigate()
+  const [deleting, setDeleting] = useState(false)
   // `row.updatedAt` is passed back to the server exactly as it came
   const [row, setRow] = useState(initialRow)
   const [initial] = useState(() => parseReadingContent(initialRow.draft) ?? emptyReading())
@@ -272,6 +286,11 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
       <Link to={LIST_PATHS.reading} className="text-accent-strong hover:underline">
         {text.topicSet.back}
       </Link>
+      {canDelete && (
+        <MoreMenu label={text.course.more}>
+          <DeleteDraftMenuItem onSelect={() => setDeleting(true)} />
+        </MoreMenu>
+      )}
     </>
   )
 
@@ -408,6 +427,9 @@ function ReadingEditor({ client, initialRow, canReview, onReload }: ReadingEdito
       preview={<ReadingPreview slug={row.slug} content={content} showChecks={false} />}
     >
       <Tabs label={text.reading.editorTabs} selected={tab} onSelect={setTab} tabs={tabItems} />
+      {canDelete && (
+        <DeleteContentDialog client={client} row={row} open={deleting} onClose={() => setDeleting(false)} onDeleted={() => navigate(LIST_PATHS.reading)} />
+      )}
     </EditorShell>
   )
 }

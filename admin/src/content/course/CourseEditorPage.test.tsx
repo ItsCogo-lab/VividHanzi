@@ -478,3 +478,46 @@ describe('CourseEditorPage review items', () => {
     expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:missing_word:xyz'])
   })
 })
+
+describe('CourseEditorPage delete', () => {
+  const menuItems = async (user: ReturnType<typeof userEvent.setup>) => {
+    await screen.findByRole('navigation', { name: text.course.chapters })
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác' }))
+    return within(screen.getByRole('menu'))
+  }
+
+  it('deletes a never-published draft of its author and returns to the list', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/c1', { rpc: { delete_content: () => ({ data: null }) } })
+    const menu = await menuItems(user)
+    await user.click(menu.getByRole('menuitem', { name: text.deleteContent.menuItem }))
+    await user.type(screen.getByLabelText(text.deleteContent.typeSlug('hsk1')), 'hsk1')
+    await user.click(screen.getByRole('button', { name: text.deleteContent.confirm }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'delete_content')).toHaveLength(1))
+    expect(rpcCalls(fake.calls, 'delete_content')[0]!.args).toEqual({ p_id: 'c1', p_expected_updated_at: LOADED_AT })
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: text.course.chapters })).not.toBeInTheDocument())
+  })
+
+  it('has no delete item once the course was published', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { published: [{ content_id: 'c1', version: 1, data: liveDraft, published_at: LOADED_AT }] })
+    const menu = await menuItems(user)
+    expect(menu.queryByRole('menuitem', { name: text.deleteContent.menuItem })).not.toBeInTheDocument()
+  })
+
+  it('has no delete item for another teacher', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, author_id: 'someone-else' } })
+    const menu = await menuItems(user)
+    expect(menu.queryByRole('menuitem', { name: text.deleteContent.menuItem })).not.toBeInTheDocument()
+  })
+
+  it('has no delete item while a PDF import builds', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
+    await user.click(screen.getByRole('button', { name: 'start building' }))
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác' }))
+    expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: text.deleteContent.menuItem })).not.toBeInTheDocument()
+  })
+})

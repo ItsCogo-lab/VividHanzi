@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { MoreMenu } from '../../components/MoreMenu.tsx'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../../src/components/ui/PageHeader.tsx'
 import { isValidSlug } from '../../../../src/features/content/localized.ts'
@@ -19,6 +20,9 @@ import { applyTopicSetFill, topicSetBlanks } from '../../ai/aiFill.ts'
 import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
 import { LIST_PATHS } from '../listPaths.ts'
+import { DeleteContentDialog } from '../DeleteContentDialog.tsx'
+import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
+import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
@@ -97,7 +101,7 @@ export function NewTopicSetPage() {
   )
 }
 
-type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; row: ContentRow }
+type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; row: ContentRow; neverPublished: boolean }
 
 /** `/content/:id`: loads a content row and opens the editor for its kind. */
 export function TopicSetEditorPage() {
@@ -111,7 +115,13 @@ export function TopicSetEditorPage() {
     if (!client) return
     let cancelled = false
     getContent(client, id).then(
-      (result) => !cancelled && setLoaded(result ? { state: 'ready', row: result.row } : { state: 'missing' }),
+      (result) =>
+        !cancelled &&
+        setLoaded(
+          result
+            ? { state: 'ready', row: result.row, neverPublished: isNeverPublished(result) }
+            : { state: 'missing' },
+        ),
       () => !cancelled && setLoaded({ state: 'error' }),
     )
     return () => {
@@ -153,6 +163,7 @@ export function TopicSetEditorPage() {
           client={client}
           initialRow={loaded.row}
           canReview={auth.status === 'ready' && auth.role === 'admin'}
+          canDelete={canDeleteDraft(loaded.neverPublished, auth, loaded.row.authorId)}
           onReload={reload}
         />
       )
@@ -164,12 +175,15 @@ type TopicSetEditorProps = {
   initialRow: ContentRow
   /** Admins get a link to the review page. */
   canReview: boolean
+  canDelete: boolean
   onReload: () => void
 }
 
-function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEditorProps) {
+function TopicSetEditor({ client, initialRow, canReview, canDelete, onReload }: TopicSetEditorProps) {
   const id = useId()
   const dictionary = useDictionary()
+  const navigate = useNavigate()
+  const [deleting, setDeleting] = useState(false)
   // `row.updatedAt` is passed back to the server exactly as it came
   const [row, setRow] = useState(initialRow)
   const [draft, setDraft] = useState<TopicSetContent>(() => parseTopicSetContent(initialRow.draft) ?? emptyTopicSet())
@@ -263,6 +277,11 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
       <Link to={LIST_PATHS.topic_set} className="text-accent-strong hover:underline">
         {text.topicSet.back}
       </Link>
+      {canDelete && (
+        <MoreMenu label={text.course.more}>
+          <DeleteDraftMenuItem onSelect={() => setDeleting(true)} />
+        </MoreMenu>
+      )}
     </>
   )
 
@@ -346,6 +365,9 @@ function TopicSetEditor({ client, initialRow, canReview, onReload }: TopicSetEdi
         </div>
       </div>
       <TopicSetItems content={draft} onChange={setDraft} />
+      {canDelete && (
+        <DeleteContentDialog client={client} row={row} open={deleting} onClose={() => setDeleting(false)} onDeleted={() => navigate(LIST_PATHS.topic_set)} />
+      )}
     </EditorShell>
   )
 }

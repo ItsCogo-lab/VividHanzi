@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { MoreMenu } from '../../components/MoreMenu.tsx'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../../src/components/ui/PageHeader.tsx'
 import {
@@ -14,6 +15,9 @@ import { useAdminAuth } from '../../auth/adminAuthContext.ts'
 import { AdminApiError } from '../../lib/apiError.ts'
 import { text } from '../../text.ts'
 import { LIST_PATHS } from '../listPaths.ts'
+import { DeleteContentDialog } from '../DeleteContentDialog.tsx'
+import { canDeleteDraft, isNeverPublished } from '../deleteDraft.ts'
+import { DeleteDraftMenuItem } from '../DeleteDraftMenuItem.tsx'
 import { toFailure, type Failure } from '../contentFailure.ts'
 import { contentTitle, createContent, getContent, saveContent, submitContent, type ContentRow } from '../contentApi.ts'
 import { SourceFields } from '../SourceFields.tsx'
@@ -94,7 +98,7 @@ export function NewGrammarPage() {
   )
 }
 
-type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; row: ContentRow }
+type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; row: ContentRow; neverPublished: boolean }
 
 /** `/content/:id` for a grammar note: loads the row and opens the editor. */
 export function GrammarEditorPage() {
@@ -108,7 +112,13 @@ export function GrammarEditorPage() {
     if (!client) return
     let cancelled = false
     getContent(client, id).then(
-      (result) => !cancelled && setLoaded(result ? { state: 'ready', row: result.row } : { state: 'missing' }),
+      (result) =>
+        !cancelled &&
+        setLoaded(
+          result
+            ? { state: 'ready', row: result.row, neverPublished: isNeverPublished(result) }
+            : { state: 'missing' },
+        ),
       () => !cancelled && setLoaded({ state: 'error' }),
     )
     return () => {
@@ -158,6 +168,7 @@ export function GrammarEditorPage() {
           client={client}
           initialRow={loaded.row}
           canReview={auth.status === 'ready' && auth.role === 'admin'}
+          canDelete={canDeleteDraft(loaded.neverPublished, auth, loaded.row.authorId)}
           onReload={reload}
         />
       )
@@ -191,11 +202,14 @@ type GrammarEditorProps = {
   initialRow: ContentRow
   /** Admins get a link to the review page. */
   canReview: boolean
+  canDelete: boolean
   onReload: () => void
 }
 
-function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEditorProps) {
+function GrammarEditor({ client, initialRow, canReview, canDelete, onReload }: GrammarEditorProps) {
   const id = useId()
+  const navigate = useNavigate()
+  const [deleting, setDeleting] = useState(false)
   // `row.updatedAt` is passed back to the server exactly as it came
   const [row, setRow] = useState(initialRow)
   const [initial] = useState(() => parseGrammarContent(initialRow.draft) ?? emptyGrammar())
@@ -295,6 +309,11 @@ function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEdito
       <Link to={LIST_PATHS.grammar} className="text-accent-strong hover:underline">
         {text.topicSet.back}
       </Link>
+      {canDelete && (
+        <MoreMenu label={text.course.more}>
+          <DeleteDraftMenuItem onSelect={() => setDeleting(true)} />
+        </MoreMenu>
+      )}
     </>
   )
 
@@ -374,6 +393,9 @@ function GrammarEditor({ client, initialRow, canReview, onReload }: GrammarEdito
         onChange={setExamples}
         newKey={newExampleKey}
       />
+      {canDelete && (
+        <DeleteContentDialog client={client} row={row} open={deleting} onClose={() => setDeleting(false)} onDeleted={() => navigate(LIST_PATHS.grammar)} />
+      )}
     </EditorShell>
   )
 }

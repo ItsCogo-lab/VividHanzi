@@ -19,6 +19,8 @@ const emptyDraft = {
   vocabulary: [],
 }
 
+type PublishedRow = { content_id: string; version: number; data: unknown; published_at: string }
+
 const baseRow = {
   id: 'r1',
   kind: 'reading',
@@ -35,12 +37,12 @@ const baseRow = {
 }
 type Row = typeof baseRow
 
-function setup(path: string, { row = baseRow, rpc = {}, functions = {} }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions'] } = {}) {
+function setup(path: string, { row = baseRow, rpc = {}, functions = {}, published = [] }: { published?: PublishedRow[]; row?: Row; rpc?: FakeSupabaseOptions['rpc']; functions?: FakeSupabaseOptions['functions'] } = {}) {
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
     role: 'teacher',
     functions,
-    tables: { content: [row], content_published: [], content_revisions: [] },
+    tables: { content: [row], content_published: published, content_revisions: [] },
     rpc: {
       create_content: () => ({ data: baseRow }),
       save_content: (args) => ({
@@ -453,5 +455,31 @@ describe('ReadingEditorPage', () => {
       await user.click(screen.getByRole('button', { name: 'Nhập' }))
       expect(await screen.findByRole('alert')).toHaveTextContent('This is not valid JSON.')
     })
+  })
+})
+
+describe('delete', () => {
+  it('offers deleting a never-published draft of its author and returns to the list', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/r1', { rpc: { delete_content: () => ({ data: null }) } })
+    await screen.findByLabelText('Văn bản tiếng Trung')
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+    await user.click(screen.getByRole('button', { name: text.course.more }))
+    await user.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: text.deleteContent.menuItem }))
+    await user.type(screen.getByLabelText(text.deleteContent.typeSlug(baseRow.slug)), baseRow.slug)
+    await user.click(screen.getByRole('button', { name: text.deleteContent.confirm }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'delete_content')).toHaveLength(1))
+  })
+
+  it('has no delete item once the content was published', async () => {
+    setup('/content/r1', { published: [{ content_id: 'r1', version: 1, data: {}, published_at: baseRow.updated_at }] })
+    await screen.findByLabelText('Văn bản tiếng Trung')
+    expect(screen.queryByRole('button', { name: text.course.more })).not.toBeInTheDocument()
+  })
+
+  it('has no delete item for another teacher', async () => {
+    setup('/content/r1', { row: { ...baseRow, author_id: 'someone-else' } })
+    await screen.findByLabelText('Văn bản tiếng Trung')
+    expect(screen.queryByRole('button', { name: text.course.more })).not.toBeInTheDocument()
   })
 })
