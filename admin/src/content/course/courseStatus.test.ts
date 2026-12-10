@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CourseContent, CourseIssue, LessonContent } from '../../../../src/features/content/course.ts'
-import { courseSummary, lessonStatuses, pendingGrammar } from './courseStatus.ts'
+import { aiNotes, courseSummary, lessonStatuses, pendingGrammar } from './courseStatus.ts'
 import { reviewKey } from './pdfImport/importRecord.ts'
 
 const lesson = (id: string): LessonContent => ({ id, title: { vi: id }, words: [], grammar: [], sentences: [], dialogue: null, questions: [] })
@@ -39,6 +39,18 @@ describe('lessonStatuses', () => {
   it('leaves grammar points without a note out of a lesson, so it can be ready', () => {
     const grammar = { lessonId: 'C', kind: 'unmatched_grammar' as const, detail: 'g' }
     expect(lessonStatuses(course, [], [grammar], new Set()).get('C')!.state).toBe('ready')
+  })
+})
+
+describe('aiNotes', () => {
+  const note = (lessonId: string, detail: string) => ({ lessonId, kind: 'ai_problem' as const, detail })
+  it('lists the AI remarks apart; they leave a lesson ready, a missing translation does not', () => {
+    const reviews = [note('B', 'Sách không đặt tên hội thoại'), note('A', 'Thiếu bản dịch: 你好'), note('gone', 'x'), note('C', 'đã đọc')]
+    const seen = new Set([reviewKey(note('C', 'đã đọc'))])
+    expect(aiNotes(course, reviews, seen)).toEqual([note('B', 'Sách không đặt tên hội thoại')])
+    const s = lessonStatuses(course, [], reviews, seen)
+    expect(s.get('B')!.state).toBe('ready')
+    expect(s.get('A')!.state).toBe('review')
   })
 })
 

@@ -23,6 +23,7 @@ export function CourseChecks({
   warnings,
   statuses,
   grammar,
+  notes,
   onMarkSeen,
   onOpenReview,
   onAiPinyin,
@@ -39,6 +40,8 @@ export function CourseChecks({
   warnings: string[]
   statuses: Map<string, LessonStatus>
   grammar: { detail: string; items: ReviewItem[] }[]
+  /** The AI's unread remarks from the PDF import: shown apart, folded */
+  notes: ReviewItem[]
   onMarkSeen: (items: ReviewItem[]) => void
   onOpenReview: (item: ReviewItem) => void
   /** Asks the AI for the pinyin of these review items, saving batch by batch; reports the places fixed so far */
@@ -179,6 +182,26 @@ export function CourseChecks({
             </Button>
           )}
         </div>
+      )}
+      {notes.length > 0 && (
+        <details>
+          <summary className="cursor-pointer font-medium text-ink">{t.notesTitle(notes.length)}</summary>
+          <p className="text-sm text-ink-muted">{t.notesHint}</p>
+          <Button variant="secondary" onClick={() => onMarkSeen(notes)}>
+            {t.notesAllRead}
+          </Button>
+          <ul className="mt-2 flex flex-col gap-2">
+            {notes.map((item) => (
+              <li key={reviewKey(item)} className="flex items-start gap-2">
+                <input type="checkbox" checked={false} aria-label={item.detail} onChange={() => onMarkSeen([item])} className="mt-1" />
+                <span>
+                  <span className="block text-sm text-ink-muted">{labels.get(item.lessonId)}</span>
+                  {item.detail}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {aiGrammarProgress !== null && (
         <p role="status" className="text-sm text-ink-muted">

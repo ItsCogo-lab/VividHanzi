@@ -6,6 +6,7 @@ import { PageHeader } from '../../../src/components/ui/PageHeader.tsx'
 import type { ContentKind, ContentStatus } from '../../../src/features/content/types.ts'
 import { useAdminAuth } from '../auth/adminAuthContext.ts'
 import { text } from '../text.ts'
+import { BulkSubmitDialog } from './BulkSubmitDialog.tsx'
 import { contentTitle, listContent, listStaffNames, type ContentRow } from './contentApi.ts'
 import { CreateMenu } from './CreateMenu.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
@@ -59,6 +60,8 @@ export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = 
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [reload, setReload] = useState(0)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkOpen, setBulkOpen] = useState(false)
 
   const client = auth.status === 'ready' ? auth.client : null
   useEffect(() => {
@@ -107,6 +110,16 @@ export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = 
       (author === '' || row.authorId === author) &&
       (query === '' || fold(contentTitle(row.kind, row.draft)).includes(query) || fold(row.slug).includes(query)),
   )
+  // Grammar page only: drafts the user may send for review
+  const canBulk = kind === 'grammar' && !!fixedKind
+  const pickable = canBulk ? rows.filter((row) => (row.status === 'draft' || row.status === 'changes_requested') && (auth.role === 'admin' || row.authorId === auth.userId)) : []
+  const chosen = pickable.filter((row) => selected.has(row.id))
+  const toggle = (rowId: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(rowId)) next.add(rowId)
+      return next
+    })
   const authors = [...(current?.names ?? [])].sort(([, a], [, b]) => a.localeCompare(b, 'vi'))
 
   return (
@@ -187,6 +200,21 @@ export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = 
           {text.loading}
         </p>
       )}
+      {canBulk && pickable.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Button variant="secondary" onClick={() => setSelected(new Set(pickable.map((row) => row.id)))}>
+            {text.bulk.selectAll}
+          </Button>
+          {chosen.length > 0 && (
+            <>
+              <Button onClick={() => setBulkOpen(true)}>{text.bulk.submitButton(chosen.length)}</Button>
+              <Button variant="secondary" onClick={() => setSelected(new Set())}>
+                {text.bulk.clear}
+              </Button>
+            </>
+          )}
+        </div>
+      )}
       {current && current.rows.length === 0 && <p className="text-ink-muted">{text.contentEmpty}</p>}
       {current && current.rows.length > 0 && rows.length === 0 && <p className="text-ink-muted">{text.contentNoMatch}</p>}
       {current && rows.length > 0 && (
@@ -208,6 +236,15 @@ export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = 
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="px-4 py-2">
+                    {pickable.includes(row) && (
+                      <input
+                        type="checkbox"
+                        className="mr-2 align-middle"
+                        aria-label={text.bulk.select(contentTitle(row.kind, row.draft))}
+                        checked={selected.has(row.id)}
+                        onChange={() => toggle(row.id)}
+                      />
+                    )}
                     <Link to={`/content/${row.id}`} className="font-medium text-ink hover:text-accent-strong hover:underline">
                       {contentTitle(row.kind, row.draft)}
                     </Link>
@@ -234,6 +271,17 @@ export function ContentListPage({ kind: fixedKind, status: fixedStatus, title = 
             </tbody>
           </table>
         </div>
+      )}
+      {bulkOpen && client && (
+        <BulkSubmitDialog
+          client={client}
+          rows={chosen}
+          onClose={() => setBulkOpen(false)}
+          onDone={() => {
+            setSelected(new Set())
+            setReload((n) => n + 1)
+          }}
+        />
       )}
     </>
   )

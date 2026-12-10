@@ -24,6 +24,7 @@ const props = (over: Partial<Parameters<typeof CourseChecks>[0]> = {}) => ({
   warnings: [] as string[],
   statuses: new Map<string, LessonStatus>(),
   grammar: [] as { detail: string; items: ReviewItem[] }[],
+  notes: [] as ReviewItem[],
   onMarkSeen: vi.fn(),
   onOpenReview: vi.fn(),
   onAiPinyin: vi.fn(async () => {}),
@@ -37,6 +38,21 @@ const props = (over: Partial<Parameters<typeof CourseChecks>[0]> = {}) => ({
 })
 
 describe('CourseChecks', () => {
+  it('folds the AI remarks apart, each and all marked read', async () => {
+    const user = userEvent.setup()
+    const notes: ReviewItem[] = [
+      { lessonId: 'l1', kind: 'ai_problem', detail: 'Sách không đặt tên hội thoại' },
+      { lessonId: 'l2', kind: 'ai_problem', detail: 'Trang chỉ có đoạn kể' },
+    ]
+    const p = props({ notes })
+    renderChecks(<CourseChecks {...p} />)
+    await user.click(screen.getByText('Ghi chú của AI khi nhập · 2'))
+    await user.click(screen.getByRole('checkbox', { name: 'Trang chỉ có đoạn kể' }))
+    expect(p.onMarkSeen).toHaveBeenCalledWith([notes[1]])
+    await user.click(screen.getByRole('button', { name: 'Đánh dấu đã đọc tất cả' }))
+    expect(p.onMarkSeen).toHaveBeenCalledWith(notes)
+  })
+
   it('groups errors by where they are, the open lesson first', async () => {
     const user = userEvent.setup()
     const issues: CourseIssue[] = [

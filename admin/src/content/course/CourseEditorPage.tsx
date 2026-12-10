@@ -35,7 +35,7 @@ import { LessonPreview } from './LessonPreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
 import { CourseChecks } from './CourseChecks.tsx'
 import { CourseOverview } from './CourseOverview.tsx'
-import { courseSummary, lessonStatuses, pendingGrammar } from './courseStatus.ts'
+import { aiNotes, courseSummary, lessonStatuses, pendingGrammar } from './courseStatus.ts'
 import { useImportReviews } from './pdfImport/useImportReviews.ts'
 import { CourseOutline, type CourseSelection } from './CourseOutline.tsx'
 import { publishedLessonIds, renameChapter, updateLesson } from './courseEdits.ts'
@@ -524,6 +524,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         warnings={warnings}
         statuses={statuses}
         grammar={pendingGrammar(content, reviews, seen)}
+        notes={aiNotes(content, reviews, seen)}
         onMarkSeen={markSeen}
         onAiPinyin={async (items, onProgress) => {
           setPinyinRunning(true)
