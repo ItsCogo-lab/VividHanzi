@@ -19,6 +19,9 @@ function install(voices: SpeechSynthesisVoice[]) {
     getVoices: vi.fn(() => voices),
     speak: vi.fn(),
     cancel: vi.fn(),
+    resume: vi.fn(),
+    speaking: false,
+    pending: false,
     addEventListener: vi.fn((type: string, cb: () => void) => {
       listeners[type] = cb;
     }),
@@ -107,15 +110,40 @@ describe('canSpeak / speak', () => {
     expect(fake.speak).not.toHaveBeenCalled();
   });
 
-  it('cancels then speaks with zh-CN voice and rate', () => {
+  it('speaks at once with the zh-CN voice and rate when nothing is playing (no cancel: Chrome would drop it)', () => {
     const cn = voice('zh-CN');
     const { fake } = install([voice('en-US'), cn]);
     const m = { canSpeak, speak };
     expect(m.canSpeak()).toBe(true);
     m.speak('你好', { rate: SLOW_RATE });
-    expect(fake.cancel).toHaveBeenCalled();
+    expect(fake.cancel).not.toHaveBeenCalled();
+    expect(fake.resume).toHaveBeenCalled();
     const u = fake.speak.mock.calls[0]?.[0] as FakeUtterance;
     expect(u).toMatchObject({ text: '你好', lang: 'zh-CN', rate: 0.6, voice: cn });
+  });
+
+  it('while something plays, cancels it and speaks a moment later, only the newest', () => {
+    vi.useFakeTimers();
+    const { fake } = install([voice('zh-CN')]);
+    fake.speaking = true;
+    speak('一');
+    speak('二');
+    expect(fake.cancel).toHaveBeenCalled();
+    expect(fake.speak).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    expect(fake.speak.mock.calls.map(([u]) => (u as FakeUtterance).text)).toEqual(['二']);
+    vi.useRealTimers();
+  });
+
+  it('tries once more with the browser voice when the chosen voice fails', () => {
+    const { fake } = install([voice('zh-CN')]);
+    speak('你好');
+    const first = fake.speak.mock.calls[0]?.[0] as FakeUtterance & { onerror: (e: { error: string }) => void };
+    first.onerror({ error: 'synthesis-failed' });
+    const second = fake.speak.mock.calls[1]?.[0] as FakeUtterance;
+    expect(second).toMatchObject({ text: '你好', lang: 'zh-CN', voice: null });
+    first.onerror({ error: 'interrupted' });
+    expect(fake.speak).toHaveBeenCalledTimes(2);
   });
 
   it('refreshes voices on voiceschanged', () => {
