@@ -152,19 +152,15 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
                   onChange={(event) => edit((d) => renameLesson(d, lesson.key, event.target.value))}
                   className={`${inputClasses} min-w-40 flex-1`}
                 />
-                <input
-                  type="number"
-                  aria-label={text.pdfImport.fromPage(name)}
+                <PageInput
+                  label={text.pdfImport.fromPage(name)}
                   value={lesson.from}
-                  onChange={(event) => edit((d) => setRange(d, lesson.key, Number(event.target.value), lesson.to))}
-                  className={`${inputClasses} w-20`}
+                  onCommit={(n) => edit((d) => setRange(d, lesson.key, n, lesson.to))}
                 />
-                <input
-                  type="number"
-                  aria-label={text.pdfImport.toPage(name)}
+                <PageInput
+                  label={text.pdfImport.toPage(name)}
                   value={lesson.to}
-                  onChange={(event) => edit((d) => setRange(d, lesson.key, lesson.from, Number(event.target.value)))}
-                  className={`${inputClasses} w-20`}
+                  onCommit={(n) => edit((d) => setRange(d, lesson.key, lesson.from, n))}
                 />
                 {li > 0 && (
                   <Button variant="secondary" onClick={() => edit((d) => mergeWithPrevious(d, lesson.key))}>
@@ -195,5 +191,25 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
         </div>
       )}
     </>
+  )
+}
+
+/** Keeps what is being typed as text; the range is clamped and swapped only on blur or Enter. */
+function PageInput({ label, value, onCommit }: { label: string; value: number; onCommit: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const commit = () => {
+    if (draft !== null && draft.trim() !== '' && Number.isFinite(Number(draft))) onCommit(Number(draft))
+    setDraft(null)
+  }
+  return (
+    <input
+      type="number"
+      aria-label={label}
+      value={draft ?? String(value)}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => event.key === 'Enter' && commit()}
+      className={`${inputClasses} w-20`}
+    />
   )
 }

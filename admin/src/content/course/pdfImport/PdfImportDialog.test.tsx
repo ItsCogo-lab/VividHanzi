@@ -117,6 +117,22 @@ describe('PdfImportDialog', () => {
     expect(screen.getByLabelText('Đến trang, Bài một')).toHaveValue(8)
   })
 
+  it('commits a page number on blur, and reverts an empty field', async () => {
+    const user = userEvent.setup()
+    renderDialog()
+    await choose(user)
+    const to = await screen.findByLabelText('Đến trang, Bài hai')
+    await user.clear(to)
+    expect(to).toHaveValue(null)
+    await user.type(to, '12')
+    await user.tab()
+    expect(screen.getByLabelText('Từ trang, Bài hai')).toHaveValue(5)
+    expect(screen.getByLabelText('Đến trang, Bài hai')).toHaveValue(12)
+    await user.clear(screen.getByLabelText('Đến trang, Bài hai'))
+    await user.tab()
+    expect(screen.getByLabelText('Đến trang, Bài hai')).toHaveValue(12)
+  })
+
   it('shows the build button only with onBuild', async () => {
     const user = userEvent.setup()
     const onBuild = vi.fn()
