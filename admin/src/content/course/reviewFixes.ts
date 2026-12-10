@@ -14,7 +14,7 @@ const textOf = (s: ReadingContentSentence) => s.words.map((w) => w.text).join(''
 function places(lesson: LessonContent): { place: string; sentence: ReadingContentSentence }[] {
   const out = lesson.sentences.map((sentence, i) => ({ place: `s${i}`, sentence }))
   if (lesson.dialogue) {
-    for (const key of sentenceKeys(lesson.dialogue)) {
+    for (const key of sentenceKeys(lesson.dialogue).filter((k) => !k.startsWith('q'))) {
       const sentence = getSentence(lesson.dialogue, key)
       if (sentence) out.push({ place: key, sentence })
     }

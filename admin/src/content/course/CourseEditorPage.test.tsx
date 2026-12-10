@@ -542,6 +542,8 @@ describe('CourseEditorPage review items', () => {
     expect(saved.p_draft.chapters[0]!.lessons[0]!.sentences[0]!.words[0]!.pinyin).toBe('zhǎng')
     await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:uncertain_pinyin:长']))
     expect(screen.queryByRole('button', { name: /AI sửa pinyin/ })).not.toBeInTheDocument()
+    // The last item went seen mid-run, yet the end toast still shows
+    expect(await within(screen.getByRole('status', { name: text.toast.successRegion })).findByText(text.course.checks.aiPinyinDone(1, 1))).toBeInTheDocument()
   })
 
   it('opens a review item at its word, in the sentences tab', async () => {

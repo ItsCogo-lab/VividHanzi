@@ -111,10 +111,11 @@ export function CourseChecks({
         </div>
       )}
       {warnings.length > 0 && <ValidationList errors={[]} warnings={warnings} />}
+      {/* Outside the block below: marking the last item seen must not unmount it mid-run */}
+      <AiPinyinButton n={pinyinCount} run={(onProgress) => onAiPinyin(pinyinItems, onProgress)} />
       {items.length > 0 && (
         <div>
           <h3 className="font-medium text-status-review-ink">{t.reviewTitle(items.length)}</h3>
-          <AiPinyinButton n={pinyinCount} run={(onProgress) => onAiPinyin(pinyinItems, onProgress)} />
           {shownLessons.map((lessonId) => (
             <div key={lessonId} className="mt-2">
               <div className="flex items-center justify-between gap-2">
