@@ -136,6 +136,12 @@ describe('Lesson page', () => {
     expect(await screen.findAllByText(/^Step 1 of \d+$/)).not.toHaveLength(0)
   })
 
+  it('says why the lesson is silent when the device has no Chinese voice', async () => {
+    open(memoryStorage())
+    expect(await screen.findByText(/no Chinese voice/)).toBeInTheDocument()
+    expect(screen.getByText('How to add a Chinese voice')).toBeInTheDocument()
+  })
+
   it('waits for the voices to arrive before building the steps', async () => {
     let voices: { lang: string }[] = []
     const listeners: (() => void)[] = []

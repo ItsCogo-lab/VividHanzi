@@ -110,7 +110,7 @@ function LessonSessionBody({
         random: seededRandom(seed),
         meanings,
       })
-      return { steps, seed, fingerprint: lessonFingerprint(steps, speaks) }
+      return { steps, seed, speaks, fingerprint: lessonFingerprint(steps, speaks) }
     }
     const saved = course === undefined ? undefined : courseProgress[course]?.current
     if (saved?.lessonId === lesson.id) {
@@ -185,16 +185,32 @@ function LessonSessionBody({
   const progressText = t('lesson.progress', { current: state.index + setup.startAt + 1, total: state.queue.length + setup.startAt })
 
   return (
-    <LessonStepView
-      stepKey={state.index}
-      step={step}
-      progressText={progressText}
-      value={state.index + setup.startAt}
-      max={state.queue.length + setup.startAt}
-      onAnswer={answer}
-      onContinue={next}
-      onExit={onExit}
-      recordResult={course !== undefined ? recordResult : undefined}
-    />
+    <>
+      {!setup.speaks && <NoVoiceNote />}
+      <LessonStepView
+        stepKey={state.index}
+        step={step}
+        progressText={progressText}
+        value={state.index + setup.startAt}
+        max={state.queue.length + setup.startAt}
+        onAnswer={answer}
+        onContinue={next}
+        onExit={onExit}
+        recordResult={course !== undefined ? recordResult : undefined}
+      />
+    </>
+  )
+}
+
+/** Without a Chinese voice the lesson is silent and has no listening exercises: say why and how to fix it. */
+function NoVoiceNote() {
+  return (
+    <div role="note" className="mb-3 rounded-xl border border-line bg-surface p-3 text-sm">
+      <p>{t('lesson.noVoice')}</p>
+      <details className="mt-1">
+        <summary className="cursor-pointer text-accent-strong">{t('lesson.noVoiceHow')}</summary>
+        <p className="mt-1 text-ink-muted">{t('lesson.noVoiceSteps')}</p>
+      </details>
+    </div>
   )
 }

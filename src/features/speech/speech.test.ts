@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SLOW_RATE, canSpeak, pickChineseVoice, speak } from './speech';
+import { SLOW_RATE, canSpeak, pickChineseVoice, speak, speakLines, stopSpeaking } from './speech';
 
 const voice = (lang: string, name = lang) => ({ lang, name }) as SpeechSynthesisVoice;
 
@@ -30,6 +30,40 @@ function install(voices: SpeechSynthesisVoice[]) {
 afterEach(() => {
   Reflect.deleteProperty(globalThis, 'speechSynthesis');
   Reflect.deleteProperty(globalThis, 'SpeechSynthesisUtterance');
+});
+
+describe('speakLines', () => {
+  it('queues every line, one voice per speaker while there are voices, and ends once', () => {
+    const cn = voice('zh-CN', 'a');
+    const tw = voice('zh-TW', 'b');
+    const { fake } = install([voice('en-US'), cn, tw]);
+    const onEnd = vi.fn();
+    speakLines(
+      [
+        { text: '你好', speaker: 'A' },
+        { text: '你好！', speaker: 'B' },
+        { text: '再见', speaker: 'A' },
+      ],
+      onEnd,
+    );
+    const spoken = fake.speak.mock.calls.map(([u]) => u as FakeUtterance & { onend?: () => void; onerror?: () => void });
+    expect(spoken.map((u) => u.text)).toEqual(['你好', '你好！', '再见']);
+    expect(spoken.map((u) => u.voice)).toEqual([cn, tw, cn]);
+    expect(onEnd).not.toHaveBeenCalled();
+    spoken[2]!.onend!();
+    spoken[0]!.onerror!();
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    stopSpeaking();
+    expect(fake.cancel).toHaveBeenCalled();
+  });
+
+  it('ends at once without a Chinese voice', () => {
+    const { fake } = install([voice('en-US')]);
+    const onEnd = vi.fn();
+    speakLines([{ text: '你好', speaker: '' }], onEnd);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(fake.speak).not.toHaveBeenCalled();
+  });
 });
 
 describe('pickChineseVoice', () => {
