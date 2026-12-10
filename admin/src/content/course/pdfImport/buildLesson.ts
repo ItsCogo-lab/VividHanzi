@@ -14,6 +14,8 @@ export type ReviewItem = {
 }
 
 export const LESSON_TEXT_LIMIT = 36000
+/** An AI note that is work to do (a row with no translation), unlike the AI's other remarks */
+export const MISSING_TRANSLATION = 'Thiếu bản dịch: '
 const HAN = /\p{Script=Han}/u
 
 /** The cleaned lines of pages from..to (1-based), each page opened by [pN]. */
@@ -73,7 +75,7 @@ export async function assembleLesson(
   const sentence = (zh: string, vi: string) => {
     const s = draft(zh)
     if (lacksPinyin(s)) flag('uncertain_pinyin', zh)
-    if (!vi) flag('ai_problem', `Thiếu bản dịch: ${zh}`)
+    if (!vi) flag('ai_problem', `${MISSING_TRANSLATION}${zh}`)
     return { ...s, translation: { vi } }
   }
 
