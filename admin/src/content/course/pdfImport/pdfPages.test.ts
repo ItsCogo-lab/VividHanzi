@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { buildDigest, cleanPages, linesFromItems, textlessShare, type PdfBook } from './pdfPages'
+
+const item = (str: string, x: number, y: number) => ({ str, x, y, hasEOL: false })
+
+describe('linesFromItems', () => {
+  it('joins same-y items by x and puts higher y first', () => {
+    expect(linesFromItems([item('world', 50, 100), item('low', 0, 50), item('hello', 0, 101)])).toEqual(['hello world', 'low'])
+  })
+  it('drops blank lines', () => {
+    expect(linesFromItems([item('  ', 0, 10), item('a', 0, 20)])).toEqual(['a'])
+  })
+})
+
+describe('cleanPages', () => {
+  const page = (i: number) => ['Elementary Chinese I', i === 4 ? 'Lesson 3' : `body ${'x'.repeat(i)}`, String(i + 1)]
+  it('removes repeated headers and page numbers but keeps one-off lines', () => {
+    const out = cleanPages(Array.from({ length: 10 }, (_, i) => page(i)))
+    expect(out[0]).toEqual(['body '])
+    expect(out[4]).toEqual(['Lesson 3'])
+  })
+  it('removes Page N and - N - forms', () => {
+    expect(cleanPages([['Page 12', '- 12 -', 'text']])).toEqual([['text']])
+  })
+  it('keeps repeated lines in a 3-page book', () => {
+    const out = cleanPages([0, 1, 2].map((i) => ['Title', `b${i}`]))
+    expect(out[0]).toEqual(['Title', 'b0'])
+  })
+})
+
+describe('textlessShare', () => {
+  it('is 0.9 when 9 of 10 pages are empty', () => {
+    const pages = [['这是一段足够长的文字用来测试内容二十个字符以上才算有字啊啊']].concat(Array(9).fill([]))
+    expect(textlessShare(pages)).toBe(0.9)
+  })
+})
+
+describe('buildDigest', () => {
+  const book = (pages: string[][], bookmarks: PdfBook['bookmarks'] = []): PdfBook => ({ fileName: 'a.pdf', title: '', author: '', pages, bookmarks })
+  it('fits a 300-page book under the limit with every page present', () => {
+    const pages = Array.from({ length: 300 }, () => Array(30).fill('a'.repeat(120)))
+    const out = buildDigest(book(pages), pages)
+    expect(out.length).toBeLessThanOrEqual(38000)
+    for (let n = 1; n <= 300; n++) expect(out).toContain(`[p${n}]`)
+  })
+  it('starts with the bookmarks when present', () => {
+    const out = buildDigest(book([['a']], [{ title: 'Ch1', page: 1 }]), [['a']])
+    expect(out.startsWith('Mục lục PDF:\np1: Ch1')).toBe(true)
+  })
+  it('keeps 4 lines per page for a short book', () => {
+    const pages = [['1', '2', '3', '4', '5'], ['a', 'b']]
+    const out = buildDigest(book(pages), pages)
+    expect(out).toContain('[p1] 1 | 2 | 3 | 4')
+    expect(out).not.toContain('5')
+  })
+})
