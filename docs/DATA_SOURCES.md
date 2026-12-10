@@ -187,6 +187,14 @@ It is the same source the etymology in the Tofu Learn app came from.
 - **Fields:** strokes of each character, copied unchanged to `public/strokes/<code point>.json` (柠 → `67e0.json`). It also provides `strokeCount`, the number of strokes, so that it always matches the animation.
 - **Adapter:** `sources/hanziWriter.ts`
 
+### Twemoji
+
+- **URL:** https://github.com/jdecked/twemoji
+- **Version:** `@twemoji/svg@15.0.0` (dev dependency, build only)
+- **License:** graphics [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), © Twitter, Inc and other contributors.
+- **Attribution:** cite Twemoji and its license (Settings → About the data).
+- **Fields:** the picture of concrete HSK 1-4 words and characters. `src/data/wordImages.ts` maps a hanzi to a Twemoji file code, by hand (only meanings one picture shows at a glance; when in doubt, none). `npm run data:word-images` copies the mapped SVGs unchanged to `public/word-images/<code>.svg`.
+
 ### Tatoeba
 
 - **URL:** https://tatoeba.org (exports from https://downloads.tatoeba.org/exports/per_language/: `cmn_sentences_detailed.tsv`, `eng_sentences_detailed.tsv`, `cmn-eng_links.tsv`)
@@ -473,7 +481,7 @@ can keep studying as usual.
 
 ## Topic sets
 
-`src/data/topics.ts` and `src/data/grammar.ts` are the only files in `src/data` written by hand. It defines
+`src/data/topics.ts`, `src/data/grammar.ts` and `src/data/wordImages.ts` are the only files in `src/data` written by hand. It defines
 17 topics (Food & drink, Family, Travel, School & university, Time & dates,
 Numbers, Weather, Daily life, Emotions, Body & health, Shopping & money,
 Transportation, Nature, Technology, Work, Animals, Colors). Criteria:
@@ -524,10 +532,12 @@ Criteria:
 | --- | --- | --- |
 | `src/data/hsk1/` to `hsk4/`: `characters.ts`, `words.ts` | Characters and words of each level | In the bundle, in a separate file from the app code |
 | `public/strokes/*.json` | Strokes of the HSK 1-4 characters | Only if jsDelivr does not respond |
+| `public/word-images/*.svg` | Twemoji pictures of the words in `src/data/wordImages.ts` | Always (bundled with the app) |
 | `public/examples/hsk1.json` to `hsk4.json` | Example sentences for the words of each level | Only if Tatoeba does not respond or has no sentences |
 | `data-release/dictionary/0.json` to `31.json` (not committed) | Full dictionary, outside HSK 1-4 | Published to HanziDict; the app requests one file when opening a card or a set with those entries, and all of them when searching |
 | `docs/DATA_CONFLICTS.md` | Disagreements between sources | For review |
 | `src/data/topics.ts` (not generated) | Hand-curated topics | In the bundle, with the dataset |
+| `src/data/wordImages.ts` (not generated) | Hand-curated word pictures (hanzi → Twemoji code) | In the bundle, with the dataset |
 
 ## Data license
 
@@ -538,6 +548,7 @@ keep that of their source:
   (Unicode License v3), Make Me a Hanzi (LGPL 3.0+) and wordfreq (CC BY-SA 4.0).
 - `public/strokes/`: Arphic Public License.
 - `public/examples/`: CC BY 2.0 FR.
+- `public/word-images/`: CC BY 4.0 (Twemoji).
 - HanziDict (full dictionary): same as `src/data/`.
 
 Unicode notice: Copyright © Unicode, Inc. The Unihan data is

@@ -120,6 +120,7 @@ translated and reviewed by its author, see below). Thanks to the people behind t
 - Components and etymology: [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) (LGPL 3.0+).
 - Stroke order and stroke count: [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) (Arphic Public License).
 - Example sentences: [Tatoeba](https://tatoeba.org) (CC BY 2.0 FR).
+- Word pictures: [Twemoji](https://github.com/jdecked/twemoji) graphics (CC BY 4.0), chosen by hand for concrete words.
 - Word frequency: [wordfreq](https://github.com/rspeer/wordfreq) (data CC BY-SA 4.0).
 - Grammar notes are original explanations; the
   [Chinese Grammar Wiki](https://resources.allsetlearning.com/chinese/grammar/)
@@ -135,5 +136,5 @@ The source code is released under the [MIT License](LICENSE).
 The linguistic data is not covered by the MIT License: each data file keeps
 the license of its source (see above). In particular, the word and character
 data derived from CC-CEDICT, CVDICT and wordfreq is shared under CC BY-SA 4.0, the
-example sentences under CC BY 2.0 FR and the stroke data under the Arphic
-Public License.
+example sentences under CC BY 2.0 FR, the stroke data under the Arphic
+Public License and the word pictures (Twemoji) under CC BY 4.0.

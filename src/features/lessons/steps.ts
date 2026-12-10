@@ -7,7 +7,7 @@ import type { MeaningResolver } from '../meanings/resolveMeaning.ts'
 import { meaningChoiceDefinition } from '../practice/choiceExercises.ts'
 import { matchMeaningDefinition } from '../practice/matchExercises.ts'
 import type { Exercise } from '../practice/types.ts'
-import { buildFillBlank, buildListenChoice, buildSentenceOrder } from './exercises.ts'
+import { buildFillBlank, buildListenChoice, buildPictureChoice, buildSentenceOrder } from './exercises.ts'
 import type { LessonExercise } from './types.ts'
 
 export type LessonStep =
@@ -66,9 +66,14 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps, ma
       const exercise = canSpeak ? (buildListenChoice(item, words, random) ?? buildListenChoice(item, pool, random)) : null
       return exercise && { kind: 'lesson', exercise }
     }
-    // Alternate meaning and listening; the other one is the fallback.
-    const [first, second] = canSpeak && index % 2 === 1 ? [listen, practice] : [practice, listen]
-    const step = first() ?? second()
+    const picture = (): LessonStep | null => {
+      const exercise = buildPictureChoice(item, words, random) ?? buildPictureChoice(item, pool, random)
+      return exercise && { kind: 'lesson', exercise }
+    }
+    // Alternate meaning and listening; the other one is the fallback. Every third word shows pictures first.
+    const pair = canSpeak && index % 2 === 1 ? [listen, practice] : [practice, listen]
+    const drills = index % 3 === 0 ? [picture, ...pair] : pair
+    const step = drills.reduce<LessonStep | null>((found, build) => found ?? build(), null)
     if (step) add(step, RANK.drill)
     const matchFrom = poolFor((p) => matchMeaningDefinition.canBuild(item, p))
     if ((index + 1) % MATCH_EVERY === 0 && matchMeaningDefinition.canBuild(item, matchFrom)) {

@@ -13,6 +13,7 @@ import { FillBlankQuestion } from './FillBlankQuestion.tsx'
 import { GrammarStep } from './GrammarStep.tsx'
 import { IntroStep } from './IntroStep.tsx'
 import { ListenChoiceQuestion } from './ListenChoiceQuestion.tsx'
+import { PictureChoiceQuestion } from './PictureChoiceQuestion.tsx'
 import { SentenceOrderQuestion } from './SentenceOrderQuestion.tsx'
 
 type LessonStepViewProps = {
@@ -73,6 +74,8 @@ export function LessonStepView({ step, stepKey, progressText, value, max, onAnsw
               switch (exercise.type) {
                 case 'listen-choice':
                   return <ListenChoiceQuestion exercise={exercise} onAnswer={answer} />
+                case 'picture-choice':
+                  return <PictureChoiceQuestion exercise={exercise} onAnswer={answer} />
                 case 'sentence-order':
                   return <SentenceOrderQuestion exercise={exercise} onAnswer={answer} />
                 case 'fill-blank':
