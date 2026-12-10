@@ -200,6 +200,7 @@ export const en = {
   'settings.aboutEtymology': 'Components and etymology',
   'settings.aboutStrokeOrder': 'Stroke order and count',
   'settings.aboutExamples': 'Example sentences',
+  'settings.aboutWordImages': 'Word pictures',
   'settings.aboutLicense': 'Each source keeps its own license. The word and character data derived from CC-CEDICT and CVDICT is shared under CC BY-SA 4.0. Details in docs/DATA_SOURCES.md.',
   'settings.aboutSourceCode': 'VividHanzi is open source under the MIT License. Source code on',
   'nav.study': 'Study',

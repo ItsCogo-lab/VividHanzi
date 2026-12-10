@@ -58,6 +58,12 @@ const DATA_SOURCES = [
     url: 'https://tatoeba.org',
     license: 'CC BY 2.0 FR',
   },
+  {
+    labelKey: 'settings.aboutWordImages',
+    name: 'Twemoji',
+    url: 'https://github.com/jdecked/twemoji',
+    license: 'CC BY 4.0',
+  },
 ] as const
 
 export function SettingsPage() {

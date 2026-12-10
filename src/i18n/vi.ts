@@ -199,6 +199,7 @@ export const vi: Record<MessageKey, string> = {
   'settings.aboutEtymology': 'Thành phần và nguồn gốc chữ',
   'settings.aboutStrokeOrder': 'Thứ tự và số nét',
   'settings.aboutExamples': 'Câu ví dụ',
+  'settings.aboutWordImages': 'Hình minh họa từ',
   'settings.aboutLicense': 'Mỗi nguồn giữ giấy phép riêng. Dữ liệu từ và chữ Hán lấy từ CC-CEDICT và CVDICT được chia sẻ theo giấy phép CC BY-SA 4.0. Chi tiết trong docs/DATA_SOURCES.md.',
   'settings.aboutSourceCode': 'VividHanzi là phần mềm mã nguồn mở theo Giấy phép MIT. Mã nguồn trên',
   'nav.study': 'Ôn tập',
