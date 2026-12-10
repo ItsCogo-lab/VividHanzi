@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createFakeSupabase } from '../test/fakeSupabase.ts'
-import { AiFillError, callAiFill, callCourseOutline, deleteAiProvider, saveAiProvider, setActiveAiProvider } from './aiApi.ts'
+import { AiFillError, callAiFill, callCourseLesson, callCourseOutline, deleteAiProvider, saveAiProvider, setActiveAiProvider } from './aiApi.ts'
 
 const items = [{ id: 'a', zh: '我' }]
 
@@ -49,6 +49,27 @@ describe('callCourseOutline', () => {
   it('rejects a reply without chapters as provider_error', async () => {
     const fake = createFakeSupabase({ functions: { 'ai-fill': () => ({ data: {} }) } })
     await expect(callCourseOutline(fake, 'd', 1)).rejects.toMatchObject({ code: 'provider_error' })
+  })
+})
+
+describe('callCourseLesson', () => {
+  const lesson = { title: { vi: 'L' }, dialogueTitle: '', vocabulary: [], dialogue: [], sentences: [], grammar: [], grammarUnmatched: [], questions: [], problems: [] }
+  const grammar = [{ slug: 'a', title: 'A' }]
+
+  it('sends text, title and grammar and returns the lesson', async () => {
+    const fake = createFakeSupabase({ functions: { 'ai-fill': () => ({ data: { lesson } }) } })
+    expect(await callCourseLesson(fake, '[p1] 你', 'Bài 1', grammar)).toEqual(lesson)
+    expect(fake.calls).toEqual([{ type: 'invoke', name: 'ai-fill', args: { kind: 'course_lesson', text: '[p1] 你', title: 'Bài 1', grammar } }])
+  })
+
+  it('maps a 429 to daily_limit', async () => {
+    const fake = failing(new Response(JSON.stringify({ error: 'daily_limit' }), { status: 429 }))
+    await expect(callCourseLesson(fake, 't', 'x', [])).rejects.toMatchObject({ name: 'AiFillError', code: 'daily_limit' })
+  })
+
+  it('rejects a reply without a lesson as provider_error', async () => {
+    const fake = createFakeSupabase({ functions: { 'ai-fill': () => ({ data: {} }) } })
+    await expect(callCourseLesson(fake, 't', 'x', [])).rejects.toMatchObject({ code: 'provider_error' })
   })
 })
 

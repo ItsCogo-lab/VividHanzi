@@ -3,7 +3,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { isAllowedKeySecret, parseAiFillRequest } from './request.ts'
 import { buildChatRequest, parseChatReply, splitForProvider, type ChatRequest } from './provider.ts'
-import { buildOutlineRequest, parseCourseOutlineRequest, parseOutlineReply } from './courseImport.ts'
+import { buildLessonRequest, buildOutlineRequest, parseCourseLessonRequest, parseCourseOutlineRequest, parseLessonReply, parseOutlineReply } from './courseImport.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -37,8 +37,11 @@ Deno.serve(async (request: Request) => {
   } catch {
     // leave null: rejected as bad_request below
   }
-  const isOutline = (body as { kind?: unknown } | null)?.kind === 'course_outline'
-  const parsed = isOutline ? parseCourseOutlineRequest(body) : parseAiFillRequest(body)
+  const bodyKind = (body as { kind?: unknown } | null)?.kind
+  const parsed =
+    bodyKind === 'course_outline' ? parseCourseOutlineRequest(body)
+    : bodyKind === 'course_lesson' ? parseCourseLessonRequest(body)
+    : parseAiFillRequest(body)
   if (!parsed.ok) return respond(parsed.status, { error: parsed.error })
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
@@ -106,6 +109,16 @@ Deno.serve(async (request: Request) => {
       (reply) => parseOutlineReply(reply, pageCount),
     )
     return 'result' in outcome ? respond(200, { outline: outcome.result }) : failWith(outcome)
+  }
+
+  if (parsed.kind === 'course_lesson') {
+    const lessonRequest = parsed
+    const allowedSlugs = new Set(lessonRequest.grammar.map((g) => g.slug))
+    const outcome = await callWithRetry(
+      (jsonMode) => buildLessonRequest(lessonRequest, provider.model, { jsonMode }),
+      (reply) => parseLessonReply(reply, allowedSlugs),
+    )
+    return 'result' in outcome ? respond(200, { lesson: outcome.result }) : failWith(outcome)
   }
 
   const { kind, items } = parsed

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildOutlineRequest, parseCourseOutlineRequest, parseOutlineReply } from './courseImport'
+import { buildLessonRequest, buildOutlineRequest, parseCourseLessonRequest, parseCourseOutlineRequest, parseLessonReply, parseOutlineReply } from './courseImport'
 
 const wrap = (content: string) => ({ choices: [{ message: { content } }] })
 const reply = (o: unknown) => wrap(JSON.stringify(o))
@@ -86,5 +86,73 @@ describe('parseOutlineReply', () => {
     expect(parseOutlineReply(wrap('```json\n' + JSON.stringify(good) + '\n```'), 146)?.chapters).toHaveLength(1)
     expect(parseOutlineReply(wrap('sorry, no'), 146)).toBeNull()
     expect(parseOutlineReply({}, 146)).toBeNull()
+  })
+})
+
+describe('parseCourseLessonRequest', () => {
+  const ok = { kind: 'course_lesson', text: '[p1] 你好', title: 'Bài 1', grammar: [{ slug: 'ba-sentence', title: 'Câu 把' }] }
+  const bad = { ok: false, status: 400, error: 'bad_request' }
+  it('accepts a valid body', () => {
+    expect(parseCourseLessonRequest(ok)).toEqual({ ok: true, kind: 'course_lesson', text: ok.text, title: 'Bài 1', grammar: ok.grammar })
+  })
+  it.each([
+    ['empty text', { ...ok, text: '  ' }],
+    ['text plus grammar over 40000', { ...ok, text: 'a'.repeat(40000) }],
+    ['grammar not an array', { ...ok, grammar: 'x' }],
+    ['grammar entry without title', { ...ok, grammar: [{ slug: 'a' }] }],
+    ['bad slug', { ...ok, grammar: [{ slug: 'Bad Slug', title: 't' }] }],
+    ['null', null],
+  ])('rejects %s', (_n, body) => {
+    expect(parseCourseLessonRequest(body)).toEqual(bad)
+  })
+})
+
+describe('buildLessonRequest', () => {
+  it('uses max_tokens 4000 and puts text, title and every slug in the user message', () => {
+    const r = buildLessonRequest({ text: '[p3] 你好', title: 'Bài 3', grammar: [{ slug: 'a-b', title: 'A' }, { slug: 'c', title: 'C' }] }, 'm')
+    expect(r.max_tokens).toBe(4000)
+    const user = r.messages[1].content
+    for (const part of ['[p3] 你好', 'Bài 3', 'a-b', 'c']) expect(user).toContain(part)
+  })
+})
+
+describe('parseLessonReply', () => {
+  const allowed = new Set(['ba-sentence'])
+  const full = {
+    title: { vi: ' Chào hỏi ', en: 'Greetings' },
+    dialogueTitle: '你好',
+    vocabulary: [{ zh: '你', vi: 'bạn' }],
+    dialogue: [{ speaker: 'A', zh: '你好', vi: 'Xin chào' }],
+    sentences: [{ zh: '你好吗', vi: 'Bạn khoẻ không' }],
+    grammar: ['ba-sentence', 'unknown'],
+    grammarUnmatched: ['điểm lạ'],
+    questions: [{ prompt: 'Ai chào?', options: ['A', 'B'], answer: 1 }],
+    problems: [],
+  }
+  it('returns the cleaned fields and drops unknown slugs', () => {
+    expect(parseLessonReply(reply(full), allowed)).toEqual({ ...full, title: { vi: 'Chào hỏi', en: 'Greetings' }, grammar: ['ba-sentence'] })
+  })
+  it.each([
+    ['duplicate options', [' A', 'A ']],
+    ['one option', ['A']],
+  ])('drops a question with %s', (_n, options) => {
+    expect(parseLessonReply(reply({ ...full, questions: [{ prompt: 'q', options, answer: 0 }] }), allowed)?.questions).toEqual([])
+  })
+  it('drops a question whose answer is out of range', () => {
+    expect(parseLessonReply(reply({ ...full, questions: [{ prompt: 'q', options: ['A', 'B'], answer: 5 }] }), allowed)?.questions).toEqual([])
+  })
+  it('drops entries whose zh has no Han characters', () => {
+    expect(parseLessonReply(reply({ ...full, vocabulary: [{ zh: 'hello', vi: 'x' }, { zh: '你', vi: 'bạn' }] }), allowed)?.vocabulary).toEqual([{ zh: '你', vi: 'bạn' }])
+  })
+  it('caps vocabulary at 80', () => {
+    const vocabulary = Array.from({ length: 100 }, () => ({ zh: '你', vi: 'bạn' }))
+    expect(parseLessonReply(reply({ ...full, vocabulary }), allowed)?.vocabulary).toHaveLength(80)
+  })
+  it('returns null when nothing is usable', () => {
+    expect(parseLessonReply(reply({ title: { vi: '' }, vocabulary: [], dialogue: [], sentences: [] }), allowed)).toBeNull()
+    expect(parseLessonReply(wrap('not json'), allowed)).toBeNull()
+  })
+  it('reads a reply wrapped in a json fence', () => {
+    expect(parseLessonReply(wrap('```json\n' + JSON.stringify(full) + '\n```'), allowed)?.title.vi).toBe('Chào hỏi')
   })
 })
