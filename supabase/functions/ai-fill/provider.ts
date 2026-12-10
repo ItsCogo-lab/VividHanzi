@@ -23,7 +23,7 @@ export function buildChatRequest(kind: AiFillKind, items: AiFillItem[], model: s
       { role: 'system' as const, content: `${SYSTEM_PROMPT}\nLoại nội dung: ${kind}.` },
       { role: 'user' as const, content: JSON.stringify({ items }) },
     ],
-    max_tokens: 4000 as const,
+    max_tokens: 4000 as number,
   }
   // Some providers reject response_format; the caller retries with jsonMode: false.
   return opts.jsonMode === false ? request : { ...request, response_format: { type: 'json_object' as const } }
@@ -43,6 +43,21 @@ export function extractJson(text: string): unknown {
 }
 
 export type ChatRequest = ReturnType<typeof buildChatRequest>
+
+/**
+ * Provider-specific fields added to every request. DeepSeek models think by
+ * default and their thinking counts against max_tokens: a long extraction then
+ * ends with finish_reason "length" and no answer, so thinking is turned off.
+ */
+export function providerExtras(baseUrl: string): Record<string, unknown> {
+  let host = ''
+  try {
+    host = new URL(baseUrl).hostname
+  } catch {
+    return {}
+  }
+  return host === 'api.deepseek.com' ? { thinking: { type: 'disabled' } } : {}
+}
 
 export function parseChatReply(body: unknown, askedIds: ReadonlySet<string>): { id: string; vi: string }[] | null {
   const content = (body as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content

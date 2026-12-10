@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildChatRequest, parseChatReply, PROVIDER_BATCH, splitForProvider } from './provider.ts'
+import { buildChatRequest, parseChatReply, PROVIDER_BATCH, providerExtras, splitForProvider } from './provider.ts'
 
 const asked = new Set(['a', 'b'])
 const reply = (content: unknown) => ({ choices: [{ message: { content } }] })
@@ -57,5 +57,14 @@ describe('parseChatReply', () => {
     expect(parseChatReply(reply(null), asked)).toBeNull()
     expect(parseChatReply({}, asked)).toBeNull()
     expect(parseChatReply(null, asked)).toBeNull()
+  })
+})
+
+describe('providerExtras', () => {
+  it('turns thinking off for DeepSeek only', () => {
+    expect(providerExtras('https://api.deepseek.com/v1')).toEqual({ thinking: { type: 'disabled' } })
+    expect(providerExtras('https://api.deepseek.com')).toEqual({ thinking: { type: 'disabled' } })
+    expect(providerExtras('https://api.openai.com/v1')).toEqual({})
+    expect(providerExtras('not a url')).toEqual({})
   })
 })

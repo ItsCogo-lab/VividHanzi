@@ -236,6 +236,17 @@ describe('PdfImportDialog', () => {
     expect(screen.getByText('Nếu một bài lỗi nhiều lần, thử chia nhỏ khoảng trang của bài đó.')).toBeInTheDocument()
   })
 
+  it('stops after two lessons in a row fail, so no more calls are charged', async () => {
+    const user = userEvent.setup()
+    callCourseLesson.mockRejectedValue(new AiFillError('provider_error'))
+    renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    expect(await screen.findByText(/Hai bài liên tiếp bị AI trả lỗi nên đã dừng/)).toBeInTheDocument()
+    expect(callCourseLesson).toHaveBeenCalledTimes(2)
+    expect(course.chapters).toEqual([])
+  })
+
   it('titles a built lesson after the outline row, not the AI title', async () => {
     const user = userEvent.setup()
     callCourseLesson.mockResolvedValue({ ...lessonReply('Tên do AI'), title: { vi: 'Tên do AI', en: 'AI name' } })

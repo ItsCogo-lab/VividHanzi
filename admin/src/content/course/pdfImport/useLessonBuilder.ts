@@ -72,6 +72,8 @@ export function useLessonBuilder({ client, recordRef, commit, onSourceSuggestion
     const grammar = grammarCatalog(extra)
     const cleaned = cleanPages(book.pages)
     let message: string | null = null
+    // Two lessons failing in a row means the AI itself is failing: stop before more calls are charged
+    let failedInARow = 0
     for (let i = 0; i < todo.length && !stopRef.current; i++) {
       const { chapter, lesson } = todo[i]!
       show({ index: i, title: lesson.title })
@@ -91,8 +93,13 @@ export function useLessonBuilder({ client, recordRef, commit, onSourceSuggestion
           break
         }
         show({ failed: [...state.failed, lesson.title] })
+        if (++failedInARow >= 2) {
+          message = text.pdfImport.failingInARow
+          break
+        }
         continue
       }
+      failedInARow = 0
       let next: ImportRecord | undefined
       try {
         await onLessonBuilt((course) => {

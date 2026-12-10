@@ -2,7 +2,7 @@
 // OpenAI-compatible provider chosen by an admin. Keys live in function secrets.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { isAllowedKeySecret, parseAiFillRequest } from './request.ts'
-import { buildChatRequest, parseChatReply, splitForProvider, type ChatRequest } from './provider.ts'
+import { buildChatRequest, parseChatReply, providerExtras, splitForProvider, type ChatRequest } from './provider.ts'
 import { buildLessonRequest, buildOutlineRequest, parseCourseLessonRequest, parseCourseOutlineRequest, parseLessonReply, parseOutlineReply } from './courseImport.ts'
 
 const corsHeaders = {
@@ -80,7 +80,7 @@ Deno.serve(async (request: Request) => {
       const res = await fetch(`${String(provider.base_url).replace(/\/$/, '')}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-        body: JSON.stringify(build(jsonMode)),
+        body: JSON.stringify({ ...build(jsonMode), ...providerExtras(String(provider.base_url)) }),
         signal: AbortSignal.timeout(60000),
       })
       if (!res.ok) {

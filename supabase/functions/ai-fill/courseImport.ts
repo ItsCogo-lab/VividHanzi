@@ -28,6 +28,9 @@ Các khoảng trang của bài theo đúng thứ tự trong sách, liền nhau v
 Khi các dòng của "Mục lục PDF" bắt đầu bằng "- " thì đó là mục con (ví dụ hội thoại) của dòng ngay phía trên; hãy dùng số trang của chúng.
 Chỉ trả về JSON đúng dạng {"chapters":[{"title":"…","lessons":[{"title":"…","from":n,"to":n}]}],"skipped":[{"title":"…","from":n,"to":n}]}, không thêm chữ nào khác.`
 
+/** A whole lesson (vocabulary, 20+ dialogue turns with translations) does not fit in 4000 tokens. */
+export const IMPORT_MAX_TOKENS = 8000
+
 export function buildOutlineRequest(digest: string, pageCount: number, model: string, opts: { jsonMode?: boolean } = {}): ChatRequest {
   const request = {
     model,
@@ -35,7 +38,7 @@ export function buildOutlineRequest(digest: string, pageCount: number, model: st
       { role: 'system' as const, content: SYSTEM_PROMPT },
       { role: 'user' as const, content: `Sách có ${pageCount} trang.\n${digest}` },
     ],
-    max_tokens: 4000 as const,
+    max_tokens: IMPORT_MAX_TOKENS,
   }
   // Some providers reject response_format; the caller retries with jsonMode: false.
   return opts.jsonMode === false ? request : { ...request, response_format: { type: 'json_object' as const } }
@@ -123,7 +126,7 @@ export function buildLessonRequest(
       { role: 'system' as const, content: LESSON_PROMPT },
       { role: 'user' as const, content: `Tên bài: ${req.title}\n\nDanh sách ghi chú ngữ pháp (slug: tên):\n${grammarList || '(trống)'}\n\nChữ của các trang:\n${req.text}` },
     ],
-    max_tokens: 4000 as const,
+    max_tokens: IMPORT_MAX_TOKENS,
   }
   return opts.jsonMode === false ? request : { ...request, response_format: { type: 'json_object' as const } }
 }

@@ -26,9 +26,9 @@ describe('parseCourseOutlineRequest', () => {
 })
 
 describe('buildOutlineRequest', () => {
-  it('uses max_tokens 4000, json mode by default, digest and page count in the user message', () => {
+  it('uses max_tokens 8000, json mode by default, digest and page count in the user message', () => {
     const r = buildOutlineRequest('[p1] hello', 146, 'm')
-    expect(r.max_tokens).toBe(4000)
+    expect(r.max_tokens).toBe(8000)
     expect(r.response_format).toEqual({ type: 'json_object' })
     const user = r.messages[1].content
     expect(user).toContain('[p1] hello')
@@ -108,9 +108,9 @@ describe('parseCourseLessonRequest', () => {
 })
 
 describe('buildLessonRequest', () => {
-  it('uses max_tokens 4000 and puts text, title and every slug in the user message', () => {
+  it('uses max_tokens 8000 and puts text, title and every slug in the user message', () => {
     const r = buildLessonRequest({ text: '[p3] 你好', title: 'Bài 3', grammar: [{ slug: 'a-b', title: 'A' }, { slug: 'c', title: 'C' }] }, 'm')
-    expect(r.max_tokens).toBe(4000)
+    expect(r.max_tokens).toBe(8000)
     const user = r.messages[1].content
     for (const part of ['[p3] 你好', 'Bài 3', 'a-b', 'c']) expect(user).toContain(part)
   })
