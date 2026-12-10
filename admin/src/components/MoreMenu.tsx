@@ -51,8 +51,10 @@ export function MoreMenu({ label, children }: { label: string; children: ReactNo
         <div
           id={listId}
           role="menu"
-          // Choosing an item closes the menu and parks focus on "⋯" first, so a dialog the item opens returns focus there
-          onClickCapture={() => {
+          // After the item has handled the click (bubble, not capture: focusing in capture makes React unmount the
+          // menu before the item's own onClick runs, in real browsers), close and park focus on "⋯" so a dialog the
+          // item opens returns focus there
+          onClick={() => {
             setOpen(false)
             buttonRef.current?.focus()
           }}
