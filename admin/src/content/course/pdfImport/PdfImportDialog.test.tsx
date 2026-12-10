@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { primaryButtons } from '../../../test/primaryButtons.ts'
@@ -49,6 +49,17 @@ describe('PdfImportDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Nhập từ PDF — sach.pdf (20 trang)' })).toBeInTheDocument()
     expect(callCourseOutline).toHaveBeenCalledTimes(1)
     expect(callCourseOutline.mock.calls[0]![2]).toBe(20)
+  })
+
+  it('takes a dropped PDF and refuses a dropped non-PDF', async () => {
+    renderDialog()
+    const zone = screen.getByText('Kéo thả file PDF vào đây, hoặc').closest('label')!
+    fireEvent.drop(zone, { dataTransfer: { files: [new File(['x'], 'ghi-chu.txt', { type: 'text/plain' })] } })
+    expect(await screen.findByText('File này không phải PDF.')).toBeInTheDocument()
+    expect(readPdf).not.toHaveBeenCalled()
+    fireEvent.drop(zone, { dataTransfer: { files: [file] } })
+    expect(await screen.findByLabelText('Tên chương 1')).toHaveValue('Chương một')
+    expect(readPdf).toHaveBeenCalledWith(file)
   })
 
   it('stops on a scanned PDF without calling AI', async () => {

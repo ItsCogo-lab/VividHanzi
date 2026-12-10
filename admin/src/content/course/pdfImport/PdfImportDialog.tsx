@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Button } from '../../../../../src/components/ui/Button.tsx'
+import { buttonClasses } from '../../../../../src/components/ui/buttonStyles.ts'
 import { Dialog } from '../../../components/Dialog.tsx'
 import { AiFillError, callCourseOutline } from '../../../ai/aiApi.ts'
 import { text } from '../../../text.ts'
@@ -30,6 +31,20 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
   const [file, setFile] = useState<File | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [book, setBook] = useState<PdfBook | null>(null)
+  const [dragging, setDragging] = useState(false)
+
+  const pick = (chosen: File | undefined, from: HTMLElement) => {
+    if (!chosen) return
+    // A drop is not filtered by the input's accept attribute
+    if (chosen.type !== 'application/pdf' && !chosen.name.toLowerCase().endsWith('.pdf')) {
+      setState({ step: 'choose', error: text.pdfImport.notPdf })
+      return
+    }
+    keepFocusInDialog(from)
+    setBook(null)
+    setState({ step: 'reading' })
+    setFile(chosen)
+  }
 
   // Closing (open=false) cancels any read or AI call still running: results are dropped
   useEffect(() => {
@@ -82,19 +97,30 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
       <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto">
         {picking && (
           <>
-            <label className="flex flex-col gap-1 font-medium">
-              {text.pdfImport.chooseFile}
+            <label
+              className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-8 text-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${
+                dragging ? 'border-accent bg-accent-soft' : 'border-line bg-paper hover:border-accent'
+              }`}
+              onDragOver={(event) => {
+                event.preventDefault()
+                setDragging(true)
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault()
+                setDragging(false)
+                pick(event.dataTransfer.files[0], event.currentTarget)
+              }}
+            >
+              <span className="font-medium">{text.pdfImport.dropHere}</span>
+              <span className={buttonClasses('secondary')}>{text.pdfImport.chooseFile}</span>
+              <span className="text-sm text-ink-muted">{text.pdfImport.fileHint}</span>
               <input
                 type="file"
                 accept="application/pdf"
-                onChange={(event) => {
-                  const chosen = event.target.files?.[0]
-                  if (!chosen) return
-                  keepFocusInDialog(event.currentTarget)
-                  setBook(null)
-                  setState({ step: 'reading' })
-                  setFile(chosen)
-                }}
+                aria-label={text.pdfImport.chooseFile}
+                className="sr-only"
+                onChange={(event) => pick(event.target.files?.[0], event.currentTarget)}
               />
             </label>
             {state.error && <p role="alert" className="text-danger">{state.error}</p>}
