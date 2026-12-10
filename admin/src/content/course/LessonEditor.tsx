@@ -7,7 +7,7 @@ import type { LessonContent } from '../../../../src/features/content/course.ts'
 import type { TopicSetContent } from '../../../../src/features/content/topicSet.ts'
 import { grammarPoints } from '../../../../src/data/grammar.ts'
 import { text } from '../../text.ts'
-import { listContent } from '../contentApi.ts'
+import { contentTitle, listContent } from '../contentApi.ts'
 import { useAnnotate } from '../reading/pinyinEngine.ts'
 import { ReadingParagraphs } from '../reading/ReadingParagraphs.tsx'
 import { ReadingTextInput } from '../reading/ReadingTextInput.tsx'
@@ -17,7 +17,6 @@ import { LessonQuestions } from './LessonQuestions.tsx'
 import { LessonSentences } from './LessonSentences.tsx'
 
 const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
-const bundledSlugs = grammarPoints.map((point) => point.id)
 
 /** Rebuilt in the parser's key order: the course diff compares lessons as JSON. */
 export function ordered(l: LessonContent): LessonContent {
@@ -61,19 +60,21 @@ export function LessonEditor({ lesson, onChange, client, focus, onRebuild }: Pro
   const root = useRef<HTMLElement>(null)
   const pending = useRef<string | null>(null)
   const { annotate, failed: engineFailed } = useAnnotate()
-  const [grammarText, setGrammarText] = useState(lesson.grammar.join(', '))
-  const [extraSlugs, setExtraSlugs] = useState<string[]>([])
+  const [newSlug, setNewSlug] = useState('')
+  const [slugError, setSlugError] = useState<string | null>(null)
+  const [extraNotes, setExtraNotes] = useState<[string, string][]>([])
   const [adding, setAdding] = useState(false)
   const [titleZh, setTitleZh] = useState('')
   const [body, setBody] = useState('')
   const [tab, setTab] = useState('words')
-  const known = useMemo(() => new Set([...bundledSlugs, ...extraSlugs]), [extraSlugs])
+  // slug → title of every grammar note there is: the built-in ones, then the ones teachers wrote
+  const notes = useMemo(() => new Map([...grammarPoints.map((g): [string, string] => [g.id, g.title]), ...extraNotes]), [extraNotes])
 
   useEffect(() => {
     let cancelled = false
     // A failed list leaves the bundled notes as the only suggestions
     listContent(client, { kind: 'grammar' }).then(
-      (rows) => !cancelled && setExtraSlugs(rows.map((row) => row.slug)),
+      (rows) => !cancelled && setExtraNotes(rows.map((row): [string, string] => [row.slug, contentTitle(row.kind, row.draft)])),
       () => {},
     )
     return () => {
@@ -116,7 +117,15 @@ export function LessonEditor({ lesson, onChange, client, focus, onRebuild }: Pro
     meanings: lesson.meanings ?? {},
   }
   const invalid = lesson.grammar.filter((slug) => !isValidSlug(slug))
-  const unknown = lesson.grammar.filter((slug) => isValidSlug(slug) && !known.has(slug))
+  const unknown = lesson.grammar.filter((slug) => isValidSlug(slug) && !notes.has(slug))
+  const addSlug = () => {
+    const slug = newSlug.trim()
+    if (slug === '') return
+    if (!isValidSlug(slug)) return setSlugError(slug)
+    setSlugError(null)
+    setNewSlug('')
+    patch((c) => (c.grammar.includes(slug) ? {} : { grammar: [...c.grammar, slug] }))
+  }
   const { dialogue } = lesson
   const showInput = adding
 
@@ -250,37 +259,52 @@ export function LessonEditor({ lesson, onChange, client, focus, onRebuild }: Pro
             <>
       <section aria-label={text.course.lesson.grammar} className="flex flex-col gap-1">
         <h3 className="text-lg font-semibold">{text.course.lesson.grammar}</h3>
-        <label htmlFor={`${id}-grammar`} className="font-medium">
-          {text.course.lesson.grammarSlugs}
+        {lesson.grammar.length > 0 && (
+          <ul aria-label={text.course.lesson.grammarAttached} className="flex flex-col gap-1">
+            {lesson.grammar.map((slug) => (
+              <li key={slug} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-1.5">
+                <span className={`min-w-0 ${isValidSlug(slug) ? '' : 'text-danger'}`}>
+                  {notes.get(slug) || slug} <span className="text-sm text-ink-muted">({slug})</span>
+                </span>
+                <Button variant="danger-quiet" aria-label={text.course.lesson.grammarRemove(slug)} onClick={() => patch((c) => ({ grammar: c.grammar.filter((g) => g !== slug) }))}>
+                  ✕
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label htmlFor={`${id}-grammar`} className="mt-2 font-medium">
+          {text.course.lesson.grammarAdd}
         </label>
-        <input
-          id={`${id}-grammar`}
-          list={`${id}-slugs`}
-          value={grammarText}
-          autoComplete="off"
-          onChange={(event) => {
-            setGrammarText(event.target.value)
-            patch({
-              grammar: [
-                ...new Set(
-                  event.target.value
-                    .split(',')
-                    .map((s) => s.trim())
-                    .filter(Boolean),
-                ),
-              ],
-            })
-          }}
-          className={inputClasses}
-        />
+        <div className="flex gap-2">
+          <input
+            id={`${id}-grammar`}
+            list={`${id}-slugs`}
+            value={newSlug}
+            autoComplete="off"
+            onChange={(event) => setNewSlug(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                addSlug()
+              }
+            }}
+            className={inputClasses}
+          />
+          <Button variant="secondary" disabled={newSlug.trim() === ''} onClick={addSlug}>
+            {text.course.lesson.grammarAddButton}
+          </Button>
+        </div>
         <datalist id={`${id}-slugs`}>
-          {[...known].map((slug) => (
-            <option key={slug} value={slug} />
+          {[...notes].map(([slug, title]) => (
+            <option key={slug} value={slug}>
+              {title}
+            </option>
           ))}
         </datalist>
-        {invalid.length > 0 && (
+        {(slugError || invalid.length > 0) && (
           <p role="alert" className="text-sm text-danger">
-            {text.course.lesson.grammarInvalid(invalid.join(', '))}
+            {text.course.lesson.grammarInvalid(slugError ?? invalid.join(', '))}
           </p>
         )}
         {unknown.length > 0 && <p className="text-sm text-ink-muted">{text.course.lesson.grammarUnknown(unknown.join(', '))}</p>}

@@ -210,7 +210,10 @@ export const text = {
     lesson: {
       words: 'Từ mới',
       grammar: 'Ngữ pháp',
-      grammarSlugs: 'Ghi chú ngữ pháp (slug, cách nhau bằng dấu phẩy)',
+      grammarAttached: 'Ghi chú ngữ pháp của bài',
+      grammarAdd: 'Thêm ghi chú ngữ pháp (gõ slug hoặc chọn trong danh sách)',
+      grammarAddButton: 'Thêm',
+      grammarRemove: (slug: string) => `Bỏ ghi chú ${slug} khỏi bài`,
       grammarInvalid: (slugs: string) => `Slug không hợp lệ (chỉ gồm chữ thường, số và dấu gạch ngang): ${slugs}`,
       blankHint: 'Câu điền từ chỉ xuất hiện khi bài có ghi chú ngữ pháp.',
       grammarUnknown: (slugs: string) => `Chưa có ghi chú ngữ pháp: ${slugs}`,
