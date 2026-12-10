@@ -474,7 +474,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
       <Button variant="secondary" disabled={busy || building} onClick={() => void run(false)}>
         {text.topicSet.save}
       </Button>
-      <Button variant="primary" disabled={!canSubmit || building} onClick={() => void run(true)}>
+      <Button variant="primary" disabled={!canSubmit || building || rebuilding !== null} onClick={() => void run(true)}>
         {text.topicSet.submit}
       </Button>
       <MoreMenu label={text.course.more}>
