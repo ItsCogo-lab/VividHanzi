@@ -1,17 +1,31 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { primaryButtons } from '../../../test/primaryButtons.ts'
 import { AiFillError } from '../../../ai/aiApi.ts'
+import { emptyCourse, type CourseContent } from '../../../../../src/features/content/course.ts'
 import type { PdfBook } from './pdfPages.ts'
 
 const readPdf = vi.fn()
 const callCourseOutline = vi.fn()
+const callCourseLesson = vi.fn()
 vi.mock('./readPdf.ts', () => ({ readPdf: (file: File) => readPdf(file) }))
 vi.mock('../../../ai/aiApi.ts', async (original) => ({
   ...(await original<typeof import('../../../ai/aiApi.ts')>()),
   callCourseOutline: (...args: unknown[]) => callCourseOutline(...args),
+  callCourseLesson: (...args: unknown[]) => callCourseLesson(...args),
 }))
+// The dictionary and the pinyin engine are not under test here
+vi.mock('../../../../../src/features/dictionary/dictionaryContext.ts', () => ({ useDictionaryStore: () => ({}) }))
+vi.mock('../../reading/pinyinEngine.ts', () => ({ useAnnotate: () => ({ annotate: () => [], failed: false }) }))
+vi.mock('./buildLesson.ts', async (original) => ({
+  ...(await original<typeof import('./buildLesson.ts')>()),
+  assembleLesson: async (reply: { title: { vi: string } }, { id }: { id: string }) => ({
+    lesson: { id, title: reply.title, words: [], grammar: [], sentences: [], dialogue: null, questions: [] },
+    review: [],
+  }),
+}))
+vi.mock('../../contentApi.ts', async (original) => ({ ...(await original<typeof import('../../contentApi.ts')>()), listContent: async () => [] }))
 
 import { PdfImportDialog } from './PdfImportDialog.tsx'
 
@@ -26,14 +40,29 @@ const outline = {
 const client = {} as never
 const file = new File(['x'], 'sach.pdf', { type: 'application/pdf' })
 
-function renderDialog(props: { onBuild?: never; onClose?: () => void } = {}) {
-  return render(<PdfImportDialog client={client} open onClose={props.onClose ?? (() => {})} {...props} />)
+// A course in memory: onLessonBuilt applies the append function to it, as the course editor does
+let course: CourseContent
+const onSourceSuggestion = vi.fn()
+const onLessonBuilt = vi.fn(async (append: (c: CourseContent) => CourseContent) => {
+  course = append(course)
+})
+const dialog = (open = true, onClose: () => void = () => {}) => (
+  <PdfImportDialog client={client} contentId="c1" open={open} onClose={onClose} onSourceSuggestion={onSourceSuggestion} onLessonBuilt={onLessonBuilt} />
+)
+function renderDialog(props: { onClose?: () => void } = {}) {
+  return render(dialog(true, props.onClose))
 }
+const lessonReply = (vi_: string) => ({ title: { vi: vi_ }, vocabulary: [], dialogueTitle: '', dialogue: [], sentences: [], grammar: [], grammarUnmatched: [], questions: [], problems: [] })
 const choose = (user: ReturnType<typeof userEvent.setup>) => user.upload(screen.getByLabelText('Chọn file PDF giáo trình'), file)
 
 beforeEach(() => {
   readPdf.mockReset().mockResolvedValue(book(Array.from({ length: 20 }, (_, i) => textPage(i + 1))))
   callCourseOutline.mockReset().mockResolvedValue(outline)
+  callCourseLesson.mockReset().mockImplementation(async (_c, _t, title: string) => lessonReply(title))
+  onSourceSuggestion.mockClear()
+  onLessonBuilt.mockClear()
+  course = emptyCourse()
+  localStorage.clear()
 })
 
 describe('PdfImportDialog', () => {
@@ -106,10 +135,10 @@ describe('PdfImportDialog', () => {
     let finish!: (b: PdfBook) => void
     readPdf.mockReturnValue(new Promise<PdfBook>((resolve) => (finish = resolve)))
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const view = render(<PdfImportDialog client={client} open onClose={() => {}} />)
+    const view = render(dialog())
     await choose(user)
     expect(await screen.findByRole('status')).toHaveTextContent('Đang đọc PDF…')
-    view.rerender(<PdfImportDialog client={client} open={false} onClose={() => {}} />)
+    view.rerender(dialog(false))
     finish(book([textPage(1)]))
     await new Promise((r) => setTimeout(r, 20))
     expect(callCourseOutline).not.toHaveBeenCalled()
@@ -144,24 +173,88 @@ describe('PdfImportDialog', () => {
     expect(screen.getByLabelText('Đến trang, Bài hai')).toHaveValue(12)
   })
 
-  it('shows the build button only with onBuild', async () => {
+  it('has the build button as the only primary button', async () => {
     const user = userEvent.setup()
-    const onBuild = vi.fn()
-    const view = renderDialog()
+    renderDialog()
     await choose(user)
     await screen.findByLabelText('Tên chương 1')
-    expect(screen.queryByRole('button', { name: /^Dựng/ })).not.toBeInTheDocument()
-    view.unmount()
+    expect(primaryButtons(screen.getByRole('dialog')).map((b) => b.textContent)).toEqual(['Dựng 2 bài đã chọn'])
+  })
 
-    render(<PdfImportDialog client={client} open onClose={() => {}} onBuild={onBuild} />)
+  it('builds the selected lessons one by one and saves after each', async () => {
+    const user = userEvent.setup()
+    renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    expect(await screen.findByText('Đã dựng 2 bài.')).toBeInTheDocument()
+    expect(callCourseLesson).toHaveBeenCalledTimes(2)
+    expect(callCourseLesson.mock.calls[0]![1]).toContain('alpha')
+    expect(callCourseLesson.mock.calls[0]![1]).toMatch(/^\[p1\]/)
+    expect(callCourseLesson.mock.calls[1]![1]).toContain('echo')
+    expect(onLessonBuilt).toHaveBeenCalledTimes(2)
+    expect(course.chapters).toHaveLength(1)
+    expect(course.chapters[0]!.title.vi).toBe('Chương một')
+    expect(course.chapters[0]!.lessons.map((l) => l.title.vi)).toEqual(['Bài một', 'Bài hai'])
+    expect(new Set(course.chapters[0]!.lessons.map((l) => l.id)).size).toBe(2)
+    expect(screen.getAllByText('Đã dựng')).toHaveLength(2)
+  })
+
+  it('stops on the daily limit and resumes later without a new outline call', async () => {
+    const user = userEvent.setup()
+    callCourseLesson.mockResolvedValueOnce(lessonReply('Bài một')).mockRejectedValueOnce(new AiFillError('daily_limit'))
+    const first = renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    expect(await screen.findByText('Đã hết lượt AI hôm nay.')).toBeInTheDocument()
+    expect(course.chapters[0]!.lessons).toHaveLength(1)
+    first.unmount()
+
+    renderDialog()
     await choose(user)
     await screen.findByLabelText('Tên chương 1')
-    const dialog = screen.getByRole('dialog')
-    expect(primaryButtons(dialog).map((b) => b.textContent)).toEqual(['Dựng 2 bài đã chọn'])
-    await user.click(within(dialog).getByRole('button', { name: 'Dựng 2 bài đã chọn' }))
-    await waitFor(() => expect(onBuild).toHaveBeenCalledTimes(1))
-    expect(onBuild.mock.calls[0]![0].fileName).toBe('sach.pdf')
-    expect(onBuild.mock.calls[0]![1].chapters).toHaveLength(1)
+    expect(callCourseOutline).toHaveBeenCalledTimes(1)
+    expect(screen.getAllByText('Đã dựng')).toHaveLength(1)
+    callCourseLesson.mockClear()
+    await user.click(screen.getByRole('button', { name: 'Dựng 1 bài đã chọn' }))
+    expect(await screen.findByText('Đã dựng 1 bài.')).toBeInTheDocument()
+    expect(callCourseLesson).toHaveBeenCalledTimes(1)
+    expect(callCourseLesson.mock.calls[0]![2]).toBe('Bài hai')
+    expect(course.chapters).toHaveLength(1)
+    expect(course.chapters[0]!.lessons).toHaveLength(2)
+  })
+
+  it('skips a lesson the AI could not read and goes on', async () => {
+    const user = userEvent.setup()
+    callCourseLesson.mockRejectedValueOnce(new AiFillError('provider_error')).mockResolvedValueOnce(lessonReply('Bài hai'))
+    renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    expect(await screen.findByText('Đã dựng 1 bài, 1 bài lỗi (bấm Dựng để thử lại).')).toBeInTheDocument()
+    expect(course.chapters[0]!.lessons.map((l) => l.title.vi)).toEqual(['Bài hai'])
+    expect(screen.getByRole('checkbox', { name: 'Bài một' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Dựng 1 bài đã chọn' })).toBeEnabled()
+  })
+
+  it('stops when saving fails', async () => {
+    const user = userEvent.setup()
+    onLessonBuilt.mockRejectedValueOnce(new Error('conflict'))
+    renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    expect(await screen.findByText('Không lưu được khoá học. Đóng hộp này và tải lại trang trước khi dựng tiếp.')).toBeInTheDocument()
+    expect(callCourseLesson).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Đã dựng')).not.toBeInTheDocument()
+  })
+
+  it('suggests the source from the PDF metadata once', async () => {
+    const user = userEvent.setup()
+    readPdf.mockResolvedValue({ ...book(Array.from({ length: 20 }, (_, i) => textPage(i + 1))), title: 'Elementary Chinese I', author: 'Wenying Zhou' })
+    renderDialog()
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    await screen.findByText('Đã dựng 2 bài.')
+    expect(onSourceSuggestion).toHaveBeenCalledTimes(1)
+    expect(onSourceSuggestion).toHaveBeenCalledWith('Elementary Chinese I — Wenying Zhou')
   })
 
   it('names each row control uniquely', async () => {

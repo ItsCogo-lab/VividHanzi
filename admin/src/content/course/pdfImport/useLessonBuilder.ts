@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { newLessonId, type CourseContent } from '../../../../../src/features/content/course.ts'
+import { useDictionaryStore } from '../../../../../src/features/dictionary/dictionaryContext.ts'
+import { AiFillError, callCourseLesson } from '../../../ai/aiApi.ts'
+import { contentTitle, listContent } from '../../contentApi.ts'
+import { text } from '../../../text.ts'
+import { useAnnotate } from '../../reading/pinyinEngine.ts'
+import { assembleLesson, grammarCatalog, lessonText, type ReviewItem } from './buildLesson.ts'
+import { appendImported, type ImportRecord } from './importRecord.ts'
+import { selectedLessons, type DraftOutline } from './outlineEdits.ts'
+import { cleanPages, type PdfBook } from './pdfPages.ts'
+
+export type BuildStatus = {
+  running: boolean
+  index: number
+  total: number
+  title: string
+  built: number
+  failed: string[]
+  finished: boolean
+  message: string | null
+}
+const idle: BuildStatus = { running: false, index: 0, total: 0, title: '', built: 0, failed: [], finished: false, message: null }
+// Stop the whole build; any other code only spoils one lesson
+const STOPPING = ['daily_limit', 'no_provider', 'missing_key']
+
+type Deps = {
+  client: SupabaseClient
+  open: boolean
+  recordRef: RefObject<ImportRecord | null>
+  commit: (record: ImportRecord) => void
+  onSourceSuggestion: (source: string) => void
+  onLessonBuilt: (append: (course: CourseContent) => CourseContent) => Promise<void>
+}
+
+/** Builds the selected, not yet built lessons one after another, saving each through onLessonBuilt. */
+export function useLessonBuilder({ client, open, recordRef, commit, onSourceSuggestion, onLessonBuilt }: Deps) {
+  const store = useDictionaryStore()
+  const { annotate } = useAnnotate()
+  const [status, setStatus] = useState<BuildStatus>(idle)
+  const stopRef = useRef(false)
+  const runningRef = useRef(false)
+
+  // Closing (or unmounting) stops after the lesson in hand
+  useEffect(() => {
+    if (!open) stopRef.current = true
+    return () => {
+      stopRef.current = true
+    }
+  }, [open])
+
+  const build = async (book: PdfBook, draft: DraftOutline) => {
+    const first = recordRef.current
+    if (!first || runningRef.current) return
+    if (!annotate) return setStatus({ ...idle, message: text.pdfImport.noPinyin })
+    runningRef.current = true
+    stopRef.current = false
+    const todo = selectedLessons(draft).filter(({ lesson }) => !(lesson.key in first.built))
+    if (Object.keys(first.built).length === 0) {
+      const title = book.title || book.fileName
+      onSourceSuggestion(book.author ? `${title} — ${book.author}` : title)
+    }
+    const state: BuildStatus = { ...idle, running: true, total: todo.length }
+    const show = (change: Partial<BuildStatus>) => setStatus({ ...Object.assign(state, change) })
+    show({})
+    let extra: { slug: string; title: string }[] = []
+    try {
+      extra = (await listContent(client, { kind: 'grammar' })).map((row) => ({ slug: row.slug, title: contentTitle(row.kind, row.draft) }))
+    } catch {
+      // Only the built-in grammar notes then
+    }
+    const grammar = grammarCatalog(extra)
+    const cleaned = cleanPages(book.pages)
+    let message: string | null = null
+    for (let i = 0; i < todo.length && !stopRef.current; i++) {
+      const { chapter, lesson } = todo[i]!
+      show({ index: i, title: lesson.title })
+      let made: Awaited<ReturnType<typeof assembleLesson>>
+      let review: ReviewItem[]
+      try {
+        const source = lessonText(cleaned, lesson.from, lesson.to)
+        const reply = await callCourseLesson(client, source.text, lesson.title, grammar)
+        made = await assembleLesson(reply, { id: '', store, annotate })
+        review = source.truncated ? [...made.review, { lessonId: '', kind: 'truncated', detail: lesson.title }] : made.review
+      } catch (error) {
+        const code = error instanceof AiFillError ? error.code : 'other'
+        if (STOPPING.includes(code)) {
+          message = (text.ai.errors as Record<string, string>)[code] ?? text.ai.errors.other
+          break
+        }
+        show({ failed: [...state.failed, lesson.title] })
+        continue
+      }
+      let next: ImportRecord | undefined
+      try {
+        await onLessonBuilt((course) => {
+          // The id is chosen against the course as it is now, so it cannot collide with the latest content
+          const id = newLessonId(new Set(course.chapters.flatMap((c) => [c.id, ...c.lessons.map((l) => l.id)])))
+          const result = appendImported(course, recordRef.current!, chapter, { ...made.lesson, id }, lesson.key, review.map((r) => ({ ...r, lessonId: id })))
+          next = result.record
+          return result.course
+        })
+      } catch {
+        message = text.pdfImport.saveFailed
+        break
+      }
+      if (next) commit(next)
+      show({ built: state.built + 1 })
+    }
+    runningRef.current = false
+    show({ running: false, message, finished: message === null })
+  }
+
+  return { status, build, stop: () => (stopRef.current = true) }
+}

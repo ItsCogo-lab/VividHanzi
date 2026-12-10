@@ -215,9 +215,34 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const selected = selection.type === 'lesson' ? content.chapters.flatMap((c) => c.lessons).find((l) => l.id === selection.id) : undefined
 
   const latest = useRef(content)
+  // Imported lessons are saved one after another inside one render, so they read these instead of state
+  const rowRef = useRef(row)
+  const sourceRef = useRef(source)
+  const sourceConfirmedRef = useRef(sourceConfirmed)
   useEffect(() => {
     latest.current = content
+    rowRef.current = row
+    sourceRef.current = source
+    sourceConfirmedRef.current = sourceConfirmed
   })
+  const suggestSource = (suggestion: string) => {
+    if (sourceRef.current.trim() !== '') return
+    sourceRef.current = suggestion
+    setSource(suggestion)
+  }
+  const saveImportedLesson = async (append: (course: CourseContent) => CourseContent) => {
+    const next = append(latest.current)
+    latest.current = next
+    setContent(next)
+    try {
+      const saved = await saveContent(client, rowRef.current, next, sourceRef.current, sourceConfirmedRef.current)
+      rowRef.current = saved
+      setRow(saved)
+    } catch (error) {
+      setFailure(toFailure(error))
+      throw error
+    }
+  }
   // Applied to the content as it is when the reply arrives, so text typed meanwhile survives
   const applyAiFill = (results: { id: string; vi: string }[]) => {
     const { filled } = applyCourseFill(latest.current, results)
@@ -372,7 +397,14 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       check={check}
       preview={preview}
     >
-      {importing && <PdfImportDialog client={client} open onClose={() => setImporting(false)} />}
+      {importing && <PdfImportDialog
+          client={client}
+          contentId={row.id}
+          open
+          onClose={() => setImporting(false)}
+          onSourceSuggestion={suggestSource}
+          onLessonBuilt={saveImportedLesson}
+        />}
       {selection.type === 'course' && (
         <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
           {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}

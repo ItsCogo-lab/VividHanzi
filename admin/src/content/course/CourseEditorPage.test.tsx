@@ -1,10 +1,29 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { primaryButtons } from '../../test/primaryButtons.ts'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { CourseContent } from '../../../../src/features/content/course.ts'
+import type { PdfImportDialog as RealDialog } from './pdfImport/PdfImportDialog.tsx'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
 import { text } from '../../text.ts'
 import { renderAdmin } from '../../test/renderAdmin.tsx'
+
+// A stand-in dialog: the tests call onLessonBuilt directly
+vi.mock('./pdfImport/PdfImportDialog.tsx', () => ({
+  PdfImportDialog: (props: Parameters<typeof RealDialog>[0]) => (
+    <div role="dialog" aria-label="Nhập từ PDF">
+      <button
+        onClick={() => {
+          const add = (id: string) => (c: CourseContent) => ({ ...c, chapters: [...c.chapters, { id, title: { vi: id }, lessons: [] }] })
+          void props.onLessonBuilt(add('n1')).then(() => props.onLessonBuilt(add('n2'))).catch(() => {})
+        }}
+      >
+        build two
+      </button>
+      <button onClick={() => props.onSourceSuggestion('Sách A')}>suggest</button>
+    </div>
+  ),
+}))
 
 const LOADED_AT = '2026-12-05T10:00:00.123456+00:00'
 const SAVED_AT = '2026-12-05T10:05:00.654321+00:00'
@@ -268,5 +287,37 @@ describe('CourseEditorPage PDF import', () => {
     setup('/content/c1', { row: { ...baseRow, status: 'in_review' } })
     await screen.findByLabelText('Tên khoá học (tiếng Việt)')
     expect(screen.queryByRole('button', { name: 'Nhập từ PDF' })).not.toBeInTheDocument()
+  })
+
+  it('saves each imported lesson with the latest updated_at', async () => {
+    const user = userEvent.setup()
+    let n = 0
+    const { fake } = setup('/content/c1', {
+      rpc: { save_content: (args) => ({ data: { ...baseRow, draft: (args as { p_draft: unknown }).p_draft, updated_at: `2026-12-05T10:0${++n}:00.000001+00:00` } }) },
+    })
+    await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
+    await user.click(screen.getByRole('button', { name: 'build two' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(2))
+    const [first, second] = rpcCalls(fake.calls, 'save_content').map((c) => c.args as { p_expected_updated_at: string; p_draft: CourseContent })
+    expect(first!.p_expected_updated_at).toBe(LOADED_AT)
+    expect(second!.p_expected_updated_at).toBe('2026-12-05T10:01:00.000001+00:00')
+    expect(second!.p_draft.chapters.map((c) => c.id)).toEqual(['n1', 'n2'])
+  })
+
+  it('shows the conflict and stops on a stale save', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/c1', { rpc: { save_content: () => ({ error: { code: 'PT409', message: 'conflict' } }) } })
+    await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
+    await user.click(screen.getByRole('button', { name: 'build two' }))
+    expect(await screen.findByText('Nội dung vừa được người khác sửa. Tải lại để tiếp tục.')).toBeInTheDocument()
+    expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1)
+  })
+
+  it('only suggests a source when the source is empty', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
+    await user.click(screen.getByRole('button', { name: 'suggest' }))
+    expect(screen.getByDisplayValue('Sách A')).toBeInTheDocument()
   })
 })
