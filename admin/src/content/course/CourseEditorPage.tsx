@@ -41,10 +41,10 @@ import { publishedLessonIds, renameChapter, updateLesson } from './courseEdits.t
 
 const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
 
-/** `/content/new?kind=course`: picks the slug and creates an empty course draft. */
 // A failed create of a note: not an AI error, so the run stops and says so
 class RunStopped extends Error {}
 
+/** `/content/new?kind=course`: picks the slug and creates an empty course draft. */
 export function NewCoursePage() {
   const auth = useAdminAuth()
   const navigate = useNavigate()
