@@ -121,7 +121,7 @@ describe('Lesson page', () => {
   })
 
   it('starts over when the lesson would be built differently (no voice any more)', async () => {
-    vi.stubGlobal('speechSynthesis', { getVoices: () => [{ lang: 'zh-CN' }], addEventListener() {}, removeEventListener() {}, cancel() {}, speak() {} })
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [{ lang: 'zh-CN' }], addEventListener() {}, removeEventListener() {}, cancel() {}, speak() {}, resume() {} })
     vi.stubGlobal('SpeechSynthesisUtterance', class {})
     const storage = memoryStorage()
     const first = open(storage)
@@ -151,6 +151,7 @@ describe('Lesson page', () => {
       removeEventListener() {},
       cancel() {},
       speak() {},
+      resume() {},
     })
     vi.stubGlobal('SpeechSynthesisUtterance', class {})
     open(memoryStorage())

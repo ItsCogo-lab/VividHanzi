@@ -47,6 +47,33 @@ function chineseVoices(): SpeechSynthesisVoice[] {
   return [best, ...others];
 }
 
+// Chrome drops an utterance queued right after cancel(), can be left paused, and goes quiet
+// when a playing utterance is garbage collected: keep them referenced, cancel only when busy,
+// and queue a moment after a cancel.
+let playing: SpeechSynthesisUtterance[] = [];
+const AFTER_CANCEL_MS = 60;
+
+function queue(s: SpeechSynthesis, utterances: SpeechSynthesisUtterance[]): void {
+  playing = utterances;
+  const busy = s.speaking || s.pending;
+  if (busy) s.cancel();
+  const start = () => {
+    if (playing !== utterances) return; // something newer was asked meanwhile
+    s.resume();
+    utterances.forEach((u) => s.speak(u));
+  };
+  if (busy) setTimeout(start, AFTER_CANCEL_MS);
+  else start();
+}
+
+function utterance(text: string, voice: SpeechSynthesisVoice | undefined, rate = 1): SpeechSynthesisUtterance {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = LANG;
+  if (voice) u.voice = voice;
+  u.rate = rate;
+  return u;
+}
+
 /**
  * Reads the lines one after another, each speaker in their own voice while the
  * device has enough Chinese voices; `onEnd` runs once when all are read or reading stops.
@@ -55,7 +82,6 @@ export function speakLines(lines: readonly { text: string; speaker: string }[], 
   const s = current();
   const pool = chineseVoices();
   if (!s || pool.length === 0 || lines.length === 0) return onEnd();
-  s.cancel();
   const bySpeaker = new Map<string, SpeechSynthesisVoice>();
   let ended = false;
   const end = () => {
@@ -63,18 +89,18 @@ export function speakLines(lines: readonly { text: string; speaker: string }[], 
     ended = true;
     onEnd();
   };
-  lines.forEach((line, i) => {
+  const utterances = lines.map((line, i) => {
     if (!bySpeaker.has(line.speaker)) bySpeaker.set(line.speaker, pool[bySpeaker.size % pool.length]!);
-    const u = new SpeechSynthesisUtterance(line.text);
-    u.lang = LANG;
-    u.voice = bySpeaker.get(line.speaker)!;
+    const u = utterance(line.text, bySpeaker.get(line.speaker));
     if (i === lines.length - 1) u.onend = end;
     u.onerror = end;
-    s.speak(u);
+    return u;
   });
+  queue(s, utterances);
 }
 
 export function stopSpeaking(): void {
+  playing = [];
   current()?.cancel();
 }
 
@@ -82,10 +108,11 @@ export function speak(text: string, options: { rate?: number } = {}): void {
   const s = current();
   const voice = pickChineseVoice(voices);
   if (!s || !voice) return;
-  s.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = LANG;
-  u.voice = voice;
-  u.rate = options.rate ?? 1;
-  s.speak(u);
+  const u = utterance(text, voice, options.rate);
+  // A voice that fails (an online one offline, say): once more with the browser's own Chinese voice
+  u.onerror = (event) => {
+    if (event.error === 'interrupted' || event.error === 'canceled') return;
+    queue(s, [utterance(text, undefined, options.rate)]);
+  };
+  queue(s, [u]);
 }
