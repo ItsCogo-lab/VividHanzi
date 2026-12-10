@@ -1,3 +1,4 @@
+import type { ContentLanguage } from '../content/types.ts'
 import { getMeanings } from '../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem } from '../dictionary/studyItem.ts'
 import { shuffle, type RandomFn } from '../../lib/random.ts'
@@ -33,25 +34,45 @@ function memoizeByEntry<T>(compute: (item: StudyItem) => T): (item: StudyItem) =
  * quoting it is removed and, if it still quotes it ("used in 漂亮"), that
  * meaning is discarded.
  */
-export function getMeaningClues(item: StudyItem): string[] {
+export function getMeaningClues(item: StudyItem, language: ContentLanguage = 'en'): string[] {
   const characters = Array.from(item.entry.hanzi)
   const mentionsHanzi = (text: string) => characters.some((character) => text.includes(character))
 
-  return getMeanings(item.entry.meanings).flatMap((meaning) => {
+  return getMeanings(item.entry.meanings, language).flatMap((meaning) => {
     const cleaned = meaning.replace(/\s*\([^()]*\)/g, (group) => (mentionsHanzi(group) ? '' : group)).trim()
     return cleaned === '' || mentionsHanzi(cleaned) ? [] : [cleaned]
   })
 }
 
-/** Short text with the first meanings: always the first one and, if they fit, more. */
-export const getMeaningLabel = memoizeByEntry((item: StudyItem): string => {
+function meaningLabel(item: StudyItem, language: ContentLanguage): string {
   const label: string[] = []
-  for (const meaning of getMeaningClues(item)) {
+  for (const meaning of getMeaningClues(item, language)) {
     if (label.length > 0 && [...label, meaning].join('; ').length > MAX_MEANING_LABEL_LENGTH) break
     label.push(meaning)
   }
   return label.join('; ')
-})
+}
+
+const meaningLabels: Record<ContentLanguage, (item: StudyItem) => string> = {
+  en: memoizeByEntry((item) => meaningLabel(item, 'en')),
+  vi: memoizeByEntry((item) => meaningLabel(item, 'vi') || meaningLabel(item, 'en')),
+}
+
+/**
+ * Short text with the first meanings: always the first one and, if they fit,
+ * more. In English unless asked for Vietnamese (falling back to English).
+ */
+export function getMeaningLabel(item: StudyItem, language: ContentLanguage = 'en'): string {
+  return meaningLabels[language](item)
+}
+
+/**
+ * The language dictionary meanings are shown in for items seen together:
+ * Vietnamese only if all of them have it, so options never mix languages.
+ */
+export function dictionaryLanguage(items: readonly StudyItem[], language: ContentLanguage): ContentLanguage {
+  return language === 'vi' && items.every((item) => item.entry.meanings.vi !== undefined) ? 'vi' : 'en'
+}
 
 /** Pinyin readings: one for words; one or more for characters. */
 export function getReadings(item: StudyItem): readonly string[] {
@@ -73,9 +94,9 @@ function normalize(text: string): string {
   return text.toLowerCase().replace(/\s+/g, ' ').trim()
 }
 
-/** Individual meanings: "to love; to like (sth)" → "to love", "to like". */
+/** Individual meanings in every language: "to love; to like (sth)" → "to love", "to like". */
 const getGlosses = memoizeByEntry((item: StudyItem): ReadonlySet<string> => {
-  const glosses = getMeanings(item.entry.meanings)
+  const glosses = [...getMeanings(item.entry.meanings), ...(item.entry.meanings.vi ?? [])]
     .flatMap((meaning) => meaning.split(';'))
     .map((gloss) => normalize(gloss.replace(/\([^()]*\)/g, '')))
   return new Set(glosses.filter((gloss) => gloss !== ''))
@@ -188,6 +209,11 @@ export function pickMeaningDistractors(
     )
     if (distractors.length === CHOICE_OPTION_COUNT - 1) return { distractors, meaningSource: 'set' }
   }
+  // Options in Vietnamese need distractors that have it too (see dictionaryLanguage)
+  if (item.entry.meanings.vi) {
+    const distractors = pickDistractors(choiceType, item, pool.filter((candidate) => candidate.entry.meanings.vi !== undefined))
+    if (distractors.length === CHOICE_OPTION_COUNT - 1) return { distractors, meaningSource: 'dictionary' }
+  }
   return { distractors: pickDistractors(choiceType, item, pool), meaningSource: 'dictionary' }
 }
 
@@ -254,7 +280,11 @@ export function isCorrectOption(exercise: ChoiceExercise, option: StudyItem): bo
   return getStudyItemId(option) === getStudyItemId(exercise.item)
 }
 
-/** The meaning to show for an item in a question: the set's if the exercise is built from set meanings, else the dictionary's short label. */
-export function meaningText(item: StudyItem, source: 'set' | 'dictionary', meanings: MeaningResolver): string {
-  return source === 'set' ? meanings(item).text : getMeaningLabel(item)
+/**
+ * The meaning to show for an item in a question: the set's if the exercise is
+ * built from set meanings, else the dictionary's short label in `language`
+ * (see dictionaryLanguage).
+ */
+export function meaningText(item: StudyItem, source: 'set' | 'dictionary', meanings: MeaningResolver, language: ContentLanguage = 'en'): string {
+  return source === 'set' ? meanings(item).text : getMeaningLabel(item, language)
 }

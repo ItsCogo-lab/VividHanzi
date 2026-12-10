@@ -8,6 +8,7 @@ const apple: StudyItem = {
   entry: { id: '苹果', hanzi: '苹果', pinyin: 'píng guǒ', meanings: { en: ['apple', 'fruit'] } },
 }
 const id: StudyItemId = 'word:苹果'
+const appleVi: StudyItem = { ...apple, entry: { ...apple.entry, meanings: { en: ['apple', 'fruit'], vi: ['quả táo', 'trái cây'] } } } as StudyItem
 
 const loc = (vi: string, en?: string): SetMeaning => ({
   kind: 'localized',
@@ -92,6 +93,17 @@ describe('resolveMeaning', () => {
     })
   })
 
+  it('falls back to the dictionary in Vietnamese when the entry has it', () => {
+    const index = buildMeaningIndex([])
+    expect(resolveMeaning(appleVi, { language: 'vi', setId: null }, index)).toEqual({ text: 'quả táo; trái cây', source: 'dictionary', lang: 'vi' })
+    expect(resolveMeaning(appleVi, { language: 'en', setId: null }, index)).toEqual({ text: 'apple; fruit', source: 'dictionary', lang: 'en' })
+  })
+
+  it('a set meaning still wins over the Vietnamese dictionary', () => {
+    const index = buildMeaningIndex([makeSet('topic-a', 'topic', loc('táo A'))])
+    expect(resolveMeaning(appleVi, { language: 'vi', setId: null }, index)).toMatchObject({ text: 'táo A', source: 'set' })
+  })
+
   it('never takes meanings from HSK sets', () => {
     const hsk = makeSet('hsk-1', 'hsk', loc('táo HSK'))
     const index = buildMeaningIndex([hsk])
@@ -111,5 +123,13 @@ describe('createMeaningResolver', () => {
 describe('dictionaryMeanings', () => {
   it('always returns the dictionary meaning', () => {
     expect(dictionaryMeanings(apple)).toEqual({ text: 'apple; fruit', source: 'dictionary', lang: 'en' })
+  })
+})
+
+describe('dictionaryMeanings in Vietnamese', () => {
+  it('gives Vietnamese when asked and the entry has it, else English', () => {
+    expect(dictionaryMeanings(appleVi, 'vi')).toEqual({ text: 'quả táo; trái cây', source: 'dictionary', lang: 'vi' })
+    expect(dictionaryMeanings(apple, 'vi')).toEqual({ text: 'apple; fruit', source: 'dictionary', lang: 'en' })
+    expect(dictionaryMeanings(appleVi)).toEqual({ text: 'apple; fruit', source: 'dictionary', lang: 'en' })
   })
 })

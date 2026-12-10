@@ -9,6 +9,7 @@ import type { SkillResults } from '../../progress/skills.ts'
 import { useSessionShortcuts } from '../shortcuts.ts'
 import type { FlashcardExercise } from '../types.ts'
 import { useMeaning } from '../../meanings/meaningContext.ts'
+import { useMeaningLanguage } from '../../settings/settingsContext.ts'
 import { LookUpButtons } from './LookUpButtons.tsx'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
@@ -100,7 +101,7 @@ export function Flashcard({ exercise, dictionary, onAnswer, onLookUp }: Flashcar
 function FlashcardAnswer({ item, dictionary }: { item: StudyItem; dictionary: Dictionary }) {
   const related = getRelatedItems(dictionary, item).slice(0, MAX_RELATED_ITEMS)
   const meaning = useMeaning()(item)
-  const dictionaryMeanings = getMeanings(item.entry.meanings)
+  const dictionaryMeanings = getMeanings(item.entry.meanings, useMeaningLanguage())
 
   return (
     <div className="flex w-full flex-col items-center gap-4">

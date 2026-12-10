@@ -7,7 +7,8 @@ import { getStudyItemId, type StudyItem } from '../../dictionary/studyItem.ts'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
 import { useMeaning } from '../../meanings/meaningContext.ts'
-import { meaningText } from '../choiceExercises.ts'
+import { useMeaningLanguage } from '../../settings/settingsContext.ts'
+import { dictionaryLanguage, meaningText } from '../choiceExercises.ts'
 import type { OptionState } from '../choiceState.ts'
 import { LookUpButtons } from './LookUpButtons.tsx'
 
@@ -93,6 +94,7 @@ export function AnswerFeedback({ item, meaningSource = 'dictionary', isCorrect, 
   const continueRef = useRef<HTMLButtonElement>(null)
   const feedbackId = useId()
   const meanings = useMeaning()
+  const language = dictionaryLanguage([item, ...otherItems], useMeaningLanguage())
   useEffect(() => continueRef.current?.focus(), [])
 
   return (
@@ -105,7 +107,7 @@ export function AnswerFeedback({ item, meaningSource = 'dictionary', isCorrect, 
         <p className="mt-2 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
           <ToneHanzi entry={item.entry} className="text-2xl" />{' '}
           <PinyinText pinyin={formatPinyin(item.entry)} className="text-accent-strong" />{' '}
-          <span className="text-ink-muted">{meaningText(item, meaningSource, meanings)}</span>
+          <span className="text-ink-muted">{meaningText(item, meaningSource, meanings, language)}</span>
         </p>
       </div>
       <LookUpButtons item={item} dictionary={dictionary} onLookUp={onLookUp} />
@@ -124,7 +126,7 @@ export function AnswerFeedback({ item, meaningSource = 'dictionary', isCorrect, 
                 >
                   <ToneHanzi entry={other.entry} className="text-xl" />{' '}
                   <PinyinText pinyin={formatPinyin(other.entry)} className="text-accent-strong" />{' '}
-                  <span className="text-ink-muted">{meaningText(other, meaningSource, meanings)}</span>
+                  <span className="text-ink-muted">{meaningText(other, meaningSource, meanings, language)}</span>
                 </button>
               </li>
             ))}

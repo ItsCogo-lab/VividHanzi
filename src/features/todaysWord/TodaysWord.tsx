@@ -6,6 +6,8 @@ import { t } from '../../i18n/index.ts'
 import { toDateKey } from '../../lib/dates.ts'
 import { PinyinText } from '../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../dictionary/components/ToneHanzi.tsx'
+import { getMeanings } from '../dictionary/dictionary.ts'
+import { useMeaningLanguage } from '../settings/settingsContext.ts'
 import { createDailyWordPool, getTodaysWord, type DailyWord } from './todaysWord.ts'
 
 /** Meanings shown on the card; the entry page has them all. */
@@ -18,6 +20,7 @@ const MAX_MEANINGS = 3
 export function TodaysWord({ now }: { now: Date }) {
   const [daily, setDaily] = useState<DailyWord>()
   const today = toDateKey(now)
+  const language = useMeaningLanguage()
 
   useEffect(() => {
     let active = true
@@ -40,7 +43,7 @@ export function TodaysWord({ now }: { now: Date }) {
           <ToneHanzi entry={daily.word} className="shrink-0 text-5xl" />
           <div className="flex min-w-0 flex-col gap-1">
             <PinyinText pinyin={daily.word.pinyin} className="text-lg" />
-            <p className="text-ink-muted">{daily.word.meanings.en.slice(0, MAX_MEANINGS).join('; ')}</p>
+            <p className="text-ink-muted">{getMeanings(daily.word.meanings, language).slice(0, MAX_MEANINGS).join('; ')}</p>
           </div>
         </Link>
       ) : (

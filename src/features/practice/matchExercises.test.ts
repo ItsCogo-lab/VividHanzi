@@ -24,7 +24,7 @@ describe.each([
   it('never has two items with the same answer', () => {
     for (let seed = 0; seed < 20; seed++) {
       const exercise = definition.build(item, hskStudyItems, seededRandom(seed), dictionaryMeanings)
-      expect(new Set(exercise.items.map(label)).size).toBe(4)
+      expect(new Set(exercise.items.map((item) => label(item))).size).toBe(4)
     }
   })
 })

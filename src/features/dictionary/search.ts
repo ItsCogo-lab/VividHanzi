@@ -10,10 +10,18 @@ function normalizePinyin(text: string): string {
 
 const HAN = /\p{Script=Han}/u
 
+/** Lower case, without Vietnamese accents: "Đồ ăn" matches "do an". */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{Mn}/gu, '').replace(/đ/gi, 'd').toLowerCase()
+}
+
+/** Marks (after NFD) and letters Vietnamese has and pinyin doesn't (ă â ơ ẽ ả ạ đ...): such a query is not pinyin. */
+const VIETNAMESE_ONLY = /đ|\u0302|\u0303|\u0306|\u0309|\u031b|\u0323/i
+
 /**
  * Does the entry match what the user is searching for? You can search by
  * hanzi (好), by pinyin with or without tones (hǎo, hao, hao3) or by English
- * meaning (good).
+ * or Vietnamese meaning (good, tốt, tot).
  */
 export function matchesSearch(entry: Character | Word, query: string): boolean {
   return query.trim() === '' || getSearchRank(entry, query) !== undefined
@@ -33,7 +41,7 @@ function getSearchFields(entry: Character | Word): SearchFields {
     const readings = typeof entry.pinyin === 'string' ? [entry.pinyin] : entry.pinyin
     fields = {
       readings: readings.map(normalizePinyin),
-      meanings: getMeanings(entry.meanings).map((meaning) => meaning.toLowerCase()),
+      meanings: [...getMeanings(entry.meanings).map((meaning) => meaning.toLowerCase()), ...(entry.meanings.vi ?? []).map(fold)],
     }
     searchFieldsCache.set(entry, fields)
   }
@@ -71,8 +79,10 @@ function createMatcher(query: string): (entry: Character | Word) => number | und
     }
   }
 
-  const pinyin = normalizePinyin(text)
+  const pinyin = VIETNAMESE_ONLY.test(text.normalize('NFD')) ? '' : normalizePinyin(text)
+  const folded = fold(text)
   const wholeWord = new RegExp(`(^|[^a-z])${escapeRegExp(text)}($|[^a-z])`)
+  const wholeFoldedWord = new RegExp(`(^|[^a-z])${escapeRegExp(folded)}($|[^a-z])`)
   return (entry) => {
     const { readings, meanings } = getSearchFields(entry)
     if (pinyin !== '') {
@@ -81,8 +91,8 @@ function createMatcher(query: string): (entry: Character | Word) => number | und
       // Containing only counts with 2 or more letters: otherwise "a" would match almost everything
       if (pinyin.length > 1 && readings.some((reading) => reading.includes(pinyin))) return 5
     }
-    if (meanings.some((meaning) => meaning === text || wholeWord.test(meaning))) return 6
-    if (meanings.some((meaning) => meaning.includes(text))) return 7
+    if (meanings.some((meaning) => meaning === text || meaning === folded || wholeWord.test(meaning) || wholeFoldedWord.test(meaning))) return 6
+    if (meanings.some((meaning) => meaning.includes(text) || meaning.includes(folded))) return 7
     return undefined
   }
 }

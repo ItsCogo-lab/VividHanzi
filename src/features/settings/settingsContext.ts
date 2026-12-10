@@ -1,5 +1,5 @@
 import { createContext, use } from 'react'
-import type { Settings } from './settings.ts'
+import type { MeaningLanguage, Settings } from './settings.ts'
 import type { Theme } from './theme.ts'
 
 export interface SettingsContextValue {
@@ -16,4 +16,9 @@ export function useSettings(): SettingsContextValue {
   const value = use(SettingsContext)
   if (!value) throw new Error('useSettings must be used within <SettingsProvider>')
   return value
+}
+
+/** The language to show dictionary meanings in; English outside a <SettingsProvider> (components rendered alone). */
+export function useMeaningLanguage(): MeaningLanguage {
+  return use(SettingsContext)?.settings.meaningLanguage ?? 'en'
 }

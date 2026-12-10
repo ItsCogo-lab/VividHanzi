@@ -3,10 +3,11 @@ import { Card } from '../../../components/ui/Card.tsx'
 import { t, type MessageKey } from '../../../i18n/index.ts'
 import type { Dictionary } from '../../dictionary/dictionary.ts'
 import { getStudyItemId, type StudyItem } from '../../dictionary/studyItem.ts'
-import { getPinyinLabel, isCorrectOption, meaningText } from '../choiceExercises.ts'
+import { dictionaryLanguage, getPinyinLabel, isCorrectOption, meaningText } from '../choiceExercises.ts'
 import type { ChoiceExercise, ChoiceExerciseType } from '../types.ts'
 import { getOptionState, useChoiceShortcuts } from '../choiceState.ts'
 import { useMeaning } from '../../meanings/meaningContext.ts'
+import { useMeaningLanguage } from '../../settings/settingsContext.ts'
 import { AnswerFeedback, OptionButton } from './ChoiceParts.tsx'
 import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
@@ -33,6 +34,8 @@ export function ChoiceQuestion({ exercise, dictionary, onAnswer, onLookUp }: Cho
   const [selected, setSelected] = useState<StudyItem>()
   const { type, item, options, meaningSource } = exercise
   const meanings = useMeaning()
+  // hanzi-choice shows one meaning (the question); the others show one per option
+  const language = dictionaryLanguage(type === 'hanzi-choice' ? [item] : options, useMeaningLanguage())
   const isAnswered = selected !== undefined
   const isCorrect = isAnswered && isCorrectOption(exercise, selected)
   const next = () => onAnswer(isCorrect)
@@ -45,7 +48,7 @@ export function ChoiceQuestion({ exercise, dictionary, onAnswer, onLookUp }: Cho
           {t(item.kind === 'character' ? 'practice.kind.character' : 'practice.kind.word')}
         </p>
         {type === 'hanzi-choice' ? (
-          <p className="text-2xl font-medium">{meaningText(item, meaningSource, meanings)}</p>
+          <p className="text-2xl font-medium">{meaningText(item, meaningSource, meanings, language)}</p>
         ) : (
           // If the question is about pronunciation, tone colors do not appear until answered
           <ToneHanzi
@@ -70,7 +73,7 @@ export function ChoiceQuestion({ exercise, dictionary, onAnswer, onLookUp }: Cho
                 <ToneHanzi entry={option.entry} className="text-3xl" />
               ) : (
                 <span className="text-lg">
-                  {type === 'pinyin-choice' ? <PinyinText pinyin={getPinyinLabel(option)} /> : meaningText(option, meaningSource, meanings)}
+                  {type === 'pinyin-choice' ? <PinyinText pinyin={getPinyinLabel(option)} /> : meaningText(option, meaningSource, meanings, language)}
                 </span>
               )}
             </OptionButton>

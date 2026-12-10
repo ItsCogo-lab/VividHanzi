@@ -9,6 +9,7 @@ import { PinyinText } from '../../dictionary/components/PinyinText.tsx'
 import { ToneHanzi } from '../../dictionary/components/ToneHanzi.tsx'
 import { useMeaning } from '../../meanings/meaningContext.ts'
 import { setMeaningOf } from '../../meanings/resolveMeaning.ts'
+import { useMeaningLanguage } from '../../settings/settingsContext.ts'
 import { BackButton } from './BackButton.tsx'
 
 type SessionSummaryProps = {
@@ -22,6 +23,7 @@ type SessionSummaryProps = {
 
 export function SessionSummary({ summary, missedItems, onRestart, onBack }: SessionSummaryProps) {
   const meanings = useMeaning()
+  const language = useMeaningLanguage()
   return (
     <Card className="mx-auto flex max-w-xl flex-col gap-4 sm:gap-6">
       <div className="text-center">
@@ -39,7 +41,7 @@ export function SessionSummary({ summary, missedItems, onRestart, onBack }: Sess
               <li key={`${item.kind}:${item.entry.id}`} className="flex items-baseline gap-4 py-2">
                 <ToneHanzi entry={item.entry} className="text-2xl" />
                 <PinyinText pinyin={formatPinyin(item.entry)} className="text-accent-strong" />
-                <span className="text-ink-muted">{setMeaningOf(item, meanings) ?? getMeanings(item.entry.meanings)[0]}</span>
+                <span className="text-ink-muted">{setMeaningOf(item, meanings) ?? getMeanings(item.entry.meanings, language)[0]}</span>
               </li>
             ))}
           </ul>
