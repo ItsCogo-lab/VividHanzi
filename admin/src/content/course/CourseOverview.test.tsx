@@ -103,4 +103,24 @@ describe("CourseOverview", () => {
     expect(screen.getByText(/Khoá chưa có chương nào/)).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Lọc bài" })).toBeNull();
   });
-});
+
+  it('keeps the form open while an untitled course gets its title', async () => {
+    const user = userEvent.setup()
+    const props = { source: '', statuses: new Map(), infoForm: form, onOpenLesson: vi.fn() }
+    const { rerender } = render(<CourseOverview course={course('', [])} {...props} />)
+    expect(titleBox()).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xong' })).toBeNull()
+    rerender(<CourseOverview course={course('A', [])} {...props} />)
+    expect(titleBox()).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Xong' }))
+    expect(titleBox()).toBeNull()
+  })
+
+  it('says so when a filter matches no lesson', async () => {
+    const user = userEvent.setup()
+    const ready = new Map<string, LessonStatus>([['l1', { errors: 0, reviews: [], state: 'ready' }]])
+    render(<CourseOverview course={course('K', [{ id: 'c', title: { vi: 'C' }, lessons: [lesson('l1', 'Một')] }])} source="" statuses={ready} infoForm={form} onOpenLesson={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Còn lỗi 0' }))
+    expect(screen.getByText('Không có bài nào khớp bộ lọc.')).toBeInTheDocument()
+  })
+})

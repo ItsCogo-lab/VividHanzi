@@ -48,10 +48,10 @@ export function CourseOverview({
   infoForm,
   onOpenLesson,
 }: Props) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(() => course.title.vi.trim() === '');
   const [filter, setFilter] = useState<Filter>("all");
   const noTitle = course.title.vi.trim() === "";
-  const open = noTitle || editing;
+  const open = editing;
   const summary = courseSummary(statuses);
   const stats = [
     t.stats.lessons(summary.lessons, course.chapters.length),
@@ -86,7 +86,7 @@ export function CourseOverview({
               · {t.source}: {source || text.course.noLevel}
             </p>
           </div>
-          {!noTitle && (
+          {(!open || !noTitle) && (
             <Button
               variant="secondary"
               aria-expanded={open}
@@ -132,6 +132,7 @@ export function CourseOverview({
               </Button>
             ))}
           </div>
+          {filter !== 'all' && summary[filter] === 0 && <p className="text-ink-muted">{t.noMatch}</p>}
           {course.chapters.map((chapter, index) => {
             const rows = chapter.lessons.map((lesson) => ({
               lesson,

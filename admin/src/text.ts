@@ -121,6 +121,7 @@ export const text = {
       level: 'Cấp',
       source: 'Nguồn',
       filterLabel: 'Lọc bài',
+      noMatch: 'Không có bài nào khớp bộ lọc.',
       chapter: (n: number) => `Chương ${n}`,
       empty: 'Khoá chưa có chương nào. Thêm chương ở cột bên trái, hoặc bấm "Nhập từ PDF".',
       stats: {
