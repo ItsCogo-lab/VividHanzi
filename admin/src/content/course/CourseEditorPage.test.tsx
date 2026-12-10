@@ -7,6 +7,7 @@ import type { PdfImportDialog as RealDialog } from './pdfImport/PdfImportDialog.
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
 import { text } from '../../text.ts'
 import { renderAdmin } from '../../test/renderAdmin.tsx'
+import { grammarPoints } from '../../../../src/data/grammar.ts'
 
 // A stand-in dialog: the tests call onLessonBuilt directly
 vi.mock('./pdfImport/PdfImportDialog.tsx', () => ({
@@ -500,6 +501,25 @@ describe('CourseEditorPage review items', () => {
     expect((await screen.findAllByText('Sẵn sàng')).length).toBeGreaterThan(0)
     expect(screen.getByRole('progressbar')).toHaveAttribute('value', '1')
     expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:missing_word:xyz'])
+  })
+
+  it('attaches an existing grammar note to every lesson of a point, saves and hides the point', async () => {
+    const user = userEvent.setup()
+    const items = ['l1', 'l2'].map((lessonId) => ({ lessonId, kind: 'unmatched_grammar', detail: 'Câu hỏi 吗' }))
+    const key = 'vividhanzi-admin:pdf-import:c1:f.pdf:1:1'
+    localStorage.setItem(
+      key,
+      JSON.stringify({ fingerprint: 'f.pdf:1:1', outline: { chapters: [], skipped: [], pageCount: 1 }, built: {}, chapters: {}, review: items, seen: [] }),
+    )
+    const { fake } = setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    const slug = grammarPoints[0]!.id
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Ghi chú có sẵn cho ngữ pháp "Câu hỏi 吗"' }), slug)
+    await user.click(screen.getByRole('button', { name: 'Gắn vào 2 bài' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    const saved = rpcCalls(fake.calls, 'save_content')[0]!.args as { p_draft: CourseContent }
+    expect(saved.p_draft.chapters[0]!.lessons.map((l) => l.grammar)).toEqual([[slug], [slug]])
+    await waitFor(() => expect(screen.queryByText(text.course.checks.grammarTitle(1))).not.toBeInTheDocument())
+    expect(JSON.parse(localStorage.getItem(key)!).seen).toHaveLength(2)
   })
 
   it('opens a review item at its word, in the sentences tab', async () => {

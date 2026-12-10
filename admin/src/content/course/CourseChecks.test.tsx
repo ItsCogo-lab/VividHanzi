@@ -23,6 +23,8 @@ const props = (over: Partial<Parameters<typeof CourseChecks>[0]> = {}) => ({
   grammar: [] as { detail: string; items: ReviewItem[] }[],
   onMarkSeen: vi.fn(),
   onOpenReview: vi.fn(),
+  grammarNotes: [] as { slug: string; title: string }[],
+  onAttachGrammar: vi.fn(),
   onPick: vi.fn(),
   ...over,
 })
@@ -93,6 +95,18 @@ describe('CourseChecks', () => {
     expect(link).toHaveAttribute('target', '_blank')
     await user.click(screen.getByRole('button', { name: 'Bỏ qua ngữ pháp "Câu hỏi 吗"' }))
     expect(p.onMarkSeen).toHaveBeenCalledWith(items)
+  })
+
+  it('attaches a chosen existing note to the lessons of a grammar point', async () => {
+    const user = userEvent.setup()
+    const items: ReviewItem[] = ['l1', 'l2'].map((lessonId) => ({ lessonId, kind: 'unmatched_grammar', detail: 'Câu hỏi 吗' }))
+    const p = props({ grammar: [{ detail: 'Câu hỏi 吗', items }], grammarNotes: [{ slug: 'ma-question', title: 'Câu hỏi với 吗' }] })
+    render(<CourseChecks {...p} />, { wrapper: MemoryRouter })
+    const attach = screen.getByRole('button', { name: 'Gắn vào 2 bài' })
+    expect(attach).toBeDisabled()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Ghi chú có sẵn cho ngữ pháp "Câu hỏi 吗"' }), 'ma-question')
+    await user.click(attach)
+    expect(p.onAttachGrammar).toHaveBeenCalledWith('ma-question', items)
   })
 
   it('moves the focus to the next item after one is ticked with the keyboard', async () => {
