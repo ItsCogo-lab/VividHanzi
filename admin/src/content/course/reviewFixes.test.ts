@@ -67,6 +67,12 @@ describe('grammarNoteRequest', () => {
     expect(req.examples[0]).toEqual({ zh: '句0', vi: 'câu 0' })
     expect(req.examples.some((e) => e.zh === '无')).toBe(false)
   })
+
+  it('leaves out sentences the server would refuse (zh over 100, vi over 300)', () => {
+    const l: LessonContent = { ...lesson, sentences: [sent('长'.repeat(101), 'a'), sent('好', 'b'.repeat(301)), sent('行', 'ok')] }
+    const req = grammarNoteRequest({ ...c, chapters: [{ id: 'c', title: { vi: 'C' }, lessons: [l] }] }, [{ lessonId: 'l1', kind: 'unmatched_grammar', detail: 'x' }])
+    expect(req.examples).toEqual([{ zh: '行', vi: 'ok' }])
+  })
 })
 
 describe('grammarDraft', () => {

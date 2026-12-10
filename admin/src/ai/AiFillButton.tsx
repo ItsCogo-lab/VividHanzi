@@ -14,9 +14,12 @@ type Props = {
   blanks: AiFillItem[]
   /** Applies a batch to the editor's CURRENT content (and may save it); returns how many cells it filled. */
   onResults: (results: AiFillResult[]) => number | Promise<number>
+  /** Another AI run is going on the same page */
+  disabled?: boolean
+  onRunningChange?: (running: boolean) => void
 }
 
-export function AiFillButton({ kind, blanks, onResults }: Props) {
+export function AiFillButton({ kind, blanks, onResults, disabled = false, onRunningChange }: Props) {
   const auth = useAdminAuth()
   const toast = useToast()
   const [running, setRunning] = useState(false)
@@ -28,6 +31,7 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
       mounted.current = false
     }
   }, [])
+  useEffect(() => onRunningChange?.(running), [running, onRunningChange])
   // Leaving stops the AI: ask first (the browser shows its own wording)
   useEffect(() => {
     if (!running) return
@@ -68,7 +72,7 @@ export function AiFillButton({ kind, blanks, onResults }: Props) {
 
   return (
     <>
-      <Button variant="secondary" disabled={running || blanks.length === 0} aria-busy={running} onClick={() => void run()}>
+      <Button variant="secondary" disabled={running || disabled || blanks.length === 0} aria-busy={running} onClick={() => void run()}>
         {running ? text.ai.filling : text.ai.fillButton}
       </Button>
       {blanks.length === 0 && !progress && <span className="text-sm text-ink-muted">{text.ai.nothingToFill}</span>}

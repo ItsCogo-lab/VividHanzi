@@ -7,7 +7,7 @@ import { text } from '../../text.ts'
 const t = text.course.checks
 
 /** `run` asks the AI batch by batch, saves, and reports how many places are fixed so far; it throws on an AI error. */
-export function AiPinyinButton({ n, run }: { n: number; run: (onProgress: (done: number) => void) => Promise<void> }) {
+export function AiPinyinButton({ n, run, disabled = false }: { n: number; run: (onProgress: (done: number) => void) => Promise<void>; disabled?: boolean }) {
   const toast = useToast()
   const [running, setRunning] = useState(false)
   const [progress, setProgress] = useState<string | null>(null)
@@ -54,7 +54,7 @@ export function AiPinyinButton({ n, run }: { n: number; run: (onProgress: (done:
 
   return (
     <div className="mt-1 flex flex-col gap-1">
-      <Button variant="secondary" disabled={running} aria-busy={running} onClick={() => void start()}>
+      <Button variant="secondary" disabled={running || disabled} aria-busy={running} onClick={() => void start()}>
         {t.aiPinyin(n)}
       </Button>
       {progress && (

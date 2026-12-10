@@ -30,6 +30,7 @@ export function CourseChecks({
   onAttachGrammar,
   onAiGrammar,
   aiGrammarProgress,
+  aiBusy,
   currentLessonId,
   onPick,
 }: {
@@ -49,6 +50,8 @@ export function CourseChecks({
   onAiGrammar: (points: { detail: string; items: ReviewItem[] }[]) => void
   /** Progress text while the AI writes notes, else null */
   aiGrammarProgress: string | null
+  /** Any AI run of the page is going: one at a time, their saves would collide */
+  aiBusy: boolean
   currentLessonId?: string
   onPick: (selection: CourseSelection) => void
 }) {
@@ -118,7 +121,7 @@ export function CourseChecks({
       )}
       {warnings.length > 0 && <ValidationList errors={[]} warnings={warnings} />}
       {/* Outside the block below: marking the last item seen must not unmount it mid-run */}
-      <AiPinyinButton n={pinyinCount} run={(onProgress) => onAiPinyin(pinyinItems, onProgress)} />
+      <AiPinyinButton n={pinyinCount} disabled={aiBusy} run={(onProgress) => onAiPinyin(pinyinItems, onProgress)} />
       {items.length > 0 && (
         <div>
           <h3 className="font-medium text-status-review-ink">{t.reviewTitle(items.length)}</h3>
@@ -186,7 +189,7 @@ export function CourseChecks({
         <div>
           <h3 className="font-medium text-ink">{t.grammarTitle(grammar.length)}</h3>
           <p className="text-sm text-ink-muted">{t.grammarHint}</p>
-          <Button variant="secondary" disabled={aiGrammarProgress !== null} onClick={() => onAiGrammar(grammar)}>
+          <Button variant="secondary" disabled={aiBusy} onClick={() => onAiGrammar(grammar)}>
             {t.aiGrammarAll(grammar.length)}
           </Button>
           <ul className="mt-1 flex flex-col gap-2">
@@ -216,7 +219,7 @@ export function CourseChecks({
                   <button
                     type="button"
                     aria-label={t.aiGrammarLabel(detail)}
-                    disabled={aiGrammarProgress !== null}
+                    disabled={aiBusy}
                     onClick={() => onAiGrammar([{ detail, items: found }])}
                     className="text-accent-strong hover:underline disabled:opacity-50"
                   >

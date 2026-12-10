@@ -97,9 +97,10 @@ export function grammarNoteRequest(course: CourseContent, items: ReviewItem[]): 
     .flatMap((c) => c.lessons)
     .filter((l) => ids.has(l.id))
     .flatMap((l) => l.sentences)
-    .filter((s) => s.translation.vi.trim() !== '')
-    .slice(0, EXAMPLES)
     .map((s) => ({ zh: textOf(s), vi: s.translation.vi }))
+    // The server refuses longer ones for the whole request
+    .filter((e) => e.vi.trim() !== '' && e.zh.length <= LIMITS.zh && e.vi.length <= LIMITS.context)
+    .slice(0, EXAMPLES)
   return { point: items[0]?.detail ?? '', level: course.level, examples }
 }
 

@@ -42,6 +42,9 @@ import { publishedLessonIds, renameChapter, updateLesson } from './courseEdits.t
 const inputClasses = 'w-full rounded-xl border border-line bg-surface px-3 py-2'
 
 /** `/content/new?kind=course`: picks the slug and creates an empty course draft. */
+// A failed create of a note: not an AI error, so the run stops and says so
+class RunStopped extends Error {}
+
 export function NewCoursePage() {
   const auth = useAdminAuth()
   const navigate = useNavigate()
@@ -322,47 +325,59 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
   // The run lives here, not in the checks: hiding the last point unmounts that section
   const [aiGrammarProgress, setAiGrammarProgress] = useState<string | null>(null)
   const writing = aiGrammarProgress !== null
+  const [pinyinRunning, setPinyinRunning] = useState(false)
+  const [fillRunning, setFillRunning] = useState(false)
+  const aiBusy = writing || pinyinRunning || fillRunning
   useEffect(() => {
     if (!writing) return
     const warn = (event: BeforeUnloadEvent) => event.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [writing])
+  const notesRef = useRef(grammarNotes)
+  useEffect(() => {
+    notesRef.current = grammarNotes
+  })
   const writeNote = async (items: ReviewItem[]) => {
     const reply = await callGrammarNote(client, grammarNoteRequest(latest.current, items))
     const draft = grammarDraft(reply)
+    const taken = (slug: string) => grammarPoints.some((g) => g.id === slug) || notesRef.current.some((n) => n.slug === slug)
     for (let n = 1; ; n++) {
       const slug = n === 1 ? reply.slug : `${reply.slug}-${n}`
+      if (n > 5) throw new RunStopped(text.error)
+      if (taken(slug)) continue
       try {
         await createContent(client, 'grammar', slug, draft, '')
-        setGrammarNotes((notes) => [{ slug, title: reply.title }, ...notes])
-        return { slug, saved: await attach(slug, items) }
       } catch (error) {
-        if (!(error instanceof AdminApiError && error.kind === 'duplicate') || n >= 5) throw error
+        if (error instanceof AdminApiError && error.kind === 'duplicate') continue
+        throw new RunStopped(text.error)
       }
+      setGrammarNotes((notes) => [{ slug, title: reply.title }, ...notes.filter((x) => x.slug !== slug)])
+      return attach(slug, items)
     }
   }
-  // One point at a time; stops on the daily limit or a failed save, skips a point on other errors
+  // One point at a time; stops on the daily limit, a failed create or a failed save, skips a point on other AI errors
   const writeNotes = async (points: { detail: string; items: ReviewItem[] }[]) => {
     let done = 0
-    let failed: unknown
+    let message = ''
     setAiGrammarProgress(text.course.checks.aiGrammarWorking(0, points.length))
     for (const { items } of points) {
       try {
-        if (!(await writeNote(items)).saved) {
-          failed = undefined // saveNow showed why
-          break
-        }
+        if (!(await writeNote(items))) break // saveNow showed why
         done++
         setAiGrammarProgress(text.course.checks.aiGrammarWorking(done, points.length))
       } catch (error) {
-        failed = error
+        if (error instanceof RunStopped) {
+          message = error.message
+          break
+        }
+        message = aiErrorMessage(error)
         if (error instanceof AiFillError && error.code === 'daily_limit') break
       }
     }
     setAiGrammarProgress(null)
     if (done > 0) toast.success(text.course.checks.aiGrammarDone(done))
-    if (failed !== undefined) toast.error(aiErrorMessage(failed))
+    if (message !== '') toast.error(message)
   }
 
   // Applied to the content as it is when the reply arrives, so text typed meanwhile survives; saved batch by batch
@@ -508,11 +523,19 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         statuses={statuses}
         grammar={pendingGrammar(content, reviews, seen)}
         onMarkSeen={markSeen}
-        onAiPinyin={fixPinyin}
+        onAiPinyin={async (items, onProgress) => {
+          setPinyinRunning(true)
+          try {
+            await fixPinyin(items, onProgress)
+          } finally {
+            setPinyinRunning(false)
+          }
+        }}
         grammarNotes={grammarNotes}
         onAttachGrammar={(slug, items) => void attachGrammar(slug, items)}
         onAiGrammar={(points) => void writeNotes(points)}
         aiGrammarProgress={aiGrammarProgress}
+        aiBusy={aiBusy}
         onOpenReview={(item) => {
           setSelection({ type: 'lesson', id: item.lessonId })
           setReviewFocus((f) => ({ lessonId: item.lessonId, text: item.detail, n: (f?.n ?? 0) + 1 }))
@@ -529,6 +552,8 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         kind="reading"
         blanks={courseBlanks(content, (itemId) => getStudyItem(dictionary, itemId)?.entry.hanzi)}
         onResults={applyAiFill}
+        disabled={writing || pinyinRunning}
+        onRunningChange={setFillRunning}
       />
       <SourceFields source={source} confirmed={sourceConfirmed} onSourceChange={setSource} onConfirmedChange={setSourceConfirmed} />
     </>

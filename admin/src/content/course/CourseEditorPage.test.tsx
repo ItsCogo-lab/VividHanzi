@@ -603,6 +603,73 @@ describe('CourseEditorPage review items', () => {
     })
   })
 
+  describe('AI runs safety', () => {
+    const note = { slug: 'ma-hoi', word: '吗', pinyin: 'mā', title: 'Câu hỏi 吗', pattern: 'S + 吗', explanation: 'G', examples: [{ zh: '你好吗', vi: 'K' }] }
+    const seed = (review: { lessonId: string; kind: string; detail: string }[]) =>
+      localStorage.setItem(
+        'vividhanzi-admin:pdf-import:c1:f.pdf:1:1',
+        JSON.stringify({ fingerprint: 'f.pdf:1:1', outline: { chapters: [], skipped: [], pageCount: 1 }, built: {}, chapters: {}, review, seen: [] }),
+      )
+    const points = (...d: string[]) => d.map((detail) => ({ lessonId: 'l1', kind: 'unmatched_grammar', detail }))
+    const fail = (code: string) => ({ error: { context: new Response(JSON.stringify({ error: code }), { status: 500 }) } })
+    const invoke = (fake: { functions: { invoke: unknown } }, fn: () => unknown) => {
+      fake.functions.invoke = (async () => fn()) as unknown as typeof fake.functions.invoke
+    }
+
+    it('stops the run on a create failure that is not a duplicate', async () => {
+      const user = userEvent.setup()
+      seed(points('A', 'B'))
+      let calls = 0
+      const { fake } = setup('/content/c1', {
+        row: { ...baseRow, draft: liveDraft },
+        rpc: { create_content: () => ({ error: { code: '42501', message: 'forbidden' } }) },
+      })
+      invoke(fake, () => (calls++, { data: { note } }))
+      await user.click(await screen.findByRole('button', { name: text.course.checks.aiGrammarAll(2) }))
+      expect(await screen.findByText(text.error)).toBeInTheDocument()
+      expect(calls).toBe(1)
+    })
+
+    it('skips a point on a server_error and goes on', async () => {
+      const user = userEvent.setup()
+      seed(points('A', 'B'))
+      let calls = 0
+      const { fake } = setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+      invoke(fake, () => (calls++ === 0 ? fail('server_error') : { data: { note } }))
+      await user.click(await screen.findByRole('button', { name: text.course.checks.aiGrammarAll(2) }))
+      expect(await screen.findByText(text.course.checks.aiGrammarDone(1))).toBeInTheDocument()
+      expect(calls).toBe(2)
+    })
+
+    it('never uses a built-in note id as the slug', async () => {
+      const user = userEvent.setup()
+      seed(points('A'))
+      const { fake } = setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+      invoke(fake, () => ({ data: { note: { ...note, slug: grammarPoints[0]!.id } } }))
+      await user.click(await screen.findByRole('button', { name: text.course.checks.aiGrammarLabel('A') }))
+      await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+      expect(rpcCalls(fake.calls, 'create_content').map((c) => (c.args as { p_slug: string }).p_slug)).toEqual([`${grammarPoints[0]!.id}-2`])
+    })
+
+    it('disables the other AI buttons while the grammar run is going', async () => {
+      const user = userEvent.setup()
+      seed([...points('A'), { lessonId: 'l1', kind: 'uncertain_pinyin', detail: '长' }])
+      const sentence = { words: [{ text: '长', pinyin: 'cháng' }], translation: { vi: '' } }
+      const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), sentences: [sentence] }] }] }
+      const { fake } = setup('/content/c1', { row: { ...baseRow, draft } })
+      let release: (v: unknown) => void = () => {}
+      invoke(fake, () => new Promise((r) => (release = r)))
+      const pinyin = await screen.findByRole('button', { name: text.course.checks.aiPinyin(1) })
+      const fill = screen.getByRole('button', { name: text.ai.fillButton })
+      expect(fill).toBeEnabled()
+      await user.click(screen.getByRole('button', { name: text.course.checks.aiGrammarLabel('A') }))
+      expect(pinyin).toBeDisabled()
+      expect(fill).toBeDisabled()
+      release({ data: { note } })
+      await screen.findByText(text.course.checks.aiGrammarDone(1))
+    })
+  })
+
   it('opens a review item at its word, in the sentences tab', async () => {
     const user = userEvent.setup()
     const item = { lessonId: 'l1', kind: 'uncertain_pinyin', detail: '好' }

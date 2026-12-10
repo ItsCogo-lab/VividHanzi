@@ -31,6 +31,7 @@ const props = (over: Partial<Parameters<typeof CourseChecks>[0]> = {}) => ({
   onAttachGrammar: vi.fn(),
   onAiGrammar: vi.fn(),
   aiGrammarProgress: null,
+  aiBusy: false,
   onPick: vi.fn(),
   ...over,
 })
