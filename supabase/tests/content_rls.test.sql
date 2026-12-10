@@ -20,10 +20,11 @@ select throws_ok($$select public.create_content('topic_set', 'x', '{}')$$, '4250
 select tests.authenticate_anon();
 select is((select count(*) from public.content), 0::bigint, 'anon không thấy content');
 select is((select count(*) from public.content_revisions), 0::bigint, 'anon không thấy revisions');
-select is((select count(*) from public.content_published), 1::bigint, 'anon thấy content_published');
+-- Only this test's row: a local database may hold other published content
+select is((select count(*) from public.content_published where content_id = :'cid'), 1::bigint, 'anon thấy content_published');
 
 select tests.authenticate_as(:'t');
-select is((select count(*) from public.content), 1::bigint, 'teacher thấy content');
+select is((select count(*) from public.content where id = :'cid'), 1::bigint, 'teacher thấy content');
 select throws_ok(format($$select public.publish_content(%L, %L)$$, :'cid', :'ts'), '42501', 'forbidden', 'teacher không publish');
 select throws_ok(format($$select public.unpublish_content(%L)$$, :'cid'), '42501', 'forbidden', 'teacher không unpublish');
 select throws_ok(format($$select public.request_changes(%L, 'x')$$, :'cid'), '42501', 'forbidden', 'teacher không request_changes');
