@@ -157,25 +157,45 @@ describe('LessonEditor', () => {
     expect(l.questions).toEqual([{ prompt: { vi: 'Ai?' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 1 }])
   })
 
+  const addSlug = async (user: ReturnType<typeof userEvent.setup>, slug: string) => {
+    await user.type(screen.getByLabelText(/^Thêm ghi chú ngữ pháp/), slug)
+    await user.keyboard('{Enter}')
+  }
+
+  it('lists the grammar notes of the lesson by title, adds one and removes one', async () => {
+    const { user, fake } = await open(false, { grammar: ['de-possession'] })
+    await tab(user, /^Ngữ pháp/)
+    const list = screen.getByRole('list', { name: 'Ghi chú ngữ pháp của bài' })
+    expect(within(list).getByText(/\(de-possession\)/)).toBeInTheDocument()
+    await addSlug(user, 'ba-disposal')
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByLabelText(/^Thêm ghi chú ngữ pháp/)).toHaveValue('')
+    await user.click(screen.getByRole('button', { name: 'Bỏ ghi chú de-possession khỏi bài' }))
+    const l = await saved(user, fake)
+    expect(l.grammar).toEqual(['ba-disposal'])
+  })
+
   it('warns about an unknown grammar slug only', async () => {
     const { user } = await open()
     await tab(user, /^Ngữ pháp/)
-    await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'de-possession, khong-co')
+    await addSlug(user, 'de-possession')
+    await addSlug(user, 'khong-co')
     expect(screen.getByText('Chưa có ghi chú ngữ pháp: khong-co')).toBeInTheDocument()
   })
 
-  it('shows an invalid grammar slug as an error', async () => {
+  it('refuses an invalid grammar slug with an error', async () => {
     const { user } = await open()
     await tab(user, /^Ngữ pháp/)
-    await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'Ba ba')
+    await addSlug(user, 'Ba ba')
     expect(screen.getByRole('alert', { name: '' })).toHaveTextContent('Slug không hợp lệ')
     expect(screen.getByRole('alert', { name: '' })).toHaveTextContent('Ba ba')
+    expect(screen.queryByRole('list', { name: 'Ghi chú ngữ pháp của bài' })).not.toBeInTheDocument()
   })
 
   it('still opens when the grammar list fails to load', async () => {
     const { user } = await open(true)
     await tab(user, /^Ngữ pháp/)
-    expect(screen.getByLabelText(/^Ghi chú ngữ pháp/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Thêm ghi chú ngữ pháp/)).toBeInTheDocument()
   })
 
   it('shows counts on the tabs', async () => {
@@ -200,10 +220,10 @@ describe('LessonEditor', () => {
   it('keeps a half-typed grammar slug when switching tabs', async () => {
     const { user } = await open()
     await tab(user, /^Ngữ pháp/)
-    await user.type(screen.getByLabelText(/^Ghi chú ngữ pháp/), 'de-poss')
+    await user.type(screen.getByLabelText(/^Thêm ghi chú ngữ pháp/), 'de-poss')
     await tab(user, /^Hội thoại/)
     await tab(user, /^Ngữ pháp/)
-    expect(screen.getByLabelText(/^Ghi chú ngữ pháp/)).toHaveValue('de-poss')
+    expect(screen.getByLabelText(/^Thêm ghi chú ngữ pháp/)).toHaveValue('de-poss')
   })
 
   describe('AI questions', () => {
