@@ -80,6 +80,18 @@ describe('PdfImportDialog', () => {
     expect(callCourseOutline.mock.calls[0]![2]).toBe(20)
   })
 
+  it('keeps a "seen" mark written elsewhere while the dialog holds the record', async () => {
+    const user = userEvent.setup()
+    renderDialog()
+    await choose(user)
+    const name = await screen.findByLabelText('Tên chương 1')
+    const key = `vividhanzi-admin:pdf-import:c1:${localStorage.key(0)!.split('c1:')[1]}`
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), seen: ['l1:truncated:x'] }))
+    await user.type(name, '!')
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!).outline.chapters[0].title).toBe('Chương một!'))
+    expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:truncated:x'])
+  })
+
   it('takes a dropped PDF and refuses a dropped non-PDF', async () => {
     renderDialog()
     const zone = screen.getByText('Kéo thả file PDF vào đây, hoặc').closest('label')!

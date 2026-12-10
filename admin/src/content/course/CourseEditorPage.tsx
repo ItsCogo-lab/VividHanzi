@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { MoreMenu } from '../../components/MoreMenu.tsx'
 import { Button } from '../../../../src/components/ui/Button.tsx'
 import { PageHeader } from '../../../../src/components/ui/PageHeader.tsx'
 import { emptyCourse, parseCourseContent, type CourseContent } from '../../../../src/features/content/course.ts'
@@ -16,12 +17,15 @@ import { contentTitle, createContent, getContent, saveContent, submitContent, ty
 import { courseKind } from '../kinds.tsx'
 import { SourceFields } from '../SourceFields.tsx'
 import { EditorShell } from '../EditorShell.tsx'
-import { ValidationList } from '../ValidationList.tsx'
 import { AiFillButton } from '../../ai/AiFillButton.tsx'
 import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
 import { PdfImportDialog } from './pdfImport/PdfImportDialog.tsx'
 import { LessonPreview } from './LessonPreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
+import { CourseChecks } from './CourseChecks.tsx'
+import { CourseOverview } from './CourseOverview.tsx'
+import { courseSummary, lessonStatuses } from './courseStatus.ts'
+import { useImportReviews } from './pdfImport/useImportReviews.ts'
 import { CourseOutline, type CourseSelection } from './CourseOutline.tsx'
 import { publishedLessonIds, renameChapter, updateLesson } from './courseEdits.ts'
 
@@ -203,11 +207,13 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const [importUsed, setImportUsed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const publishedIds = publishedLessonIds(published)
+  const { reviews, seen, toggleSeen, refresh: refreshReviews } = useImportReviews(initialRow.id)
   // Validation needs the dictionary items the draft uses
   const entries = useLoadItems(courseKind.itemIds(content))
   // Until the entries are in, a word is not missing yet: no false "not in the dictionary" errors
   const issues = courseKind.locate(content, (itemId) => entries !== 'ready' || getStudyItem(dictionary, itemId) !== undefined)
   const { warnings } = courseKind.validate(content, () => true)
+  const statuses = lessonStatuses(content, issues, reviews, seen)
   const canSubmit = !busy && entries === 'ready' && issues.length === 0 && sourceConfirmed && source.trim() !== ''
   // A chapter or lesson that was deleted falls back to the course info
   const exists = (s: CourseSelection) =>
@@ -242,6 +248,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       const saved = await saveContent(client, rowRef.current, next, sourceRef.current, sourceConfirmedRef.current)
       rowRef.current = saved
       setRow(saved)
+      refreshReviews()
     } catch (error) {
       // Roll the lesson back unless something else changed meanwhile
       latest.current = previous
@@ -295,8 +302,16 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const chapterIndex = selection.type === 'chapter' ? content.chapters.findIndex((c) => c.id === selection.id) : -1
   const chapter = chapterIndex >= 0 ? content.chapters[chapterIndex] : undefined
 
+  const { ready, lessons } = courseSummary(statuses)
+  const menuItem = 'px-4 py-2 text-ink hover:bg-paper'
   const actions = (
     <>
+      {lessons > 0 && (
+        <label className="flex items-center gap-2 text-sm text-ink-muted">
+          <progress value={ready} max={lessons} aria-label={text.course.progress(ready, lessons)} />
+          {text.course.progress(ready, lessons)}
+        </label>
+      )}
       {(row.status === 'draft' || row.status === 'changes_requested') && (
         <Button variant="secondary" onClick={() => {
             setImporting(true)
@@ -311,14 +326,16 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       <Button variant="primary" disabled={!canSubmit || building} onClick={() => void run(true)}>
         {text.topicSet.submit}
       </Button>
-      {canReview && (
-        <Link to={`/content/${row.id}/review`} className="font-medium text-accent-strong hover:underline">
-          {text.topicSet.review}
+      <MoreMenu label={text.course.more}>
+        {canReview && (
+          <Link role="menuitem" to={`/content/${row.id}/review`} className={menuItem}>
+            {text.topicSet.review}
+          </Link>
+        )}
+        <Link role="menuitem" to={LIST_PATHS.course} className={menuItem}>
+          {text.topicSet.back}
         </Link>
-      )}
-      <Link to={LIST_PATHS.course} className="text-accent-strong hover:underline">
-        {text.topicSet.back}
-      </Link>
+      </MoreMenu>
     </>
   )
 
@@ -352,19 +369,14 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
 
   const check = (
     <>
-      <ValidationList
-        errors={issues.map((issue) => issue.message)}
+      <CourseChecks
+        course={content}
+        issues={issues}
         warnings={warnings}
-        onPick={(index) => {
-          const issue = issues[index]!
-          setSelection(
-            issue.lessonId
-              ? { type: 'lesson', id: issue.lessonId }
-              : issue.chapterId
-                ? { type: 'chapter', id: issue.chapterId }
-                : { type: 'course' },
-          )
-        }}
+        statuses={statuses}
+        onToggleSeen={toggleSeen}
+        currentLessonId={selection.type === 'lesson' ? selection.id : undefined}
+        onPick={setSelection}
       />
       {entries === 'error' && (
         <p role="alert" className="text-danger">
@@ -380,6 +392,33 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
     </>
   )
 
+  const infoForm = (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}
+      {field('title-en', text.course.titleEn, content.title.en ?? '', (v) => setLocalized('title', 'en', v))}
+      {field('desc-vi', text.course.descriptionVi, content.description.vi, (v) => setLocalized('description', 'vi', v))}
+      {field('desc-en', text.course.descriptionEn, content.description.en ?? '', (v) => setLocalized('description', 'en', v))}
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-level`} className="font-medium">
+          {text.course.levelLabel}
+        </label>
+        <select
+          id={`${id}-level`}
+          value={content.level ?? ''}
+          onChange={(event) => setContent({ ...content, level: event.target.value === '' ? null : Number(event.target.value) })}
+          className={inputClasses}
+        >
+          <option value="">{text.course.noLevel}</option>
+          {[1, 2, 3, 4, 5, 6].map((level) => (
+            <option key={level} value={level}>
+              {text.course.level(level)}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  )
+
   const preview = selected ? (
     <LessonPreview key={selected.id} lesson={selected} />
   ) : (
@@ -389,6 +428,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   return (
     <EditorShell
       title={contentTitle(row.kind, content)}
+      subtitle={text.course.savedAt(new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(row.updatedAt)))}
       status={row.status}
       slug={row.slug}
       actions={actions}
@@ -400,6 +440,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
           selection={selection}
           publishedIds={publishedIds}
           issues={issues}
+          statuses={statuses}
           onChange={setContent}
           onSelect={setSelection}
         />
@@ -415,34 +456,20 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
           onClose={() => setImporting(false)}
           onSourceSuggestion={suggestSource}
           onLessonBuilt={saveImportedLesson}
-          onBuildingChange={setBuilding}
+          onBuildingChange={(b) => {
+            setBuilding(b)
+            if (!b) refreshReviews()
+          }}
         />
       )}
       {selection.type === 'course' && (
-        <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
-          {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}
-          {field('title-en', text.course.titleEn, content.title.en ?? '', (v) => setLocalized('title', 'en', v))}
-          {field('desc-vi', text.course.descriptionVi, content.description.vi, (v) => setLocalized('description', 'vi', v))}
-          {field('desc-en', text.course.descriptionEn, content.description.en ?? '', (v) => setLocalized('description', 'en', v))}
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-level`} className="font-medium">
-              {text.course.levelLabel}
-            </label>
-            <select
-              id={`${id}-level`}
-              value={content.level ?? ''}
-              onChange={(event) => setContent({ ...content, level: event.target.value === '' ? null : Number(event.target.value) })}
-              className={inputClasses}
-            >
-              <option value="">{text.course.noLevel}</option>
-              {[1, 2, 3, 4, 5, 6].map((level) => (
-                <option key={level} value={level}>
-                  {text.course.level(level)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <CourseOverview
+          course={content}
+          source={source}
+          statuses={statuses}
+          infoForm={infoForm}
+          onOpenLesson={(lessonId) => setSelection({ type: 'lesson', id: lessonId })}
+        />
       )}
       {chapter && (
         <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">

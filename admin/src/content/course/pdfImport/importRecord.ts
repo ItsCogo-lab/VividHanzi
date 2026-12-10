@@ -8,7 +8,11 @@ export type ImportRecord = {
   built: Record<string, string>
   chapters: Record<string, string>
   review: ReviewItem[]
+  /** reviewKey of the review items the teacher has marked as checked */
+  seen: string[]
 }
+
+export const reviewKey = (item: ReviewItem) => `${item.lessonId}:${item.kind}:${item.detail}`
 
 const prefixOf = (contentId: string) => `vividhanzi-admin:pdf-import:${contentId}:`
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -24,7 +28,8 @@ function parseRecord(raw: string | null): ImportRecord | null {
     if (!isObject(r) || typeof r.fingerprint !== 'string' || !isObject(r.built) || !isObject(r.chapters) || !Array.isArray(r.review)) return null
     const o = r.outline
     if (!isObject(o) || !Array.isArray(o.chapters) || !Array.isArray(o.skipped) || typeof o.pageCount !== 'number') return null
-    return r as unknown as ImportRecord
+    // Records saved before `seen` existed have none
+    return { ...r, seen: Array.isArray(r.seen) ? r.seen : [] } as unknown as ImportRecord
   } catch {
     return null
   }

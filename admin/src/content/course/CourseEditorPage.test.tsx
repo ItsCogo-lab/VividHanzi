@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { primaryButtons } from '../../test/primaryButtons.ts'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CourseContent } from '../../../../src/features/content/course.ts'
 import type { PdfImportDialog as RealDialog } from './pdfImport/PdfImportDialog.tsx'
 import { createFakeSupabase, type FakeCall, type FakeSupabaseOptions } from '../../test/fakeSupabase.ts'
@@ -23,6 +23,25 @@ vi.mock('./pdfImport/PdfImportDialog.tsx', () => ({
       <button onClick={() => props.onSourceSuggestion('Sách A')}>suggest</button>
       <button onClick={() => props.onBuildingChange?.(true)}>start building</button>
       <button onClick={() => props.onBuildingChange?.(false)}>stop building</button>
+      <button
+        onClick={() => {
+          // The builder commits its record after onLessonBuilt returns, then reports that it stopped
+          localStorage.setItem(
+            'vividhanzi-admin:pdf-import:c1:f.pdf:1:1',
+            JSON.stringify({
+              fingerprint: 'f.pdf:1:1',
+              outline: { chapters: [], skipped: [], pageCount: 1 },
+              built: {},
+              chapters: {},
+              review: [{ lessonId: 'l1', kind: 'missing_word', detail: 'xyz' }],
+              seen: [],
+            }),
+          )
+          props.onBuildingChange?.(false)
+        }}
+      >
+        finish with review
+      </button>
     </div>
   ),
 }))
@@ -86,9 +105,10 @@ const rpcCalls = (calls: FakeCall[], name: string) => calls.filter((c) => c.type
 
 describe('NewCoursePage', () => {
   it('goes back to the list of its own kind', async () => {
+    const user = userEvent.setup()
     setup('/content/c1')
-    const links = await screen.findAllByRole('link', { name: text.topicSet.back })
-    for (const link of links) expect(link).toHaveAttribute('href', '/courses')
+    await user.click(await screen.findByRole('button', { name: text.course.more }))
+    expect(screen.getByRole('menuitem', { name: text.topicSet.back })).toHaveAttribute('href', '/courses')
   })
 
   it('creates a course draft with a slug and opens the editor', async () => {
@@ -183,7 +203,7 @@ describe('CourseEditorPage validation', () => {
     setup('/content/c1', { row: { ...baseRow, draft } })
     const outline = await screen.findByRole('navigation', { name: text.course.chapters })
     const second = within(outline).getByRole('button', { name: /Bài 2 · Bài hai/ })
-    expect(second).toHaveTextContent(text.course.hasErrors)
+    expect(second).toHaveTextContent('Còn lỗi')
     await user.click(screen.getByRole('button', { name: 'Chương 1 bài 2 chưa có từ mới nào' }))
     expect(second).toHaveAttribute('aria-current', 'true')
     expect(screen.getByLabelText('Tên bài (tiếng Việt)')).toHaveValue('Bài hai')
@@ -249,7 +269,7 @@ describe('CourseEditorPage validation', () => {
     await user.click(screen.getByRole('tab', { name: /^Câu mẫu/ }))
     await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '我是学生。')
     await user.click(within(outline).getByRole('button', { name: /^Bài 1 · Bài đã xuất bản/ }))
-    await user.click(within(outline).getByRole('button', { name: /Thông tin khoá/ }))
+    await user.click(within(outline).getByRole('button', { name: /Tổng quan khoá/ }))
     await user.click(within(outline).getByRole('button', { name: /^Bài 2 · Bài mới/ }))
     expect(screen.getByRole('tab', { name: /^Câu mẫu/ })).toHaveAttribute('aria-selected', 'true')
     // Lessons visited before stay mounted but hidden: the shown box is the one outside any hidden panel
@@ -264,6 +284,15 @@ describe('CourseEditorPage validation', () => {
     expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
   })
 
+  it('opens on the course overview and opens a lesson from it', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    expect(within(outline).getByRole('button', { name: /Tổng quan khoá/ })).toHaveAttribute('aria-current', 'true')
+    await user.click(screen.getByRole('button', { name: /^Mở bài 2: Bài mới/ }))
+    expect(await screen.findByLabelText('Tên bài (tiếng Việt)')).toHaveValue('Bài mới')
+  })
+
   it('lists a word missing from the dictionary among the errors', async () => {
     const draft = {
       ...liveDraft,
@@ -271,6 +300,71 @@ describe('CourseEditorPage validation', () => {
     }
     setup('/content/c1', { row: { ...baseRow, draft } })
     expect(await screen.findByText(/"word:zzz" không có trong từ điển/)).toBeInTheDocument()
+  })
+})
+
+describe('CourseEditorPage header and outline', () => {
+  const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), words: ['word:我'] }, lesson('l2', 'Bài hai')] }] }
+
+  it('shows progress, and keeps Duyệt and the way back in the more menu', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    await screen.findByRole('navigation', { name: text.course.chapters })
+    const bar = screen.getByRole('progressbar', { name: '1/2 bài sẵn sàng' })
+    expect(bar).toHaveAttribute('value', '1')
+    expect(bar).toHaveAttribute('max', '2')
+    expect(screen.getByText('1/2 bài sẵn sàng')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: text.topicSet.back })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác' }))
+    const menu = screen.getByRole('menu')
+    expect(within(menu).getByRole('menuitem', { name: text.topicSet.back })).toBeInTheDocument()
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+  })
+
+  it('shows no progress bar for a course without lessons', async () => {
+    setup('/content/c1')
+    await screen.findByRole('navigation', { name: text.course.chapters })
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it('offers Duyệt only inside the menu, for an admin', async () => {
+    const user = userEvent.setup()
+    const fake = createFakeSupabase({
+      session: { userId: 'me', email: 'me@example.com' },
+      role: 'admin',
+      tables: { content: [{ ...baseRow, draft, status: 'in_review' }], content_published: [], content_revisions: [] },
+    })
+    renderAdmin('/content/c1', fake)
+    await screen.findByRole('navigation', { name: text.course.chapters })
+    expect(screen.queryByRole('link', { name: text.topicSet.review })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác' }))
+    expect(within(screen.getByRole('menu')).getByRole('menuitem', { name: text.topicSet.review })).toBeInTheDocument()
+  })
+
+  it('puts a lesson on one line with its full title and a status read by screen readers', async () => {
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    const second = within(outline).getByRole('button', { name: /Bài 2 · Bài hai/ })
+    expect(second).toHaveAttribute('title', 'Bài 2 · Bài hai')
+    const label = within(second).getByText('Bài 2 · Bài hai')
+    expect(label).toHaveClass('truncate')
+    expect(label).not.toContainHTML('●')
+    expect(second).toHaveTextContent('Còn lỗi')
+    const first = within(outline).getByRole('button', { name: /Bài 1 · Bài một/ })
+    expect(first).toHaveTextContent('Sẵn sàng')
+    // The ink tokens: the plain status tokens are the pale badge fills
+    expect(within(second).getByText('●')).toHaveClass('text-status-changes-ink')
+    expect(within(first).getByText('●')).toHaveClass('text-status-published-ink')
+  })
+
+  it('still reaches the row tools by Tab', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    await user.click(within(outline).getByRole('button', { name: /Bài 2 · Bài hai/ }))
+    await user.tab()
+    expect(within(outline).getByRole('button', { name: 'Lên Bài hai' })).toHaveFocus()
+    expect(within(outline).getByRole('button', { name: 'Lên Bài hai' }).parentElement).toHaveClass('opacity-0', 'group-focus-within:opacity-100')
   })
 })
 
@@ -342,5 +436,45 @@ describe('CourseEditorPage PDF import', () => {
     await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
     await user.click(screen.getByRole('button', { name: 'suggest' }))
     expect(screen.getByDisplayValue('Sách A')).toBeInTheDocument()
+  })
+})
+
+describe('CourseEditorPage review items', () => {
+  afterEach(() => localStorage.clear())
+
+  it('shows review items when the build stops, not one lesson late', async () => {
+    const user = userEvent.setup()
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), words: ['word:我'] }] }] }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
+    expect(screen.queryByText(/^1 cần xem$/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'finish with review' }))
+    expect(await screen.findByText(/^1 cần xem$/)).toBeInTheDocument()
+  })
+
+  it('shows when the draft was last saved, and updates it after saving', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    const at = (iso: string) => text.course.savedAt(new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso)))
+    expect(await screen.findByText(at(LOADED_AT))).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }))
+    expect(await screen.findByText(at(SAVED_AT))).toBeInTheDocument()
+  })
+
+  it('turns a lesson ready once its last review item is marked seen', async () => {
+    const user = userEvent.setup()
+    const item = { lessonId: 'l1', kind: 'missing_word', detail: 'xyz' }
+    const key = `vividhanzi-admin:pdf-import:c1:f.pdf:1:1`
+    localStorage.setItem(
+      key,
+      JSON.stringify({ fingerprint: 'f.pdf:1:1', outline: { chapters: [], skipped: [], pageCount: 1 }, built: {}, chapters: {}, review: [item], seen: [] }),
+    )
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), words: ['word:我'] }] }] }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    expect(await screen.findByText(/^1 cần xem$/)).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: /Từ "xyz" không có trong từ điển/ }))
+    expect((await screen.findAllByText('Sẵn sàng')).length).toBeGreaterThan(0)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '1')
+    expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:missing_word:xyz'])
   })
 })
