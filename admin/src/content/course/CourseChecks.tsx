@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import type { CourseContent, CourseIssue } from '../../../../src/features/content/course.ts'
+import { Button } from '../../../../src/components/ui/Button.tsx'
+import { text } from '../../text.ts'
+import { ValidationList } from '../ValidationList.tsx'
+import type { CourseSelection } from './CourseOutline.tsx'
+import type { LessonStatus } from './courseStatus.ts'
+import { reviewKey } from './pdfImport/importRecord.ts'
+import type { ReviewItem } from './pdfImport/buildLesson.ts'
+
+const SHOWN = 5
+const t = text.course.checks
+
+type Group = { key: string; title: string; issues: CourseIssue[]; selection: CourseSelection; lessonId?: string }
+
+/** The "Kiểm tra" column: errors by where they are, warnings, and the PDF review items still to look at. */
+export function CourseChecks({
+  course,
+  issues,
+  warnings,
+  statuses,
+  onToggleSeen,
+  currentLessonId,
+  onPick,
+}: {
+  course: CourseContent
+  issues: CourseIssue[]
+  warnings: string[]
+  statuses: Map<string, LessonStatus>
+  onToggleSeen: (item: ReviewItem) => void
+  currentLessonId?: string
+  onPick: (selection: CourseSelection) => void
+}) {
+  const [all, setAll] = useState(false)
+  const name = (vi: string) => vi || text.course.untitled
+  const groups: Group[] = [{ key: 'course', title: t.courseGroup, issues: issues.filter((i) => !i.chapterId && !i.lessonId), selection: { type: 'course' } }]
+  const labels = new Map<string, string>()
+  course.chapters.forEach((chapter, ci) => {
+    groups.push({
+      key: chapter.id,
+      title: t.chapterGroup(ci + 1, name(chapter.title.vi)),
+      issues: issues.filter((i) => i.chapterId === chapter.id && !i.lessonId),
+      selection: { type: 'chapter', id: chapter.id },
+    })
+    chapter.lessons.forEach((l, li) => {
+      const title = t.lessonGroup(li + 1, name(l.title.vi))
+      labels.set(l.id, `Bài ${li + 1}`)
+      groups.push({ key: l.id, title, issues: issues.filter((i) => i.lessonId === l.id), selection: { type: 'lesson', id: l.id }, lessonId: l.id })
+    })
+  })
+  const withErrors = groups.filter((g) => g.issues.length > 0)
+  const open = withErrors.filter((g) => g.lessonId !== undefined && g.lessonId === currentLessonId)
+  withErrors.splice(0, withErrors.length, ...open, ...withErrors.filter((g) => !open.includes(g)))
+
+  const lessonIds = course.chapters.flatMap((c) => c.lessons.map((l) => l.id))
+  const ordered = currentLessonId ? [currentLessonId, ...lessonIds.filter((id) => id !== currentLessonId)] : lessonIds
+  const items = ordered.flatMap((id) => (statuses.get(id)?.reviews ?? []).map((item) => ({ item, label: labels.get(id) ?? '' })))
+  const shown = all ? items : items.slice(0, SHOWN)
+
+  return (
+    <>
+      {issues.length === 0 ? (
+        <ValidationList errors={[]} warnings={[]} />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <h3 className="font-medium text-danger">{t.errorsTitle(issues.length)}</h3>
+          {withErrors.map((group) => (
+            <div key={group.key}>
+              <h4 className="text-sm font-medium text-ink-muted">{group.title}</h4>
+              <ValidationList errors={group.issues.map((i) => i.message)} warnings={[]} onPick={() => onPick(group.selection)} />
+            </div>
+          ))}
+        </div>
+      )}
+      {warnings.length > 0 && <ValidationList errors={[]} warnings={warnings} />}
+      {items.length > 0 && (
+        <div>
+          <h3 className="font-medium text-status-review-ink">{t.reviewTitle(items.length)}</h3>
+          <ul className="flex flex-col gap-1">
+            {shown.map(({ item, label }) => (
+              <li key={reviewKey(item)}>
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" checked={false} onChange={() => onToggleSeen(item)} className="mt-1" />
+                  <span>{`${label} · ${t.reviewKind[item.kind](item.detail)}`}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          {!all && items.length > SHOWN && (
+            <Button variant="secondary" onClick={() => setAll(true)}>
+              {t.showAll(items.length)}
+            </Button>
+          )}
+        </div>
+      )}
+    </>
+  )
+}

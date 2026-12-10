@@ -16,12 +16,12 @@ import { contentTitle, createContent, getContent, saveContent, submitContent, ty
 import { courseKind } from '../kinds.tsx'
 import { SourceFields } from '../SourceFields.tsx'
 import { EditorShell } from '../EditorShell.tsx'
-import { ValidationList } from '../ValidationList.tsx'
 import { AiFillButton } from '../../ai/AiFillButton.tsx'
 import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
 import { PdfImportDialog } from './pdfImport/PdfImportDialog.tsx'
 import { LessonPreview } from './LessonPreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
+import { CourseChecks } from './CourseChecks.tsx'
 import { CourseOverview } from './CourseOverview.tsx'
 import { lessonStatuses } from './courseStatus.ts'
 import { useImportReviews } from './pdfImport/useImportReviews.ts'
@@ -206,12 +206,13 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const [importUsed, setImportUsed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const publishedIds = publishedLessonIds(published)
-  const { reviews, seen, refresh: refreshReviews } = useImportReviews(initialRow.id)
+  const { reviews, seen, toggleSeen, refresh: refreshReviews } = useImportReviews(initialRow.id)
   // Validation needs the dictionary items the draft uses
   const entries = useLoadItems(courseKind.itemIds(content))
   // Until the entries are in, a word is not missing yet: no false "not in the dictionary" errors
   const issues = courseKind.locate(content, (itemId) => entries !== 'ready' || getStudyItem(dictionary, itemId) !== undefined)
   const { warnings } = courseKind.validate(content, () => true)
+  const statuses = lessonStatuses(content, issues, reviews, seen)
   const canSubmit = !busy && entries === 'ready' && issues.length === 0 && sourceConfirmed && source.trim() !== ''
   // A chapter or lesson that was deleted falls back to the course info
   const exists = (s: CourseSelection) =>
@@ -357,19 +358,14 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
 
   const check = (
     <>
-      <ValidationList
-        errors={issues.map((issue) => issue.message)}
+      <CourseChecks
+        course={content}
+        issues={issues}
         warnings={warnings}
-        onPick={(index) => {
-          const issue = issues[index]!
-          setSelection(
-            issue.lessonId
-              ? { type: 'lesson', id: issue.lessonId }
-              : issue.chapterId
-                ? { type: 'chapter', id: issue.chapterId }
-                : { type: 'course' },
-          )
-        }}
+        statuses={statuses}
+        onToggleSeen={toggleSeen}
+        currentLessonId={selection.type === 'lesson' ? selection.id : undefined}
+        onPick={setSelection}
       />
       {entries === 'error' && (
         <p role="alert" className="text-danger">
@@ -454,7 +450,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
         <CourseOverview
           course={content}
           source={source}
-          statuses={lessonStatuses(content, issues, reviews, seen)}
+          statuses={statuses}
           infoForm={infoForm}
           onOpenLesson={(lessonId) => setSelection({ type: 'lesson', id: lessonId })}
         />

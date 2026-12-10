@@ -353,3 +353,22 @@ describe('CourseEditorPage PDF import', () => {
     expect(screen.getByDisplayValue('Sách A')).toBeInTheDocument()
   })
 })
+
+describe('CourseEditorPage review items', () => {
+  it('turns a lesson ready once its last review item is marked seen', async () => {
+    const user = userEvent.setup()
+    const item = { lessonId: 'l1', kind: 'missing_word', detail: 'xyz' }
+    const key = `vividhanzi-admin:pdf-import:c1:f.pdf:1:1`
+    localStorage.setItem(
+      key,
+      JSON.stringify({ fingerprint: 'f.pdf:1:1', outline: { chapters: [], skipped: [], pageCount: 1 }, built: {}, chapters: {}, review: [item], seen: [] }),
+    )
+    const draft = { ...liveDraft, chapters: [{ ...liveDraft.chapters[0], lessons: [{ ...lesson('l1', 'Bài một'), words: ['word:我'] }] }] }
+    setup('/content/c1', { row: { ...baseRow, draft } })
+    expect(await screen.findByText(/^1 cần xem$/)).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: /Từ "xyz" không có trong từ điển/ }))
+    expect(await screen.findByText('Sẵn sàng')).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:missing_word:xyz'])
+    localStorage.clear()
+  })
+})
