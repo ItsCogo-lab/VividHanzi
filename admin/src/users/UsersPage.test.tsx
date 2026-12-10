@@ -138,4 +138,45 @@ describe('UsersPage', () => {
     setup()
     expect(await screen.findByText(text.users.banNote)).toBeInTheDocument()
   })
+
+  const threeRows = [rows[0], { ...rows[1], role: 'teacher', banned_until: null, id: 'teach', email: 'teach@example.com' }, { ...rows[1], id: 'stud', email: 'stud@example.com' }]
+
+  it('filters by role and by banned', async () => {
+    setup({ admin_list_users: () => ({ data: threeRows }) })
+    await screen.findByRole('link', { name: 'stud@example.com' })
+    const group = screen.getByRole('group', { name: text.users.filterLabel })
+    await userEvent.click(within(group).getByRole('button', { name: text.users.filters.teacher }))
+    expect(within(group).getByRole('button', { name: text.users.filters.teacher })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('link', { name: 'teach@example.com' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'stud@example.com' })).not.toBeInTheDocument()
+    await userEvent.click(within(group).getByRole('button', { name: text.users.filters.banned }))
+    expect(screen.getByRole('link', { name: 'stud@example.com' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'teach@example.com' })).not.toBeInTheDocument()
+    await userEvent.click(within(group).getByRole('button', { name: text.users.filters.all }))
+    expect(screen.getAllByRole('link', { name: /@example\.com$/ }).filter((a) => !a.getAttribute('aria-label'))).toHaveLength(3)
+  })
+
+  it('shows the count, the name and "(bạn)" on the own row', async () => {
+    setup({ admin_list_users: () => ({ data: threeRows }) })
+    const mine = (await screen.findByRole('link', { name: 'me@example.com' })).closest('tr')!
+    expect(screen.getByText(text.users.count(3))).toBeInTheDocument()
+    expect(within(mine).getByText(text.users.you)).toBeInTheDocument()
+    expect(within(mine).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(mine).getByRole('combobox')).toBeDisabled()
+  })
+
+  it('opens the detail page from "Xem"', async () => {
+    setup()
+    const view = await screen.findByRole('link', { name: text.users.view('other@example.com') })
+    expect(view).toHaveAttribute('href', '/users/other')
+    expect(view).toHaveAttribute('data-variant', 'secondary')
+  })
+
+  it('bans with a quiet red button and unbans with a secondary one', async () => {
+    setup({ admin_list_users: () => ({ data: threeRows }) })
+    const teach = (await screen.findByRole('link', { name: 'teach@example.com' })).closest('tr')!
+    const stud = screen.getByRole('link', { name: 'stud@example.com' }).closest('tr')!
+    expect(within(teach).getByRole('button', { name: text.users.ban })).toHaveAttribute('data-variant', 'danger-quiet')
+    expect(within(stud).getByRole('button', { name: text.users.unban })).toHaveAttribute('data-variant', 'secondary')
+  })
 })
