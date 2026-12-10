@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { usePublishedContent, type PublishedContentState } from '../content/contentContext.ts'
 import { parseCourseContent, type CourseContent } from '../content/course.ts'
+import { splitCourse } from './lessonParts.ts'
 import { sortCourses } from './path.ts'
 
 /** The published courses (retired ones included, so they still open by URL); broken data is skipped. */
@@ -10,7 +11,9 @@ export function usePublishedCourses(): { courses: { slug: string; course: Course
     () =>
       sortCourses(
         items.flatMap((item) => {
-          const course = item.kind === 'course' ? parseCourseContent(item.data) : null
+          const parsed = item.kind === 'course' ? parseCourseContent(item.data) : null
+          // Long (textbook) lessons play as parts: every course page sees the parts as lessons
+          const course = parsed && splitCourse(parsed)
           return course ? [{ slug: item.slug, course, retired: item.retired }] : []
         }),
       ),
