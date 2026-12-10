@@ -249,7 +249,7 @@ describe('CourseEditorPage validation', () => {
     await user.click(screen.getByRole('tab', { name: /^Câu mẫu/ }))
     await user.type(screen.getByLabelText('Câu mẫu (mỗi câu một dòng, chữ Hán)'), '我是学生。')
     await user.click(within(outline).getByRole('button', { name: /^Bài 1 · Bài đã xuất bản/ }))
-    await user.click(within(outline).getByRole('button', { name: /Thông tin khoá/ }))
+    await user.click(within(outline).getByRole('button', { name: /Tổng quan khoá/ }))
     await user.click(within(outline).getByRole('button', { name: /^Bài 2 · Bài mới/ }))
     expect(screen.getByRole('tab', { name: /^Câu mẫu/ })).toHaveAttribute('aria-selected', 'true')
     // Lessons visited before stay mounted but hidden: the shown box is the one outside any hidden panel
@@ -262,6 +262,15 @@ describe('CourseEditorPage validation', () => {
     setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
     await screen.findByRole('navigation', { name: text.course.chapters })
     expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+  })
+
+  it('opens on the course overview and opens a lesson from it', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1', { row: { ...baseRow, draft: liveDraft } })
+    const outline = await screen.findByRole('navigation', { name: text.course.chapters })
+    expect(within(outline).getByRole('button', { name: /Tổng quan khoá/ })).toHaveAttribute('aria-current', 'true')
+    await user.click(screen.getByRole('button', { name: /^Mở bài 2: Bài mới/ }))
+    expect(await screen.findByLabelText('Tên bài (tiếng Việt)')).toHaveValue('Bài mới')
   })
 
   it('lists a word missing from the dictionary among the errors', async () => {

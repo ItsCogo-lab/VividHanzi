@@ -22,6 +22,9 @@ import { applyCourseFill, courseBlanks } from '../../ai/aiFill.ts'
 import { PdfImportDialog } from './pdfImport/PdfImportDialog.tsx'
 import { LessonPreview } from './LessonPreview.tsx'
 import { LessonEditor } from './LessonEditor.tsx'
+import { CourseOverview } from './CourseOverview.tsx'
+import { lessonStatuses } from './courseStatus.ts'
+import { useImportReviews } from './pdfImport/useImportReviews.ts'
 import { CourseOutline, type CourseSelection } from './CourseOutline.tsx'
 import { publishedLessonIds, renameChapter, updateLesson } from './courseEdits.ts'
 
@@ -203,6 +206,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const [importUsed, setImportUsed] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const publishedIds = publishedLessonIds(published)
+  const { reviews, seen, refresh: refreshReviews } = useImportReviews(initialRow.id)
   // Validation needs the dictionary items the draft uses
   const entries = useLoadItems(courseKind.itemIds(content))
   // Until the entries are in, a word is not missing yet: no false "not in the dictionary" errors
@@ -242,6 +246,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       const saved = await saveContent(client, rowRef.current, next, sourceRef.current, sourceConfirmedRef.current)
       rowRef.current = saved
       setRow(saved)
+      refreshReviews()
     } catch (error) {
       // Roll the lesson back unless something else changed meanwhile
       latest.current = previous
@@ -380,6 +385,33 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
     </>
   )
 
+  const infoForm = (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}
+      {field('title-en', text.course.titleEn, content.title.en ?? '', (v) => setLocalized('title', 'en', v))}
+      {field('desc-vi', text.course.descriptionVi, content.description.vi, (v) => setLocalized('description', 'vi', v))}
+      {field('desc-en', text.course.descriptionEn, content.description.en ?? '', (v) => setLocalized('description', 'en', v))}
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-level`} className="font-medium">
+          {text.course.levelLabel}
+        </label>
+        <select
+          id={`${id}-level`}
+          value={content.level ?? ''}
+          onChange={(event) => setContent({ ...content, level: event.target.value === '' ? null : Number(event.target.value) })}
+          className={inputClasses}
+        >
+          <option value="">{text.course.noLevel}</option>
+          {[1, 2, 3, 4, 5, 6].map((level) => (
+            <option key={level} value={level}>
+              {text.course.level(level)}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  )
+
   const preview = selected ? (
     <LessonPreview key={selected.id} lesson={selected} />
   ) : (
@@ -419,30 +451,13 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
         />
       )}
       {selection.type === 'course' && (
-        <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
-          {field('title-vi', text.course.titleVi, content.title.vi, (v) => setLocalized('title', 'vi', v))}
-          {field('title-en', text.course.titleEn, content.title.en ?? '', (v) => setLocalized('title', 'en', v))}
-          {field('desc-vi', text.course.descriptionVi, content.description.vi, (v) => setLocalized('description', 'vi', v))}
-          {field('desc-en', text.course.descriptionEn, content.description.en ?? '', (v) => setLocalized('description', 'en', v))}
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-level`} className="font-medium">
-              {text.course.levelLabel}
-            </label>
-            <select
-              id={`${id}-level`}
-              value={content.level ?? ''}
-              onChange={(event) => setContent({ ...content, level: event.target.value === '' ? null : Number(event.target.value) })}
-              className={inputClasses}
-            >
-              <option value="">{text.course.noLevel}</option>
-              {[1, 2, 3, 4, 5, 6].map((level) => (
-                <option key={level} value={level}>
-                  {text.course.level(level)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <CourseOverview
+          course={content}
+          source={source}
+          statuses={lessonStatuses(content, issues, reviews, seen)}
+          infoForm={infoForm}
+          onOpenLesson={(lessonId) => setSelection({ type: 'lesson', id: lessonId })}
+        />
       )}
       {chapter && (
         <div className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
