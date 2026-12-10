@@ -93,8 +93,8 @@ export function PdfImportDialog({ client, open, onClose, onBuild }: Props) {
   const picking = state.step === 'choose'
 
   return (
-    <Dialog title={title} open={open} onClose={onClose}>
-      <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto">
+    <Dialog title={title} open={open} onClose={onClose} wide={state.step === 'outline'}>
+      <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto pr-1">
         {picking && (
           <>
             <label
@@ -167,41 +167,73 @@ function OutlineEditor({ draft, edit }: { draft: DraftOutline; edit: (change: (d
     <>
       {draft.chapters.map((chapter, ci) => (
         <section key={chapter.key} className="flex flex-col gap-2 rounded-xl border border-line p-3">
-          <input
-            aria-label={text.pdfImport.chapterName(ci + 1)}
-            value={chapter.title}
-            onChange={(event) => edit((d) => renameChapter(d, chapter.key, event.target.value))}
-            className={`${inputClasses} font-semibold`}
-          />
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="shrink-0 text-sm font-medium text-ink-muted">
+              {text.pdfImport.chapterLabel(ci + 1)}
+            </span>
+            <input
+              aria-label={text.pdfImport.chapterName(ci + 1)}
+              value={chapter.title}
+              onChange={(event) => edit((d) => renameChapter(d, chapter.key, event.target.value))}
+              className={`${inputClasses} w-full font-semibold`}
+            />
+          </div>
+          {chapter.lessons.length > 0 && (
+            <div aria-hidden="true" className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto_11rem] gap-x-3 px-1 text-sm text-ink-muted">
+              <span />
+              <span>{text.pdfImport.lessonName}</span>
+              <span className="w-[9.5rem]">{text.pdfImport.pages}</span>
+              <span />
+            </div>
+          )}
           {chapter.lessons.map((lesson, li) => {
             const name = lesson.title || text.pdfImport.lessonFallback(li + 1)
             return (
-              <div key={lesson.key} className="flex flex-wrap items-center gap-2">
-                <input type="checkbox" aria-label={name} checked={lesson.selected} onChange={() => edit((d) => toggleLesson(d, lesson.key))} />
+              <div
+                key={lesson.key}
+                className={`grid grid-cols-[1.25rem_minmax(0,1fr)_auto_11rem] items-center gap-x-3 rounded-lg px-1 py-1 ${lesson.selected ? '' : 'opacity-60'}`}
+              >
+                <input type="checkbox" aria-label={name} checked={lesson.selected} onChange={() => edit((d) => toggleLesson(d, lesson.key))} className="size-4" />
                 <input
                   aria-label={`${text.pdfImport.lessonName}, ${name}`}
                   value={lesson.title}
                   onChange={(event) => edit((d) => renameLesson(d, lesson.key, event.target.value))}
-                  className={`${inputClasses} min-w-40 flex-1`}
+                  className={`${inputClasses} w-full`}
                 />
-                <PageInput
-                  label={text.pdfImport.fromPage(name)}
-                  value={lesson.from}
-                  onCommit={(n) => edit((d) => setRange(d, lesson.key, n, lesson.to))}
-                />
-                <PageInput
-                  label={text.pdfImport.toPage(name)}
-                  value={lesson.to}
-                  onCommit={(n) => edit((d) => setRange(d, lesson.key, lesson.from, n))}
-                />
-                {li > 0 && (
-                  <Button variant="secondary" onClick={() => edit((d) => mergeWithPrevious(d, lesson.key))}>
-                    {`${text.pdfImport.merge}, ${name}`}
+                <div className="flex items-center gap-1.5">
+                  <PageInput
+                    label={text.pdfImport.fromPage(name)}
+                    value={lesson.from}
+                    onCommit={(n) => edit((d) => setRange(d, lesson.key, n, lesson.to))}
+                  />
+                  <span aria-hidden="true">–</span>
+                  <PageInput
+                    label={text.pdfImport.toPage(name)}
+                    value={lesson.to}
+                    onCommit={(n) => edit((d) => setRange(d, lesson.key, lesson.from, n))}
+                  />
+                </div>
+                <div className="flex justify-end gap-1">
+                  {li > 0 && (
+                    <Button
+                      variant="secondary"
+                      aria-label={`${text.pdfImport.merge}, ${name}`}
+                      title={text.pdfImport.merge}
+                      className="px-3! py-1.5! text-sm!"
+                      onClick={() => edit((d) => mergeWithPrevious(d, lesson.key))}
+                    >
+                      {text.pdfImport.mergeShort}
+                    </Button>
+                  )}
+                  <Button
+                    variant="danger-quiet"
+                    aria-label={`${text.pdfImport.remove}, ${name}`}
+                    className="px-3! py-1.5! text-sm!"
+                    onClick={() => edit((d) => removeLesson(d, lesson.key))}
+                  >
+                    {text.pdfImport.remove}
                   </Button>
-                )}
-                <Button variant="danger-quiet" onClick={() => edit((d) => removeLesson(d, lesson.key))}>
-                  {`${text.pdfImport.remove}, ${name}`}
-                </Button>
+                </div>
               </div>
             )
           })}
@@ -241,7 +273,7 @@ function PageInput({ label, value, onCommit }: { label: string; value: number; o
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => event.key === 'Enter' && commit()}
-      className={`${inputClasses} w-20`}
+      className={`${inputClasses} w-16 text-center`}
     />
   )
 }
