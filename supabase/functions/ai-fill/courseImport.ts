@@ -101,9 +101,9 @@ export function parseCourseLessonRequest(body: unknown): CourseLessonRequest {
 
 const LESSON_PROMPT = `Bạn là trợ lý giúp giáo viên dựng một bài học tiếng Trung từ chữ đã trích của các trang giáo trình (PDF).
 Mỗi trang mở đầu bằng [pN]. Chỉ lấy hội thoại, từ mới và câu mẫu có trong chữ của trang, bằng chữ giản thể; không bịa thêm. Bảng phồn thể lặp lại thì bỏ.
-"vocabulary": đúng các từ trong bảng từ vựng của sách, mỗi từ có "zh" và "vi" (nghĩa tiếng Việt ngắn).
-"dialogue": giữ đúng thứ tự; mỗi lượt có "speaker" như trong sách, "zh" và "vi" (bản dịch tiếng Việt tự nhiên). "dialogueTitle" là tên hội thoại bằng chữ Hán, để "" nếu không có hội thoại.
-"sentences": 3 đến 6 câu mẫu lấy từ hội thoại hoặc ví dụ trong sách, mỗi câu có "zh" và "vi".
+"vocabulary": đúng các từ trong bảng từ vựng của sách, mỗi từ có "zh" và "vi" (nghĩa tiếng Việt ngắn, tối đa 5 từ).
+"dialogue": giữ đúng thứ tự; mỗi lượt có "speaker" như trong sách, "zh" và "vi" (bản dịch tiếng Việt ngắn gọn, tự nhiên). "dialogueTitle" là tên hội thoại bằng chữ Hán, để "" nếu không có hội thoại.
+"sentences": 3 đến 6 câu mẫu lấy từ hội thoại hoặc ví dụ trong sách, mỗi câu có "zh" và "vi" (bản dịch ngắn gọn, tự nhiên).
 "grammar": chỉ chọn slug trong danh sách ngữ pháp được cho; điểm ngữ pháp nào không khớp thì ghi vào "grammarUnmatched" (chuỗi tiếng Việt).
 "questions": 2 đến 4 câu hỏi đọc hiểu bằng tiếng Việt về hội thoại, mỗi câu có "prompt", 2 đến 4 "options" và "answer" là chỉ số bắt đầu từ 0. Không có hội thoại thì để mảng rỗng.
 "title": {"vi": tên bài tiếng Việt, "en": tên tiếng Anh nếu có}.

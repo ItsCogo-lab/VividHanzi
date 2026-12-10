@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CourseContent, LessonContent } from '../../../../../src/features/content/course.ts'
-import { appendImported, fingerprintOf, loadRecord, saveRecord, type ImportRecord } from './importRecord.ts'
+import { appendImported, fingerprintOf, listRecords, loadRecord, saveRecord, type ImportRecord } from './importRecord.ts'
 
 const record = (): ImportRecord => ({
   fingerprint: fingerprintOf({ name: 'a.pdf', size: 10 }, 5),
@@ -27,13 +27,26 @@ describe('import record storage', () => {
   it('builds the fingerprint', () => expect(fingerprintOf({ name: 'a.pdf', size: 10 }, 5)).toBe('a.pdf:10:5'))
 
   it('round-trips and returns null for missing, broken or wrong-shaped data', () => {
-    expect(loadRecord('c1')).toBeNull()
+    expect(loadRecord('c1', record().fingerprint)).toBeNull()
     saveRecord('c1', record())
-    expect(loadRecord('c1')).toEqual(record())
+    expect(loadRecord('c1', record().fingerprint)).toEqual(record())
     for (const bad of ['{nope', 'null', '[]', '{"fingerprint":1}', JSON.stringify({ ...record(), built: null }), JSON.stringify({ ...record(), outline: {} })]) {
-      localStorage.setItem('vividhanzi-admin:pdf-import:c1', bad)
-      expect(loadRecord('c1')).toBeNull()
+      localStorage.setItem(`vividhanzi-admin:pdf-import:c1:${record().fingerprint}`, bad)
+      expect(loadRecord('c1', record().fingerprint)).toBeNull()
     }
+  })
+
+  it('keeps one record per file of the same course', () => {
+    const a = record()
+    const b = { ...record(), fingerprint: fingerprintOf({ name: 'b.pdf', size: 20 }, 7), built: { k: 'l1' } }
+    saveRecord('c1', a)
+    saveRecord('c1', b)
+    saveRecord('c2', { ...a, built: { other: 'x' } })
+    expect(loadRecord('c1', a.fingerprint)).toEqual(a)
+    expect(loadRecord('c1', b.fingerprint)).toEqual(b)
+    expect(listRecords('c1')).toHaveLength(2)
+    expect(listRecords('c1')).toEqual(expect.arrayContaining([a, b]))
+    expect(listRecords('c3')).toEqual([])
   })
 
   it('does not throw when storage fails', () => {

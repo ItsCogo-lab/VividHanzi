@@ -36,9 +36,11 @@ type Props = {
   onSourceSuggestion: (source: string) => void
   /** Applies `append` to the latest course and saves it; throws when saving fails. */
   onLessonBuilt: (append: (course: CourseContent) => CourseContent) => Promise<void>
+  /** Tells the editor a build is running, so it can stay read-only. */
+  onBuildingChange?: (building: boolean) => void
 }
 
-export function PdfImportDialog({ client, contentId, open, onClose, onSourceSuggestion, onLessonBuilt }: Props) {
+export function PdfImportDialog({ client, contentId, open, onClose, onSourceSuggestion, onLessonBuilt, onBuildingChange }: Props) {
   const [state, setState] = useState<State>({ step: 'choose' })
   const [file, setFile] = useState<File | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -96,9 +98,9 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
     const share = textlessShare(cleaned)
     const warning = share >= 0.2 ? text.pdfImport.someTextless(Math.round(share * book.pages.length)) : undefined
     const fingerprint = fingerprintOf(file!, book.pages.length)
-    const saved = loadRecord(contentId)
+    const saved = loadRecord(contentId, fingerprint)
     const found: Promise<ImportRecord> =
-      saved?.fingerprint === fingerprint
+      saved
         ? Promise.resolve(saved)
         : callCourseOutline(client, buildDigest(book, cleaned), book.pages.length).then((outline) => ({
             fingerprint,
@@ -109,6 +111,8 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
           }))
     found.then(
       (record) => {
+        // Saved even when closed meanwhile: the outline call is already paid for
+        saveRecord(contentId, record)
         if (cancelled) return
         outlined.current = book
         commit(record)
@@ -137,6 +141,7 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
   }, [draft]) // eslint-disable-line react-hooks/exhaustive-deps -- commit only touches a ref, a state setter and storage
 
   const { status } = builder
+  useEffect(() => onBuildingChange?.(status.running), [status.running]) // eslint-disable-line react-hooks/exhaustive-deps -- report changes only
   const built = record?.built ?? {}
   const todo = state.step === 'outline' ? selectedLessons(state.draft).filter(({ lesson }) => !(lesson.key in built)).length : 0
 
@@ -200,6 +205,7 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
         {status.finished && <p role="status">{text.pdfImport.done(status.built, status.failed.length)}</p>}
         {status.failed.length > 0 && (
           <div>
+            <p className="text-ink-muted">{text.pdfImport.failedHint}</p>
             <h3 className="font-medium">{text.pdfImport.failedLessons}</h3>
             <ul className="text-ink-muted">{status.failed.map((t, i) => <li key={i}>{t}</li>)}</ul>
           </div>

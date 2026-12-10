@@ -216,6 +216,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
   const selection: CourseSelection = exists(chosen) ? chosen : { type: 'course' }
   const selected = selection.type === 'lesson' ? content.chapters.flatMap((c) => c.lessons).find((l) => l.id === selection.id) : undefined
 
+  const [building, setBuilding] = useState(false)
   const latest = useRef(content)
   // Imported lessons are saved one after another inside one render, so they read these instead of state
   const rowRef = useRef(row)
@@ -233,7 +234,8 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
     setSource(suggestion)
   }
   const saveImportedLesson = async (append: (course: CourseContent) => CourseContent) => {
-    const next = append(latest.current)
+    const previous = latest.current
+    const next = append(previous)
     latest.current = next
     setContent(next)
     try {
@@ -241,6 +243,9 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
       rowRef.current = saved
       setRow(saved)
     } catch (error) {
+      // Roll the lesson back unless something else changed meanwhile
+      latest.current = previous
+      setContent((c) => (c === next ? previous : c))
       setFailure(toFailure(error))
       throw error
     }
@@ -300,10 +305,10 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
           {text.pdfImport.open}
         </Button>
       )}
-      <Button variant="secondary" disabled={busy} onClick={() => void run(false)}>
+      <Button variant="secondary" disabled={busy || building} onClick={() => void run(false)}>
         {text.topicSet.save}
       </Button>
-      <Button variant="primary" disabled={!canSubmit} onClick={() => void run(true)}>
+      <Button variant="primary" disabled={!canSubmit || building} onClick={() => void run(true)}>
         {text.topicSet.submit}
       </Button>
       {canReview && (
@@ -410,6 +415,7 @@ function CourseEditor({ client, initialRow, published, canReview, onReload }: Co
           onClose={() => setImporting(false)}
           onSourceSuggestion={suggestSource}
           onLessonBuilt={saveImportedLesson}
+          onBuildingChange={setBuilding}
         />
       )}
       {selection.type === 'course' && (

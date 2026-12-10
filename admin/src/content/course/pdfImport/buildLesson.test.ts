@@ -93,6 +93,16 @@ describe('assembleLesson', () => {
     expect(review.filter((r) => r.detail === '长')).toEqual([{ lessonId: 'abc', kind: 'uncertain_pinyin', detail: '长' }])
   })
 
+  it('flags a turn or sentence with an empty translation and keeps the row', async () => {
+    const { lesson, review } = await build({
+      dialogue: [{ speaker: '小王', zh: '你好。', vi: '' }],
+      sentences: [{ zh: '我是学生。', vi: '' }],
+    })
+    expect(lesson.dialogue?.paragraphs).toHaveLength(1)
+    expect(lesson.sentences).toHaveLength(1)
+    expect(review.filter((r) => r.kind === 'ai_problem').map((r) => r.detail)).toEqual(['Thiếu bản dịch: 你好。', 'Thiếu bản dịch: 我是学生。'])
+  })
+
   it('has no dialogue and no questions when there is no dialogue turn', async () => {
     const { lesson } = await build({ questions: [{ prompt: 'Ai?', options: ['A', 'B'], answer: 0 }] })
     expect(lesson.dialogue).toBeNull()

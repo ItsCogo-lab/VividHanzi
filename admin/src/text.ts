@@ -84,6 +84,7 @@ export const text = {
     saveFailed: 'Không lưu được khoá học. Đóng hộp này và tải lại trang trước khi dựng tiếp.',
     done: (built: number, failed: number) => `Đã dựng ${built} bài${failed ? `, ${failed} bài lỗi (bấm Dựng để thử lại)` : ''}.`,
     failedLessons: 'Bài lỗi',
+    failedHint: 'Nếu một bài lỗi nhiều lần, thử chia nhỏ khoảng trang của bài đó.',
     progress: 'Tiến độ dựng bài',
   },
   course: {

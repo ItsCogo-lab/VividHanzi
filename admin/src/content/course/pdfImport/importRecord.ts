@@ -10,16 +10,15 @@ export type ImportRecord = {
   review: ReviewItem[]
 }
 
-const keyOf = (contentId: string) => `vividhanzi-admin:pdf-import:${contentId}`
+const prefixOf = (contentId: string) => `vividhanzi-admin:pdf-import:${contentId}:`
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 export function fingerprintOf(file: { name: string; size: number }, pageCount: number): string {
   return `${file.name}:${file.size}:${pageCount}`
 }
 
-export function loadRecord(contentId: string): ImportRecord | null {
+function parseRecord(raw: string | null): ImportRecord | null {
   try {
-    const raw = localStorage.getItem(keyOf(contentId))
     if (!raw) return null
     const r: unknown = JSON.parse(raw)
     if (!isObject(r) || typeof r.fingerprint !== 'string' || !isObject(r.built) || !isObject(r.chapters) || !Array.isArray(r.review)) return null
@@ -31,9 +30,28 @@ export function loadRecord(contentId: string): ImportRecord | null {
   }
 }
 
+export function loadRecord(contentId: string, fingerprint: string): ImportRecord | null {
+  try {
+    return parseRecord(localStorage.getItem(prefixOf(contentId) + fingerprint))
+  } catch {
+    return null
+  }
+}
+
+/** Every file imported into this course so far. */
+export function listRecords(contentId: string): ImportRecord[] {
+  try {
+    const prefix = prefixOf(contentId)
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k): k is string => k?.startsWith(prefix) ?? false)
+    return keys.flatMap((k) => parseRecord(localStorage.getItem(k)) ?? [])
+  } catch {
+    return []
+  }
+}
+
 export function saveRecord(contentId: string, record: ImportRecord): void {
   try {
-    localStorage.setItem(keyOf(contentId), JSON.stringify(record))
+    localStorage.setItem(prefixOf(contentId) + record.fingerprint, JSON.stringify(record))
   } catch {
     // Quota or blocked storage: the record is only a convenience, so keep going.
   }

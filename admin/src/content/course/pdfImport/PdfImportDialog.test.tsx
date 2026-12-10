@@ -233,6 +233,48 @@ describe('PdfImportDialog', () => {
     expect(course.chapters[0]!.lessons.map((l) => l.title.vi)).toEqual(['Bài hai'])
     expect(screen.getByRole('checkbox', { name: 'Bài một' })).toBeChecked()
     expect(screen.getByRole('button', { name: 'Dựng 1 bài đã chọn' })).toBeEnabled()
+    expect(screen.getByText('Nếu một bài lỗi nhiều lần, thử chia nhỏ khoảng trang của bài đó.')).toBeInTheDocument()
+  })
+
+  it('titles a built lesson after the outline row, not the AI title', async () => {
+    const user = userEvent.setup()
+    callCourseLesson.mockResolvedValue({ ...lessonReply('Tên do AI'), title: { vi: 'Tên do AI', en: 'AI name' } })
+    renderDialog()
+    await choose(user)
+    fireEvent.change(await screen.findByLabelText('Tên bài, Bài một'), { target: { value: '  Tên mới ' } })
+    fireEvent.change(screen.getByLabelText('Tên bài, Bài hai'), { target: { value: '' } })
+    await user.click(screen.getByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    expect(await screen.findByText('Đã dựng 2 bài.')).toBeInTheDocument()
+    expect(course.chapters[0]!.lessons.map((l) => l.title)).toEqual([{ vi: 'Tên mới', en: 'AI name' }, { vi: 'Tên do AI', en: 'AI name' }])
+  })
+
+  it('keeps a paid outline when closed during the AI call', async () => {
+    const user = userEvent.setup()
+    let finish!: (o: typeof outline) => void
+    callCourseOutline.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    const view = render(dialog())
+    await choose(user)
+    await waitFor(() => expect(callCourseOutline).toHaveBeenCalledTimes(1))
+    view.rerender(dialog(false))
+    finish(outline)
+    await new Promise((r) => setTimeout(r, 20))
+    view.rerender(dialog(true))
+    expect(await screen.findByLabelText('Tên chương 1')).toHaveValue('Chương một')
+    expect(callCourseOutline).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports when a build is running', async () => {
+    const user = userEvent.setup()
+    const onBuildingChange = vi.fn()
+    let finish!: (reply: ReturnType<typeof lessonReply>) => void
+    callCourseLesson.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    render(<PdfImportDialog client={client} contentId="c1" open onClose={() => {}} onSourceSuggestion={onSourceSuggestion} onLessonBuilt={onLessonBuilt} onBuildingChange={onBuildingChange} />)
+    await choose(user)
+    await user.click(await screen.findByRole('button', { name: 'Dựng 2 bài đã chọn' }))
+    await waitFor(() => expect(onBuildingChange).toHaveBeenLastCalledWith(true))
+    finish(lessonReply('Bài một'))
+    await screen.findByText('Đã dựng 2 bài.')
+    expect(onBuildingChange).toHaveBeenLastCalledWith(false)
   })
 
   it('stops when saving fails', async () => {

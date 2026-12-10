@@ -79,7 +79,9 @@ export function useLessonBuilder({ client, recordRef, commit, onSourceSuggestion
       let review: ReviewItem[]
       try {
         const source = lessonText(cleaned, lesson.from, lesson.to)
-        const reply = await callCourseLesson(client, source.text, lesson.title, grammar)
+        const asked = await callCourseLesson(client, source.text, lesson.title, grammar)
+        // The title the teacher sees wins; the dialogue title translation follows it
+        const reply = { ...asked, title: { ...asked.title, vi: lesson.title.trim() || asked.title.vi } }
         made = await assembleLesson(reply, { id: '', store, annotate })
         review = source.truncated ? [...made.review, { lessonId: '', kind: 'truncated', detail: lesson.title }] : made.review
       } catch (error) {

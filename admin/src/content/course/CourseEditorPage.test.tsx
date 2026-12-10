@@ -21,6 +21,8 @@ vi.mock('./pdfImport/PdfImportDialog.tsx', () => ({
         build two
       </button>
       <button onClick={() => props.onSourceSuggestion('Sách A')}>suggest</button>
+      <button onClick={() => props.onBuildingChange?.(true)}>start building</button>
+      <button onClick={() => props.onBuildingChange?.(false)}>stop building</button>
     </div>
   ),
 }))
@@ -311,6 +313,27 @@ describe('CourseEditorPage PDF import', () => {
     await user.click(screen.getByRole('button', { name: 'build two' }))
     expect(await screen.findByText('Nội dung vừa được người khác sửa. Tải lại để tiếp tục.')).toBeInTheDocument()
     expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1)
+  })
+
+  it('rolls the lesson back when saving fails for another reason', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/c1', { rpc: { save_content: () => ({ error: { code: 'XX000', message: 'boom' } }) } })
+    await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
+    await user.click(screen.getByRole('button', { name: 'build two' }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'save_content')).toHaveLength(1))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText('n1')).not.toBeInTheDocument()
+  })
+
+  it('disables saving and submitting while an import builds', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
+    await user.click(screen.getByRole('button', { name: 'start building' }))
+    expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Gửi duyệt' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'stop building' }))
+    expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeEnabled()
   })
 
   it('only suggests a source when the source is empty', async () => {

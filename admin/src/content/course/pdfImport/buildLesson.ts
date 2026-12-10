@@ -51,6 +51,7 @@ export async function assembleLesson(
   const sentence = (zh: string, vi: string) => {
     const s = draftSentence(zh, index, annotate)
     if (lacksPinyin(s)) flag('uncertain_pinyin', zh)
+    if (!vi) flag('ai_problem', `Thiếu bản dịch: ${zh}`)
     return { ...s, translation: { vi } }
   }
 
