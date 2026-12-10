@@ -5,6 +5,9 @@ import type { LessonExercise } from '../types.ts'
 import { renderWithProviders } from '../../../test/renderWithProviders.tsx'
 import { SentenceOrderQuestion } from './SentenceOrderQuestion.tsx'
 
+const speech = vi.hoisted(() => ({ canSpeak: vi.fn(() => false), speak: vi.fn() }))
+vi.mock('../../speech/speech.ts', () => ({ ...speech, SLOW_RATE: 0.6 }))
+
 const sentence = {
   words: [{ text: '我' }, { text: '爱' }, { text: '你' }, { text: '。' }],
   translation: { vi: 'Anh yêu em', en: 'I love you' },
@@ -56,6 +59,18 @@ describe('SentenceOrderQuestion', () => {
     await pick(user, '好', '好')
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(screen.getByText('Correct!')).toBeInTheDocument()
+  })
+
+  it('reads a tile aloud when it is put on the line, not when it is taken back', async () => {
+    speech.canSpeak.mockReturnValue(true)
+    speech.speak.mockClear()
+    const user = userEvent.setup()
+    renderWithProviders(<SentenceOrderQuestion exercise={exercise} onAnswer={() => {}} />)
+    await pick(user, '爱')
+    expect(speech.speak).toHaveBeenCalledWith('爱')
+    await user.click(within(screen.getByRole('list', { name: 'Your answer' })).getByRole('button', { name: '爱' }))
+    expect(speech.speak).toHaveBeenCalledTimes(1)
+    speech.canSpeak.mockReturnValue(false)
   })
 
   it('Check needs at least one tile', () => {

@@ -51,7 +51,16 @@ export function SentenceOrderQuestion({ exercise, onAnswer }: Props) {
         {tiles.map((tile, tileIndex) =>
           picked.includes(tileIndex) ? null : (
             <li key={tileIndex}>
-              <button type="button" className={TILE} disabled={checked} onClick={() => setPicked([...picked, tileIndex])}>
+              <button
+                type="button"
+                className={TILE}
+                disabled={checked}
+                onClick={() => {
+                  setPicked([...picked, tileIndex])
+                  // Each piece is heard as it is placed, as in a real sentence; one piece gives no order away
+                  if (canSpeak()) speak(tile)
+                }}
+              >
                 <HanziText>{tile}</HanziText>
               </button>
             </li>
