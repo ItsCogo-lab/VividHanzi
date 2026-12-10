@@ -23,7 +23,6 @@ vi.mock('./buildLesson.ts', async (original) => ({
   assembleLesson: async (reply: { title: { vi: string } }, { id }: { id: string }) => ({
     lesson: { id, title: reply.title, words: [], grammar: [], sentences: [], dialogue: null, questions: [] },
     review: [],
-    seen: [],
   }),
 }))
 vi.mock('../../contentApi.ts', async (original) => ({ ...(await original<typeof import('../../contentApi.ts')>()), listContent: async () => [] }))
@@ -79,6 +78,18 @@ describe('PdfImportDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Nhập từ PDF — sach.pdf (20 trang)' })).toBeInTheDocument()
     expect(callCourseOutline).toHaveBeenCalledTimes(1)
     expect(callCourseOutline.mock.calls[0]![2]).toBe(20)
+  })
+
+  it('keeps a "seen" mark written elsewhere while the dialog holds the record', async () => {
+    const user = userEvent.setup()
+    renderDialog()
+    await choose(user)
+    const name = await screen.findByLabelText('Tên chương 1')
+    const key = `vividhanzi-admin:pdf-import:c1:${localStorage.key(0)!.split('c1:')[1]}`
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), seen: ['l1:truncated:x'] }))
+    await user.type(name, '!')
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!).outline.chapters[0].title).toBe('Chương một!'))
+    expect(JSON.parse(localStorage.getItem(key)!).seen).toEqual(['l1:truncated:x'])
   })
 
   it('takes a dropped PDF and refuses a dropped non-PDF', async () => {

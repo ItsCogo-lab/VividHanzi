@@ -49,7 +49,9 @@ export function PdfImportDialog({ client, contentId, open, onClose, onSourceSugg
   const [record, setRecord] = useState<ImportRecord | null>(null)
   const recordRef = useRef<ImportRecord | null>(null)
   const outlined = useRef<PdfBook | null>(null)
-  const commit = (next: ImportRecord) => {
+  const commit = (record: ImportRecord) => {
+    // `seen` is changed outside the dialog (review list), so the stored copy wins over ours
+    const next = { ...record, seen: loadRecord(contentId, record.fingerprint)?.seen ?? record.seen }
     recordRef.current = next
     setRecord(next)
     saveRecord(contentId, next)
