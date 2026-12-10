@@ -269,3 +269,7 @@ fails harmlessly with 404s in the console.
 - Banning an account takes effect when its current access token expires, so
   within 1 hour at most. Until then an already signed-in session keeps working.
 - The service role key exists only inside the `admin-users` Edge Function.
+
+## Deleting drafts
+
+A draft that was never published can be deleted from its editor ("Thêm thao tác" menu, then "Xoá bản nháp"). Only the author or an admin can do it, and the slug must be typed back to confirm. Content that was ever published cannot be deleted; use "Gỡ xuất bản" instead.

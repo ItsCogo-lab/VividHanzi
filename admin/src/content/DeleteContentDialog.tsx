@@ -28,6 +28,7 @@ export function DeleteContentDialog({
 
   // A destructive confirmation never comes back pre-filled
   const close = () => {
+    if (busy) return
     setTyped('')
     setFailure(null)
     onClose()
@@ -72,7 +73,7 @@ export function DeleteContentDialog({
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <Button variant="secondary" onClick={close}>
+          <Button variant="secondary" disabled={busy} onClick={close}>
             {text.deleteContent.cancel}
           </Button>
           <Button type="submit" variant="danger" disabled={busy || typed !== row.slug}>

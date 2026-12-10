@@ -511,4 +511,13 @@ describe('CourseEditorPage delete', () => {
     const menu = await menuItems(user)
     expect(menu.queryByRole('menuitem', { name: text.deleteContent.menuItem })).not.toBeInTheDocument()
   })
+
+  it('has no delete item while a PDF import builds', async () => {
+    const user = userEvent.setup()
+    setup('/content/c1')
+    await user.click(await screen.findByRole('button', { name: 'Nhập từ PDF' }))
+    await user.click(screen.getByRole('button', { name: 'start building' }))
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác' }))
+    expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: text.deleteContent.menuItem })).not.toBeInTheDocument()
+  })
 })

@@ -342,7 +342,7 @@ function CourseEditor({ client, initialRow, published, canReview, canDelete, onR
         <Link role="menuitem" to={LIST_PATHS.course} className={menuItem}>
           {text.topicSet.back}
         </Link>
-        {canDelete && (
+        {canDelete && !building && (
           <button type="button" role="menuitem" className={`${menuItem} text-left text-danger`} onClick={() => setDeleting(true)}>
             {text.deleteContent.menuItem}
           </button>

@@ -61,12 +61,13 @@ function setup(
     rpc = {},
     role = 'teacher',
     fetch = fetchFn,
-  }: { row?: Row; rpc?: FakeSupabaseOptions['rpc']; role?: Role; fetch?: typeof fetchFn } = {},
+    published = [],
+  }: { published?: never[]; row?: Row; rpc?: FakeSupabaseOptions['rpc']; role?: Role; fetch?: typeof fetchFn } = {},
 ) {
   const fake = createFakeSupabase({
     session: { userId: 'me', email: 'me@example.com' },
     role,
-    tables: { content: [row], content_published: [], content_revisions: [] },
+    tables: { content: [row], content_published: published, content_revisions: [] },
     rpc: {
       create_content: () => ({ data: baseRow }),
       save_content: (args) => ({
@@ -428,5 +429,31 @@ describe('GrammarEditorPage AI fill', () => {
       title: { vi: 'Cấu trúc 把', en: 'The 把 construction' },
       explanation: { vi: 'Đưa tân ngữ lên trước động từ.' },
     })
+  })
+})
+
+describe('delete', () => {
+  it('offers deleting a never-published draft of its author and returns to the list', async () => {
+    const user = userEvent.setup()
+    const { fake } = setup('/content/g1', { rpc: { delete_content: () => ({ data: null }) } })
+    await screen.findByLabelText('Từ')
+    expect(primaryButtons().map((b) => b.textContent)).toEqual(['Gửi duyệt'])
+    await user.click(screen.getByRole('button', { name: text.course.more }))
+    await user.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: text.deleteContent.menuItem }))
+    await user.type(screen.getByLabelText(text.deleteContent.typeSlug(baseRow.slug)), baseRow.slug)
+    await user.click(screen.getByRole('button', { name: text.deleteContent.confirm }))
+    await waitFor(() => expect(rpcCalls(fake.calls, 'delete_content')).toHaveLength(1))
+  })
+
+  it('has no delete item once the content was published', async () => {
+    setup('/content/g1', { published: [{ content_id: 'g1', version: 1, data: {}, published_at: baseRow.updated_at }] as never[] })
+    await screen.findByLabelText('Từ')
+    expect(screen.queryByRole('button', { name: text.course.more })).not.toBeInTheDocument()
+  })
+
+  it('has no delete item for another teacher', async () => {
+    setup('/content/g1', { row: { ...baseRow, author_id: 'someone-else' } })
+    await screen.findByLabelText('Từ')
+    expect(screen.queryByRole('button', { name: text.course.more })).not.toBeInTheDocument()
   })
 })
