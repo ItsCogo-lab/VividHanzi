@@ -28,6 +28,8 @@ export interface LessonStepDeps {
 }
 
 const MAX_STEPS = 15
+// Whatever the number of words (a textbook lesson has 20-30), room for the dialogue, its questions and grammar
+const MIN_OTHER_STEPS = 9
 const MATCH_EVERY = 3
 const MAX_LISTEN_ORDERS = 2
 const HAN = /\p{Script=Han}/u
@@ -108,12 +110,14 @@ export function buildLessonSteps(lesson: LessonContent, deps: LessonStepDeps, ma
   }
 
   // Keep by priority (stable, so later exercises go first), then show in generated order.
+  const intros = ranks.filter((priority) => priority === 0).length
+  const budget = Math.max(maxSteps, intros + MIN_OTHER_STEPS)
   const keep = new Set<number>()
   ranks
     .map((priority, index) => ({ index, priority }))
     .sort((a, b) => a.priority - b.priority || a.index - b.index)
     .forEach(({ index, priority }) => {
-      if (priority === 0 || keep.size < maxSteps) keep.add(index)
+      if (priority === 0 || keep.size < budget) keep.add(index)
     })
   return steps.filter((_, index) => keep.has(index))
 }
