@@ -157,7 +157,7 @@ export function parseLessonReply(body: unknown, allowedSlugs: ReadonlySet<string
     }))
     .filter((q): q is { prompt: string; options: string[]; answer: number } =>
       q.prompt !== '' && q.options.length >= 2 && q.options.length <= 4 && q.options.every(Boolean) &&
-      new Set(q.options).size === q.options.length && Number.isInteger(q.answer) && (q.answer as number) >= 0 && (q.answer as number) < q.options.length)
+      new Set(q.options.map((o) => o.trim().toLowerCase())).size === q.options.length && Number.isInteger(q.answer) && (q.answer as number) >= 0 && (q.answer as number) < q.options.length)
     .slice(0, LESSON_LIMITS.questions)
 
   const rawTitle = (p.title ?? {}) as { vi?: unknown; en?: unknown }

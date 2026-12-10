@@ -6,7 +6,6 @@ import { getStudyItemId, type StudyItemId } from '../../../../../src/features/di
 import type { GrammarChoice, ImportLesson } from '../../../../../supabase/functions/ai-fill/courseImport.ts'
 import { draftSentence, type Annotate } from '../../reading/readingDraft.ts'
 
-
 export type ReviewItem = {
   lessonId: string
   kind: 'missing_word' | 'unmatched_grammar' | 'uncertain_pinyin' | 'ai_problem' | 'truncated'
@@ -64,7 +63,7 @@ export async function assembleLesson(
   const dialogue = reply.dialogue.length
     ? {
         ...emptyReading(),
-        title: draftSentence(reply.dialogueTitle || reply.title.vi, index, annotate),
+        title: { ...draftSentence(HAN.test(reply.dialogueTitle) ? reply.dialogueTitle : '对话', index, annotate), translation: { vi: reply.title.vi } },
         paragraphs: reply.dialogue.map((turn) => ({
           speaker: draftSentence(turn.speaker, index, annotate),
           sentences: [sentence(turn.zh, turn.vi)],

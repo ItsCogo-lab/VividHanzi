@@ -5,6 +5,7 @@ import { annotateSentence } from '../../../../../src/features/customSets/pinyinE
 import { getDatasetReadings } from '../../../../../src/features/customSets/sentenceProcessing.ts'
 import { createChunkLoader } from '../../../../../src/test/dictionaryChunks.ts'
 import type { ImportLesson } from '../../../../../supabase/functions/ai-fill/courseImport.ts'
+import { validateCourse } from '../../../../../src/features/content/course.ts'
 import { assembleLesson, grammarCatalog, lessonText, LESSON_TEXT_LIMIT } from './buildLesson.ts'
 
 const store = createDictionaryStore(hskDictionary, createChunkLoader())
@@ -59,6 +60,27 @@ describe('assembleLesson', () => {
     expect(lesson.sentences[0]?.translation.vi).toBe('Tôi là học sinh.')
     expect(lesson.questions).toEqual([{ prompt: { vi: 'Ai?' }, options: [{ vi: 'A' }, { vi: 'B' }], answer: 1 }])
     expect(review.filter((r) => r.kind === 'uncertain_pinyin').map((r) => r.detail)).toContain('这个长。')
+  })
+
+  it('builds a lesson that passes course validation, titling the dialogue after the lesson', async () => {
+    const { lesson } = await build({
+      dialogueTitle: '你好',
+      vocabulary: [{ zh: '我', vi: 'tôi' }, { zh: '是', vi: 'là' }],
+      dialogue: [
+        { speaker: '学生', zh: '我是学生。', vi: 'Tôi là học sinh.' },
+        { speaker: '老师', zh: '你是学生。', vi: 'Bạn là học sinh.' },
+      ],
+      sentences: [{ zh: '我是学生。', vi: 'Tôi là học sinh.' }],
+      questions: [{ prompt: 'Ai?', options: ['A', 'B'], answer: 0 }],
+    })
+    expect(lesson.dialogue?.title.translation.vi).toBe('Bài 1')
+    const course = { title: { vi: 'K' }, description: { vi: '' }, level: null, chapters: [{ id: 'c1', title: { vi: 'C' }, lessons: [lesson] }] }
+    expect(validateCourse(course).errors).toEqual([])
+  })
+
+  it('titles a dialogue 对话 when the reply gives no Chinese title', async () => {
+    const { lesson } = await build({ dialogueTitle: '', dialogue: [{ speaker: '小王', zh: '我是学生。', vi: 'x' }] })
+    expect(lesson.dialogue?.title.words.map((w) => w.text).join('')).toBe('对话')
   })
 
   it('has no dialogue and no questions when there is no dialogue turn', async () => {

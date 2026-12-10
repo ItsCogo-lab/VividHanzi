@@ -134,6 +134,7 @@ describe('parseLessonReply', () => {
   })
   it.each([
     ['duplicate options', [' A', 'A ']],
+    ['options differing only by case', ['A', 'a']],
     ['one option', ['A']],
   ])('drops a question with %s', (_n, options) => {
     expect(parseLessonReply(reply({ ...full, questions: [{ prompt: 'q', options, answer: 0 }] }), allowed)?.questions).toEqual([])
