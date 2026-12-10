@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cvdictGlosses, isEnglishLeftover, isVietnameseTranslation, parseCvdict } from './cvdict.ts'
+import { cvdictGlosses, isEnglishLeftover, isVietnameseTranslation, parseCvdict, withoutBoundFormLabel } from './cvdict.ts'
 
 const cvdict = parseCvdict(`# CVDICT - Chinese-Vietnamese dictionary
 #! license=https://creativecommons.org/licenses/by-sa/4.0/
@@ -54,5 +54,14 @@ describe('isVietnameseTranslation', () => {
     for (const note of ['LT:個|个[ge4]', 'lượng từ: 件[jian4]', 'biến thể của 吃[chi1]', 'biến thể cổ của 五[wu3]', 'xem 基友[ji1 you3]', 'dùng trong 柠檬', 'viết tắt của 北京', 'Lý (họ)', 'họ Đinh', 'Đài Loan phát âm [xing4]']) {
       expect(isVietnameseTranslation(note)).toBe(false)
     }
+  })
+})
+
+describe('withoutBoundFormLabel', () => {
+  it('drops the bound-form label and keeps the meaning', () => {
+    expect(withoutBoundFormLabel('(hình thức kết hợp) không; bất-')).toBe('không; bất-')
+    expect(withoutBoundFormLabel('quý (dạng kết hợp) giá')).toBe('quý giá')
+    expect(withoutBoundFormLabel('(dạng kết hợp)')).toBe('')
+    expect(withoutBoundFormLabel('bây giờ')).toBe('bây giờ')
   })
 })

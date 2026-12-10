@@ -5,7 +5,7 @@
  * word's traditional form. It knows nothing about HSK or other sources.
  */
 import { numberedPinyinToToneMarks, removeToneMarks } from '../../../src/lib/pinyin.ts'
-import { cvdictGlosses, isEnglishLeftover, isVietnameseTranslation, type CvdictIndex } from './cvdict.ts'
+import { cvdictGlosses, isEnglishLeftover, isVietnameseTranslation, withoutBoundFormLabel, type CvdictIndex } from './cvdict.ts'
 
 /** An entry as it comes in `cedict.json`, with the pinyin already in tone marks. */
 export interface CedictEntry {
@@ -216,11 +216,11 @@ export function vietnameseMeanings(entries: readonly CedictEntry[]): string[] {
     if (entry.vietnamese.length !== entry.english.length) {
       // CVDICT split or merged the glosses, so they can't be paired: its translations are used in order
       const english = entry.english.join(' ')
-      return entry.vietnamese.filter((gloss) => isVietnameseTranslation(gloss) && !isEnglishLeftover(gloss, english))
+      return entry.vietnamese.filter((gloss) => isVietnameseTranslation(gloss) && !isEnglishLeftover(gloss, english)).map(withoutBoundFormLabel)
     }
     return positions.flatMap((position) => {
       const gloss = entry.vietnamese![position]!
-      return isVietnameseTranslation(gloss) && !isEnglishLeftover(gloss, entry.english[position]!) ? [gloss] : []
+      return isVietnameseTranslation(gloss) && !isEnglishLeftover(gloss, entry.english[position]!) ? [withoutBoundFormLabel(gloss)] : []
     })
   })
   return [...new Set(vietnamese.map(cleanMeaning))].filter((meaning) => meaning !== '').slice(0, kept.length)

@@ -74,3 +74,8 @@ const NOTES = [
 export function isVietnameseTranslation(gloss: string): boolean {
   return !NOTES.some((pattern) => pattern.test(gloss))
 }
+
+/** CVDICT's rendering of CC-CEDICT's "(bound form)": a grammar label, not part of the meaning. */
+export function withoutBoundFormLabel(gloss: string): string {
+  return gloss.replace(/\s*\((hình thức|dạng) kết hợp\)\s*/g, ' ').trim()
+}
