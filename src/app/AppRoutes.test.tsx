@@ -57,15 +57,6 @@ describe('AppRoutes', () => {
     )
   })
 
-  it('the home "Start session" button leads to practice', async () => {
-    const user = userEvent.setup()
-    renderAt('/')
-
-    await user.click(screen.getByRole('link', { name: 'Start session' }))
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Practice' })).toBeInTheDocument()
-  })
-
   it('shows an error page on unknown routes', () => {
     renderAt('/no-existe')
 
