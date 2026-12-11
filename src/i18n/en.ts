@@ -425,6 +425,8 @@ export const en = {
   'install.install': 'Install',
   'install.notNow': 'Not now',
   'install.gotIt': 'Got it',
+  'update.title': 'A new version is ready',
+  'update.reload': 'Reload',
   'install.iosStepShare': 'Tap the Share button in Safari.',
   'install.iosStepAdd': 'Choose "Add to Home Screen".',
   'install.installed': 'VividHanzi is installed on this device.',

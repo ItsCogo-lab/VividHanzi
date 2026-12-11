@@ -423,6 +423,8 @@ export const vi: Record<MessageKey, string> = {
   'install.install': 'Cài đặt',
   'install.notNow': 'Để sau',
   'install.gotIt': 'Đã hiểu',
+  'update.title': 'Có bản mới',
+  'update.reload': 'Tải lại',
   'install.iosStepShare': 'Nhấn nút Chia sẻ trong Safari.',
   'install.iosStepAdd': 'Chọn "Thêm vào Màn hình chính".',
   'install.installed': 'VividHanzi đã được cài đặt trên thiết bị này.',
