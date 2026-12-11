@@ -21,13 +21,13 @@ export function CourseToday({ dueCount }: { dueCount: number }) {
   const { settings, updateSettings } = useSettings()
   const navigate = useNavigate()
   const lowest = courses.find((c) => !c.retired && c.course.chapters.some((ch) => ch.lessons.length > 0))
-  if (courses.length === 0 || !lowest) return null
-
   const review = dueCount > 0 && (
     <ButtonLink variant="secondary" to="/study/practice">
       {t('today.review', { count: dueCount })}
     </ButtonLink>
   )
+  // No course to learn: the due review is still Home's only way into practice
+  if (courses.length === 0 || !lowest) return review && <div className="mt-4 border-t border-line pt-4">{review}</div>
   const dayOne = courses.every((c) => progress[c.slug] === undefined)
   if (dayOne) {
     const first = continueLesson(lowest.course, undefined)

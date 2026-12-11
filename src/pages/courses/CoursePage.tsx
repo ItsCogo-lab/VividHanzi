@@ -8,6 +8,7 @@ import { continueLesson, courseLessons, lessonStatus } from '../../features/cour
 import { canTestOut } from '../../features/lessons/steps.ts'
 import { useProgress } from '../../features/progress/progressContext.ts'
 import { StreakChip } from '../../features/courses/components/StreakChip.tsx'
+import { DailyGoal } from '../../features/progress/components/DailyGoal.tsx'
 import { getCurrentStreak } from '../../features/progress/streak.ts'
 import { useSettings } from '../../features/settings/settingsContext.ts'
 import { t } from '../../i18n/index.ts'
@@ -65,6 +66,9 @@ function CourseView({ slug, course }: { slug: string; course: Parameters<typeof 
             <ProgressBar value={done} max={total} label={t('courses.progressLabel')} />
           </div>
           <span className="text-sm text-ink-muted">{t('courses.lessonsDone', { done, total })}</span>
+        </div>
+        <div className="mt-4 border-t border-line pt-4">
+          <DailyGoal now={new Date()} />
         </div>
         {!next && <p className="mt-3">{t('courses.finished')}</p>}
         {noProgress && (

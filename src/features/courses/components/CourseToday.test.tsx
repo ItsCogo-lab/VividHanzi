@@ -101,7 +101,8 @@ describe('CourseToday', () => {
     const storage = memoryStorage()
     saveCourseProgress({ hsk1: done('l1') }, storage)
     open(storage, 3)
-    expect(await screen.findByRole('link', { name: 'Review today: 3 words' })).toBeInTheDocument()
+    // The review shows while courses load too, then is drawn again once they are in
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Review today: 3 words' })).toBeInTheDocument())
     expect(screen.queryByRole('link', { name: /^Continue/ })).not.toBeInTheDocument()
   })
 

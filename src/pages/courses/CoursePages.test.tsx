@@ -87,6 +87,12 @@ describe('Retired course', () => {
 })
 
 describe('Course page', () => {
+  it('shows the daily goal under the course progress, even with no streak', async () => {
+    open('/courses/hsk1')
+    expect(await screen.findByRole('progressbar', { name: 'Daily goal: 0 of 20 answers' })).toBeInTheDocument()
+    expect(screen.queryByText(/^\d+ days?$/)).not.toBeInTheDocument()
+  })
+
   it('l1 is current, the rest locked, Continue goes to l1, placement offered', async () => {
     open('/courses/hsk1')
     expect(await screen.findByRole('link', { name: /Bài l1/ })).toHaveAttribute('href', '/courses/hsk1/lessons/l1')
