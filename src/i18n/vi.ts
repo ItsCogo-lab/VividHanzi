@@ -514,7 +514,7 @@ export const vi: Record<MessageKey, string> = {
   'exerciseType.matchMeaningHint': 'Nối bốn hán tự với nghĩa của chúng.',
   'exerciseType.writingHint': 'Khi đã đọc được một từ, hãy viết từ đó từng nét một.',
   'settings.exerciseTypes': 'Dạng bài tập trong các buổi Ôn',
-  'settings.exerciseTypesHint': 'Giữ lại ít nhất một dạng. Trang chủ có các nút để luyện riêng từng dạng, bất kể bạn chọn gì ở đây.',
+  'settings.exerciseTypesHint': 'Giữ lại ít nhất một dạng. Bạn có thể đổi lại trước mỗi lượt ở trang Ôn tập.',
   'todaysWord.title': 'Từ của hôm nay',
   'todaysWord.loading': 'Đang chọn từ của hôm nay…',
   'nav.readings': 'Bài đọc',

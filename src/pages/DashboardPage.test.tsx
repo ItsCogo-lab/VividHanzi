@@ -56,6 +56,12 @@ describe('DashboardPage', () => {
     expect(screen.getByText('1 day')).toBeInTheDocument()
   })
 
+  it('offers the due review even with no published course', () => {
+    renderDashboard(recordAnswer(createEmptyProgress(), 'word:朋友', false, new Date())) // due today
+
+    expect(screen.getByRole('link', { name: 'Review today: 1 words' })).toHaveAttribute('href', '/study/practice')
+  })
+
   it("shows how far today's answers are from the daily goal", () => {
     let progress = createEmptyProgress()
     for (let index = 0; index < 5; index++) progress = recordAnswer(progress, 'word:谢谢', true, new Date())

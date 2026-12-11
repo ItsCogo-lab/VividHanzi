@@ -516,7 +516,7 @@ export const en = {
   'exerciseType.matchMeaningHint': 'Pair four hanzi with their meanings.',
   'exerciseType.writingHint': 'Once you can read a word, write it stroke by stroke.',
   'settings.exerciseTypes': 'Exercise types in Study sessions',
-  'settings.exerciseTypesHint': 'Keep at least one. Home has buttons to practice any single type, whatever you pick here.',
+  'settings.exerciseTypesHint': 'Keep at least one. You can change this before each session in Practice.',
   'todaysWord.title': "Today's Word",
   'todaysWord.loading': "Choosing today's word…",
   'nav.readings': 'Readings',
