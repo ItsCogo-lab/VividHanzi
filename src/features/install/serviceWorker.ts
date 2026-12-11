@@ -9,15 +9,14 @@ export function setWaitingUpdate(apply: (() => void) | null) {
   listeners.forEach((l) => l())
 }
 
+function subscribe(l: () => void) {
+  listeners.add(l)
+  return () => listeners.delete(l)
+}
+
 /** The function that applies the waiting update, or null when none waits. */
 export function useWaitingUpdate(): (() => void) | null {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => listeners.delete(l)
-    },
-    () => waitingUpdate,
-  )
+  return useSyncExternalStore(subscribe, () => waitingUpdate)
 }
 
 /** Calls onWaiting for a worker that is waiting or becomes installed; never on the first install. */
@@ -36,17 +35,23 @@ export function watchRegistration(
   })
 }
 
+/** Reloads once, and only after the learner asked for it. */
+export function makeApply(worker: ServiceWorker) {
+  return () => {
+    // Another tab already applied it: no controllerchange will come here
+    if (worker.state === 'activated') return window.location.reload()
+    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
+    worker.postMessage({ type: 'SKIP_WAITING' })
+  }
+}
+
 export function registerServiceWorker() {
   const base = import.meta.env.BASE_URL
   navigator.serviceWorker
     .register(`${base}sw.js`, { scope: base })
     .then((registration) =>
       watchRegistration(registration, navigator.serviceWorker.controller !== null, (worker) =>
-        setWaitingUpdate(() => {
-          // Reload once, and only after the learner asked for it
-          navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true })
-          worker.postMessage({ type: 'SKIP_WAITING' })
-        }),
+        setWaitingUpdate(makeApply(worker)),
       ),
     )
     .catch(() => {}) // the app works without a service worker

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { watchRegistration } from './serviceWorker.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { makeApply, watchRegistration } from './serviceWorker.ts'
 
 function fakeWorker(state = 'installing') {
   return Object.assign(new EventTarget(), { state }) as unknown as ServiceWorker & { state: string }
@@ -22,8 +22,11 @@ describe('watchRegistration', () => {
     const onWaiting = vi.fn()
     watchRegistration(registration, true, onWaiting)
     registration.dispatchEvent(new Event('updatefound'))
+    installing.dispatchEvent(new Event('statechange'))
+    expect(onWaiting).not.toHaveBeenCalled()
     installing.state = 'installed'
     installing.dispatchEvent(new Event('statechange'))
+    expect(onWaiting).toHaveBeenCalledOnce()
     expect(onWaiting).toHaveBeenCalledWith(installing)
   })
 
@@ -36,5 +39,41 @@ describe('watchRegistration', () => {
     installing.state = 'installed'
     installing.dispatchEvent(new Event('statechange'))
     expect(onWaiting).not.toHaveBeenCalled()
+  })
+})
+
+describe('makeApply', () => {
+  const reload = vi.fn()
+  function setup() {
+    const container = new EventTarget()
+    vi.stubGlobal('navigator', { serviceWorker: container })
+    vi.stubGlobal('location', { reload })
+    return container
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    reload.mockClear()
+  })
+
+  it('asks the worker to take over and reloads once when it does', () => {
+    const container = setup()
+    const worker = Object.assign(fakeWorker('installed'), { postMessage: vi.fn() })
+    container.dispatchEvent(new Event('controllerchange'))
+    expect(reload).not.toHaveBeenCalled()
+
+    makeApply(worker)()
+    expect(worker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+    expect(reload).not.toHaveBeenCalled()
+    container.dispatchEvent(new Event('controllerchange'))
+    container.dispatchEvent(new Event('controllerchange'))
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('reloads at once when another tab already activated the worker', () => {
+    setup()
+    const worker = Object.assign(fakeWorker('activated'), { postMessage: vi.fn() })
+    makeApply(worker)()
+    expect(reload).toHaveBeenCalledOnce()
+    expect(worker.postMessage).not.toHaveBeenCalled()
   })
 })
