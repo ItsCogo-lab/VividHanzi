@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { build, type Plugin } from 'vite'
 import { precacheList } from '../../src/sw/precache.ts'
@@ -18,7 +18,10 @@ export function serviceWorkerPlugin(): Plugin {
         .filter((e) => e.isFile())
         .map((e) => relative(outDir, join(e.parentPath, e.name)).split(sep).join('/'))
       const list = precacheList(files)
-      const version = createHash('sha256').update(list.join('\n')).digest('hex').slice(0, 8)
+      // Names and bytes: files without a hash in their name can change in place.
+      const hash = createHash('sha256')
+      for (const f of list) hash.update(f + '\n').update(readFileSync(join(outDir, f)))
+      const version = hash.digest('hex').slice(0, 8)
       await build({
         configFile: false,
         logLevel: 'warn',

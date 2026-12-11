@@ -42,10 +42,14 @@ self.addEventListener('fetch', (event) => {
     precached,
   )
   if (strategy === 'passthrough') return
-  event.respondWith(respond(request, strategy))
+  event.respondWith(respond(event, strategy))
 })
 
-async function respond(request: Request, strategy: 'page' | 'cache-first' | 'cache-and-store'): Promise<Response> {
+async function respond(
+  event: FetchEvent,
+  strategy: 'page' | 'cache-first' | 'cache-and-store',
+): Promise<Response> {
+  const { request } = event
   if (strategy === 'page') {
     try {
       return await fetch(request)
@@ -62,6 +66,7 @@ async function respond(request: Request, strategy: 'page' | 'cache-first' | 'cac
   const hit = await cache.match(request)
   if (hit) return hit
   const response = await fetch(request)
-  if (response.ok) await cache.put(request, response.clone())
+  // A full cache must not fail a request the network answered.
+  if (response.ok) event.waitUntil(cache.put(request, response.clone()).catch(() => {}))
   return response
 }
